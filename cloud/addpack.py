@@ -9,3 +9,4 @@ with zipfile.ZipFile(p) as z:
     for m in z.infolist():
         h=m.header_offset; o=h+30+int.from_bytes(R[h+26:h+28],'little')+int.from_bytes(R[h+28:h+30],'little'); assert gzip.decompress(R[o:o+m.file_size])==src[m.filename]; I['files'][m.filename]=[[N,o,m.file_size]]
 I['gz']=sorted(gz); I['packs'].append(len(R)); I['urls'].append(f'PENDING{N}'); json.dump(I,open('vfs_index.json','w')); print(p,len(R),'bytes',list(src))
+L={n for f in I['files'].values() for n,_,_ in f}; ROOM=1073741824-sum(os.path.getsize(f'pack{n}.zip') for n in L if os.path.exists(f'pack{n}.zip')); print('cloud room left if every unused pack is deleted: %.0f MB'%(ROOM/1e6)); assert ROOM>40e6,'CLOUD NEARLY FULL: run compact.py plan before uploading'
