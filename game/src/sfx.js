@@ -12,13 +12,17 @@ export function audioStart() {
   const sub = AC.createBiquadFilter(); sub.type = 'lowshelf'; sub.frequency.value = 90; sub.gain.value = 3.5;          // D2 voicing (measured from the reference
   const mud = AC.createBiquadFilter(); mud.type = 'peaking'; mud.frequency.value = 320; mud.Q.value = 0.8; mud.gain.value = -4.5;   // video: scooped 150-500 Hz,
   const air = AC.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 3800; air.gain.value = 4;          // most energy above 2 kHz, solid sub)
-  OUT.connect(sub).connect(mud).connect(air).connect(comp); comp.connect(AC.destination);
+  OUT.connect(sub).connect(mud).connect(air).connect(comp);
+  // AAA-style loudness (Sony ASWG / GANG: ~-24 LUFS integrated, peaks <= -1 dBTP; guns are the loudest element but sit inside that headroom).
+  // Measured before: rifle peaks +1.5 dBFS (clipping), 400 ms RMS -9 dB. Master trim -2.5 dB + brickwall limiter so nothing passes ~-1.5 dBFS.
+  const TRIM = AC.createGain(); TRIM.gain.value = 0.75; const LIM = AC.createDynamicsCompressor(); LIM.threshold.value = -4; LIM.knee.value = 0; LIM.ratio.value = 20; LIM.attack.value = 0.001; LIM.release.value = 0.12;
+  const CEIL = AC.createGain(); CEIL.gain.value = 0.94; comp.connect(TRIM).connect(LIM).connect(CEIL).connect(AC.destination); { const m = AC.createAnalyser(); m.fftSize = 32768; CEIL.connect(m); window.__sfxMet = m; }
   VERB = AC.createConvolver(); const len = AC.sampleRate * 2.4, ir = AC.createBuffer(2, len, AC.sampleRate);           // synthetic hall IR
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2) * (i < 900 ? i / 900 : 1); }
   VERB.buffer = ir; const vg = AC.createGain(); vg.gain.value = 0.7; VERB.connect(vg).connect(comp);
   { const ws = AC.createWaveShaper(), n = 2048, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(2.2 * x) / Math.tanh(2.2); } ws.curve = c; ws.oversample = '4x';
     const pre = AC.createGain(); pre.gain.value = 1.35; const gc = AC.createDynamicsCompressor(); gc.threshold.value = -20; gc.knee.value = 4; gc.ratio.value = 8; gc.attack.value = 0.003; gc.release.value = 0.09;
-    const mk = AC.createGain(); mk.gain.value = 1.5; pre.connect(ws).connect(gc).connect(mk).connect(OUT); GUN = pre; }
+    const mk = AC.createGain(); mk.gain.value = 0.55; /* was 1.5: guns ~10 dB too hot */ pre.connect(ws).connect(gc).connect(mk).connect(OUT); GUN = pre; }
   loadSamples(); mythLoad(); catLoad();
   return AC;
 }
