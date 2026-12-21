@@ -169,4 +169,5 @@ def build_all():
     par = {n: 'Body' for n in O if n != 'Body'}
     return finish(O, 'Launcher', par, {'Trigger': P3(625, 464)})
 
+for _f in ('rdrum_kit.py', 'rd_bcb.py'): exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), _f), encoding='utf8').read())
 run(build_all, 'bcb')

@@ -889,6 +889,11 @@ def bake_all(O, res):
         try: bpy.ops.uv.pack_islands(margin=0.0025, rotate=True)
         except Exception as e: log('pack', e)
         bpy.ops.object.mode_set(mode='OBJECT'); log('uv', g)
+        if os.environ.get('BAKE_ONLY') and g not in os.environ['BAKE_ONLY'].split(','):
+            for o in objs:
+                am = bpy.data.materials.get('ATLAS_' + g) or simple('ATLAS_' + g, '#808080', 0.5, 0.5)
+                o.data.materials.clear(); o.data.materials.append(am); o.data.polygons.foreach_set('material_index', [0] * len(o.data.polygons))
+            continue
         imgs = {}
         for k in ('color', 'rough', 'metal', 'normal', 'ao'):
             im = bpy.data.images.new(g + '_' + k, res, res, alpha=False, float_buffer=False)

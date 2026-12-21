@@ -183,4 +183,5 @@ def build_all():
     return finish(O, 'Azazel', dict(Decals='Receiver', GlowArcs='Shroud', GlowCore='Shroud', GlowSight='Sight'),
                   {'Trigger': P3(730, 172), 'Drum': P3(668, 200)})
 
+for _f in ('rdrum_kit.py', 'rd_azz.py'): exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), _f), encoding='utf8').read())
 run(build_all, 'azz')

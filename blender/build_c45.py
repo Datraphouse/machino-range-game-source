@@ -102,8 +102,6 @@ def build_receiver():
         parts.append(kplate(Q([(1150, 142), (1214, 142), (1214, 190), (1150, 190)]), sgn, HW, 1.4, M['dk'], ch=3))
         parts.append(kslot(Q([(900, 172)])[0], 34, 12, sgn, HW, 1.2, M['dk']))
         parts.append(kslot(Q([(990, 172)])[0], 34, 12, sgn, HW, 1.2, M['dk']))
-        parts.append(mat(bevel(prism('lever', cq([(704, 262), (960, 262), (972, 290), (950, 332), (712, 330)], 10), 'Y', *yy(sgn, 60, 68)), 0.8, 2), M['od']))
-        parts.append(kplate(Q([(848, 290), (906, 290), (906, 304), (848, 304)]), sgn, 68, 0.6, M['dk'], ch=1))
         for c in ((1080, 156), (1100, 156), (940, 188), (1240, 160)):
             parts.append(kpin(Q([c])[0], sgn, HW, 3.0, M['dk']))
     for k in range(5):
@@ -145,8 +143,8 @@ def build_all():
     O['Trigger'] = mat(bevel(prism('Trigger', smooth(PP(Q([(898, 244), (910, 244), (916, 262), (910, 276), (902, 274), (904, 262)])), 1), 'Y', -2.8, 2.8), 0.4, 2), M['steel'])
     d = []
     for sgn in (1, -1):
-        d.append(place(text_mesh('CANNON-45', 110), lambda u, v, s=sgn: (X(1080) - s * u, s * (HW + 0.15), Zq(1080, 122) + v)))
-        d.append(place(text_mesh('6-SHOT 40MM // FOUNDRY SERIES', 120), lambda u, v, s=sgn: (X(1080) - s * u, s * (HW + 0.15), Zq(1080, 136) + v)))
+        d.append(place(text_mesh('CANNON-45', 90), lambda u, v, s=sgn: (X(1072) - s * u, s * (HW + 0.15), Zq(1072, 121) + v)))
+        d.append(place(text_mesh('6-SHOT 40MM // FOUNDRY SERIES', 88), lambda u, v, s=sgn: (X(1072) - s * u, s * (HW + 0.15), Zq(1072, 142) + v)))
         g = _flat_prism('gear', [(P(650, 0)[0] + r * cos(2 * pi * i / 24), Zq(650, 180) + r * sin(2 * pi * i / 24)) for i in range(24) for r in [(15 if i % 2 else 12)]], 'Y', *yy(sgn, 66.05, 66.3))
         cut(g, cyl('c', Pq(650, 180), 6, -60, 60, 'Y', 16))
         d.append(g)
@@ -155,4 +153,5 @@ def build_all():
     log('optic dot', round(X(960), 1), round(OZ, 1))
     return finish(O, 'Cannon45', dict(Decals='Receiver', OpticLens='Optic', OpticDot='Optic'), {'Trigger': P3(904, 271), 'Drum': Vector((X(690), 0, DZ))})
 
+for _f in ('rdrum_kit.py', 'rd_c45.py'): exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), _f), encoding='utf8').read())
 run(build_all, 'c45')

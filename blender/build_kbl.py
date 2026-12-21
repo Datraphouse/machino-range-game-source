@@ -169,7 +169,7 @@ def build_all():
     O['Barrel'] = build_barrel(); O['Housing'] = build_housing(); O['Drum'] = build_drum(); O['Ammo'] = build_rounds()
     O['GlowSeams'] = build_glow(); log('front')
     for k in ('Drum', 'Ammo', 'GlowSeams'):
-        o = O[k]; o.scale.y = 0.62
+        o = O[k]; o.scale.y = 1.0
         bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
         bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     O['Receiver'] = build_receiver(); O['Mount'] = build_mount(); O['GlowHolo'] = build_holo()
@@ -186,4 +186,5 @@ def build_all():
                                     Housing='Barrel'),
                   {'Trigger': P3(706, 300), 'Drum': P3(548, 255), 'Ammo': P3(548, 255)})
 
+for _f in ('rdrum_kit.py', 'rd_kbl.py'): exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), _f), encoding='utf8').read())
 run(build_all, 'kbl')

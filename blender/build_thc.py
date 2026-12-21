@@ -243,4 +243,5 @@ def build_all():
                                           Foregrip='Body', Grip='Body', Stock='Body'),
                   {'Trigger': P3(627, 485)})
 
+for _f in ('rdrum_kit.py', 'rd_thc.py'): exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), _f), encoding='utf8').read())
 run(build_all, 'thc')

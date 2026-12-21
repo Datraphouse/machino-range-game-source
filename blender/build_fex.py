@@ -241,8 +241,8 @@ def build_frame():                                       # under-barrel strap, d
     p.append(mat(bevel(cprism('fr', cp([(820, 212), (870, 212), (870, 520), (820, 520)], 6), 34.0, 8.0), 0.5, 1), M['slv']))
     through(p[-2], rrect(700, 222, 800, 256, 6), ch=0.6, hw=40)
     for sgn in (1, -1):
-        p.append(PL(rrect(760, 316, 866, 352, 4), sgn, 34.0, M['gld'], 1.0, 0.3)); p += knot(770, 856, 334, sgn, sgn * 35.2, 3, 6)
-        p.append(gem(812, 334, sgn * 35.6, M['gem']))
+        p.append(PL(rrect(823, 316, 866, 352, 4), sgn, 34.0, M['gld'], 1.0, 0.3)); p += knot(827, 862, 334, sgn, sgn * 35.2, 3, 6)
+        p.append(gem(845, 334, sgn * 35.6, M['gem']))
         p.append(PL(rrect(824, 420, 866, 500, 4), sgn, 34.0, M['gld'], 1.0, 0.3))
         p += dscrews([(520, 250), (520, 540), (846, 230)], sgn, 34.0, 1.6, M['gld'], 0.9)
     GP.append(mat(tube_path('gw', [V3(740, 270, 0), V3(790, 270, 0)], 9.0, M['vg'], 10), M['vg']))
@@ -347,4 +347,5 @@ def build_all():
     par = {n: 'Receiver' for n in O if n != 'Receiver'}
     return finish(O, 'Rifle', par, {'Trigger': P3(906, 342), 'RecoilBolt': P3(905, 269), 'SpinCore': P3(680, DC)})
 
+for _f in ('rdrum_kit.py', 'rd_fex.py'): exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), _f), encoding='utf8').read())
 run(build_all, 'fex')

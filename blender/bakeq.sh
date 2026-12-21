@@ -1,13 +1,6 @@
 #!/bin/bash
-# sequential bake queue: guns listed one per line in bakeq.txt; waits until no other blender runs
-cd "$(dirname "$0")"
-idle() { for i in 1 2 3; do tasklist | grep -qi "^blender.exe" && return 1; sleep 2; done; return 0; }
-while true; do
-  g=$(head -1 bakeq.txt 2>/dev/null); [ -z "$g" ] && break
-  until idle; do sleep 30; done
-  sed -i 1d bakeq.txt
-  s=build_$g.py; [ "$g" = pistol ] && s=build_gun.py
-  "/c/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --python $s -- render bake > ../renders/bakeq_$g.log 2>&1
-  (cd ../game && python pack_series2.py $g 2>&1 | tail -1)
-  echo "DONE $g $(date +%T)"
-done
+# bash bakeq.sh id:groups ...   one bake at a time (4 GB GPU); groups '' = all. Old assets are backed up once.
+cd "$(dirname "$0")"; B="/c/Program Files/Blender Foundation/Blender 5.2/blender.exe"
+for q in "$@"; do g=${q%%:*}; r=${q#*:}; A=$(ls -d ../game/assets_*_$g | head -1); [ -d ../game/pre_rdrum/$g ] || { mkdir -p ../game/pre_rdrum/$g; cp -r $A/. ../game/pre_rdrum/$g/; cp ../game/dist/anim/$g.glb ../game/pre_rdrum/$g/dist_$g.glb; }
+  s=$SECONDS; BAKE_ONLY=$r "$B" -b --python build_$g.py -- bake > bake_$g.log 2>&1; "$B" -b ${g}_baked.blend --python rare_meta.py -- meta/$g.json >> bake_$g.log 2>&1
+  echo "$g $((SECONDS-s))s $(grep -c 'baked' bake_$g.log) passes; $(grep -c 'exported glb' bake_$g.log) export; $(grep -E 'Error: ' bake_$g.log | grep -v unregister | head -2)" | tee -a bakeq.done; done

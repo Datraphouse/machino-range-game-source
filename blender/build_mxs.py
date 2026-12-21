@@ -198,4 +198,5 @@ def build_all():
     par = {n: 'Upper' for n in O if n != 'Upper'}
     return finish(O, 'MaxSecurity', par, {'Trigger': P3(996, 345), 'Drum': P3(770, DZ)})
 
+for _f in ('rdrum_kit.py', 'rd_mxs.py'): exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), _f), encoding='utf8').read())
 run(build_all, 'mxs')

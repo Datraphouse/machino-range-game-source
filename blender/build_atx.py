@@ -1,5 +1,5 @@
-# ALL-TRUSTED v2 (game id trusted), 1:1 from Common Grade/All-Trusted.jpg used as-is -> refs/myth/atx_side.png. Template: SIDEARM.09 v2 (game id 'pistol') built with the SPEEDSTER method (leg_common + leg_detail kit, oloft chamfered sections, worn shaders,
-# trim lines, screws). Ref refs/weapons1/pistol.jpeg levelled to refs/myth/sid_side.png (2 px/mm, bore V 160, muzzle left). Parts in sid2_parts.py.
+# ALL-TRUSTED v3 (game id trusted) - rebuilt with the B-11 / Graduation section toolkit after the user rejected the quick-template v2.
+# Ref refs/myth/atx_side.png (All-Trusted.jpg as-is), X = (970 - u) * 0.64, Z = (335 - v) * 0.64 mm. Parts in atx3_parts.py. Old: build_atx_v2.py.
 import os, math, random
 import bpy, bmesh
 from mathutils import Vector, Matrix
@@ -14,28 +14,77 @@ SHOTS = {'side': (rel(0.0, 2.0, 0.0), C0), 'hero': (rel(1.0, 1.1, 0.3), C0),
          'q_front_low': (rel(1.1, -1.0, -0.38), C0), 'q_rear_right': (rel(-1.1, -1.1, 0.38), C0),
          'front': (rel(2.0, 0.0, 0.0), C0), 'rear': (rel(-2.0, 0.0, 0.0), C0),
          'top': (rel(0.0, 0.001, 2.0), C0), 'under': (rel(0.0, 0.001, -2.0), C0),
-         'zmid': ((0.0, 0.45, 0.0), (0.0, 0, -0.02)), 'zfront': ((0.45, 0.45, 0.0), (0.45, 0, -0.03)), 'zrear': ((-0.3, 0.45, -0.05), (-0.3, 0, -0.05))}
-GROUPS = {'upper': ['Receiver', 'Shroud', 'Brake', 'Drum'], 'lower': ['Frame', 'Stock', 'Trigger', 'Handle'], 'attach': ['Sights', 'Grenade', 'Glow']}
+         'zmid': ((0.0, 0.42, 0.0), (0.0, 0, -0.03)), 'zfront': ((0.42, 0.42, 0.0), (0.42, 0, -0.03)), 'zrear': ((-0.3, 0.42, -0.02), (-0.3, 0, -0.03))}
+GROUPS = {'upper': ['Receiver', 'Shroud', 'Brake', 'Sights'], 'lower': ['Frame', 'Stock', 'Trigger', 'Grip'], 'attach': ['Mag', 'Grenade', 'RecoilSlide']}
 exec(open(os.path.join(_d, 'fcb_helpers.txt'), encoding='utf8').read())
 exec(open(os.path.join(_d, 'leg_detail.py'), encoding='utf8').read())
 _src = open(os.path.join(_d, 'form3d.py'), encoding='utf8').read()
 _i = _src.index('def pocket'); _j = _src.index('def gear_badge')
 exec(_src[_i:_j].replace('for k in range(8):', 'for k in range(2):').replace('t = k / 8', 't = k / 2'))
-random.seed(7110)
+random.seed(7310)
 
 def materials():
     base_materials()
-    M['ol'] = wornH('atx_rc', '#55573f', '#4a4c36', metal=0.2, rough=0.5, wear='#a8a898', edge=1.8, scratch=1.2, dirt=1.0, patch=0.7, seed=72101)
-    M['stk'] = wornH('atx_stk', '#3a3f44', '#2e3236', metal=0.1, rough=0.7, wear='#8a9098', edge=1.6, scratch=1.0, dirt=1.2, patch=1.0, seed=72102)
-    M['grp'] = wornH('atx_grp', '#2c2e2e', '#232525', metal=0.05, rough=0.8, wear='#6a6c6c', edge=1.0, dirt=1.0, seed=72103)
-    M['stl'] = wornH('atx_stl', '#7e8082', '#5c5e60', metal=0.95, rough=0.34, wear='#c8c9ca', edge=1.8, scratch=1.5, dirt=1.0, pits=1.0, gouge=0.6, rust=0.3, seed=72104)
-    M['dk'] = wornH('atx_dk', '#2e2f2e', '#252625', metal=0.75, rough=0.45, wear='#8a8c88', edge=1.4, scratch=0.8, dirt=0.7, seed=72105)
-    M['wh'] = wornH('atx_wh', '#d2d2c8', '#bebeb4', metal=0.0, rough=0.6, wear='#8d8b78', edge=0.6, dirt=0.5, seed=72106)
-    M['brs'] = wornH('atx_brs', '#b08a3a', '#8c6c2c', metal=1.0, rough=0.35, wear='#e0c070', edge=1.0, seed=72107)
-    M['red'] = wornH('atx_red', '#9a2a22', '#7a201a', metal=0.0, rough=0.5, wear='#c86050', edge=0.8, seed=72108)
-    M['blk'] = wornH('atx_blk', '#141414', '#0f0f0f', metal=0.3, rough=0.6, wear='#3a3a3a', edge=0.4, seed=72109)
-    M['ink'] = M['wh']; M['fr'] = M['ol']; M['org'] = M['red']; M['cop'] = M['brs']; M['clip'] = M['dk']; M['tan'] = M['ol']; M['ol2'] = M['ol']; M['stp'] = M['grp']; M['rst'] = M['red']; M['bl'] = M['stl']
-    energy('lens', '#ffa030', 4.0); energy('vg', '#ff3a2a', 6.0); energy('cy', '#ff3a2a', 1.0); energy('tp', '#ff6a5a', 2.0)
+    M['stl'] = wornH('hlj_stl', '#8a8c90', '#6e7074', metal=0.95, rough=0.3, wear='#c8cace', edge=1.6, scratch=1.0, dirt=0.7, pits=0.3, seed=96111)
+    M['scl'] = wornH('hlj_eng', '#5e4618', '#76582a', metal=1.0, rough=0.36, wear='#e0c070', edge=1.8, scratch=0.8, dirt=1.1, pits=0.6, seed=96112)
+    M['gld'] = wornH('hlj_gld', '#7e5e2a', '#6a4e22', metal=1.0, rough=0.36, wear='#e0c27a', edge=1.5, scratch=0.5, dirt=0.8, seed=96113)
+    M['blk'] = wornH('hlj_cf', '#1a1a1c', '#2a2a2e', metal=0.4, rough=0.45, wear='#4a4a50', edge=1.0, scratch=0.4, dirt=0.5, seed=96114)
+    M['grp'] = wornH('hlj_grp', '#202022', '#2c2c30', metal=0.2, rough=0.6, wear='#55565c', edge=1.0, dirt=0.6, seed=96115)
+    M['sky'] = wornH('hlj_sky', '#101a3a', '#1c2a5a', metal=0.3, rough=0.3, wear='#4a5a9a', edge=0.6, patch=1.0, seed=96116)
+    M['stl'] = wornH('hlj_ham', '#6a6e74', '#52565c', metal=0.9, rough=0.42, wear='#b8bcc2', edge=1.8, scratch=0.9, dirt=1.2, patch=1.4, pits=1.6, seed=96211)
+    M['stl2'] = wornH('hlj_ham2', '#666a70', '#4e5258', metal=0.9, rough=0.46, wear='#a8acb2', edge=1.6, scratch=0.8, dirt=1.3, patch=1.2, pits=1.4, seed=96212)
+    M['brz'] = wornH('hlj_brz', '#8a5a2c', '#6e4420', metal=1.0, rough=0.38, wear='#d09a5a', edge=1.6, scratch=0.8, dirt=1.0, seed=96213)
+    M['gun2'] = wornH('hlj_gun', '#2a2b2e', '#37393d', metal=0.9, rough=0.4, wear='#8a8c90', edge=1.4, scratch=0.5, dirt=0.5, seed=97101)
+    M['stl'] = wornH('hlj_std', '#4a4846', '#5a5652', metal=0.95, rough=0.36, wear='#b0aca4', edge=1.6, scratch=0.6, dirt=1.0, seed=97102)
+    M['drk'] = wornH('hlj_drk', '#121213', '#1c1b1c', metal=0.6, rough=0.55, wear='#3a3836', edge=0.6, dirt=0.8, seed=97103)
+    M['ant'] = wornH('hlj_ant', '#8c8274', '#6c6356', metal=1.0, rough=0.34, wear='#d8cdb8', edge=1.4, dirt=1.0, seed=97104)
+    M['hex'] = wornH('hlj_hex', '#33363a', '#26282b', metal=0.85, rough=0.42, wear='#7a7e84', edge=1.0, seed=97105)
+    M['crb'] = wornH('hlj_crb', '#19191b', '#2b2b2e', metal=0.35, rough=0.38, wear='#505056', edge=0.8, scratch=0.3, seed=97106)
+    M['enm'] = wornH('hlj_enm', '#2c1458', '#3c2070', metal=0.4, rough=0.3, wear='#6a50a0', edge=0.5, seed=97107)
+    M['slv'] = wornH('hlj_slv', '#b8bac4', '#8e90a0', metal=1.0, rough=0.2, wear='#f0f0f8', edge=1.0, seed=97108)
+    M['lea'] = wornH('hlj_lea', '#33261a', '#241a12', metal=0.0, rough=0.68, wear='#6e5436', edge=1.6, scratch=1.0, dirt=0.9, patch=0.8, seed=97109)
+    M['sem'] = M['drk']; M['gld'] = wornH('hlj_gold', '#b08a3c', '#8a6828', metal=1.0, rough=0.28, wear='#f0d088', edge=1.2, dirt=0.6, seed=97110)
+    M['wd'] = wornH('hlj_wd', '#4a3020', '#36221a', metal=0.0, rough=0.62, wear='#7a5a40', edge=1.2, scratch=1.2, dirt=0.9, seed=96214)
+    M['wd2'] = wornH('hlj_wd2', '#3a2418', '#2a1a12', metal=0.0, rough=0.66, wear='#6a4a32', edge=1.0, scratch=1.0, dirt=1.0, seed=96215)
+    M['tar'] = M['blk']; M['slv'] = M['stl']; M['gun'] = M['stl']; M['eng'] = M['gld']; M['rb'] = M['grp']
+    M['gld'] = wornH('hlj_brs', '#8a6a34', '#5c4420', metal=1.0, rough=0.34, wear='#dcbc78', edge=1.7, scratch=0.8, dirt=1.4, patch=1.0, pits=0.8, seed=99920)
+    M['brd'] = wornH('hlj_brd', '#4a3616', '#33240e', metal=1.0, rough=0.5, wear='#8a6a34', edge=0.8, dirt=1.4, seed=99921)
+    M['vio'] = wornH('hlj_vio', '#141126', '#1c1832', metal=0.7, rough=0.26, wear='#5c5480', edge=1.1, scratch=0.5, dirt=0.4, seed=99922)
+    M['vi2'] = wornH('hlj_vi2', '#211b2e', '#2a2338', metal=0.6, rough=0.34, wear='#6e6488', edge=1.2, scratch=0.5, dirt=0.4, seed=99923)
+    M['lac'] = wornH('hlj_lac', '#0e090d', '#171015', metal=0.4, rough=0.2, wear='#3a2c34', edge=0.6, scratch=0.3, dirt=0.3, seed=99924)
+    M['lea'] = wornH('hlj_lea', '#0e0f11', '#15171a', metal=0.0, rough=0.6, wear='#3c4046', edge=1.0, scratch=0.5, dirt=0.4, seed=99925)
+    M['pin'] = wornH('b11_pin', '#7d8286', '#6b7074', metal=0.9, rough=0.32, wear='#c4c9cd', edge=0.5, scratch=0.3, dirt=0.3, patch=0, seed=99200)
+    M['edg'] = wornH('b11_edg', '#8f979f', '#7d858d', metal=0.8, rough=0.38, wear='#c2c9cf', edge=0.3, scratch=0.2, dirt=0.1, patch=0, seed=99201)
+    M['dk'] = wornH('b11_dk', '#1e2022', '#191b1d', metal=0.4, rough=0.55, wear='#565a5e', edge=0.4, scratch=0.2, dirt=0.4, patch=0.05, seed=99202)
+    M['blk'] = wornH('b11_blk', '#0e0f10', '#0b0c0d', metal=0.3, rough=0.6, wear='#303234', edge=0.3, scratch=0.1, dirt=0.2, patch=0, seed=99203)
+    M['gun2'] = wornH('b11_gun2', '#292929', '#222222', metal=0.9, rough=0.36, wear='#7b7a75', edge=0.6, scratch=0.4, dirt=0.4, patch=0.05, seed=99204)
+    M['stl'] = wornH('b11_stl', '#4d5257', '#42474c', metal=0.9, rough=0.34, wear='#a6acb2', edge=0.5, scratch=0.3, dirt=0.4, patch=0.03, seed=99205)
+    M['wh'] = wornH('b11_wh', '#c9c8be', '#b9b8ae', metal=0.0, rough=0.55, wear='#807f74', edge=0.3, scratch=0.5, dirt=0.35, patch=0.15, seed=99206)
+    M['gy'] = wornH('b11_gy', '#3a3936', '#31302d', metal=0.6, rough=0.46, wear='#8b8984', edge=0.6, scratch=0.5, dirt=0.45, patch=0.08, seed=99207)
+    M['gy2'] = wornH('b11_gy2', '#262624', '#20201e', metal=0.5, rough=0.5, wear='#6f6e69', edge=0.5, scratch=0.4, dirt=0.4, patch=0.06, seed=99208)
+    M['gy3'] = wornH('b11_gy3', '#595853', '#4c4b46', metal=0.75, rough=0.4, wear='#aaa8a1', edge=0.6, scratch=0.4, dirt=0.4, patch=0.06, seed=99209)
+    M['cop'] = wornH('b11_cop', '#5f4733', '#4e3826', metal=0.9, rough=0.38, wear='#b98e66', edge=0.6, scratch=0.5, dirt=0.55, patch=0.08, seed=99210)
+    M['rub'] = wornH('b11_rub', '#2b2d2f', '#25272a', metal=0.0, rough=0.72, wear='#55595c', edge=0.4, scratch=0.2, dirt=0.4, patch=0.03, seed=99211)
+    M['ol'] = wornH('b11_ol', '#4a4b34', '#3e402b', metal=0.2, rough=0.52, wear='#9c9c82', edge=0.8, scratch=0.8, dirt=0.6, patch=0.16, seed=99212)
+    M['od'] = wornH('b11_od', '#2f3022', '#27281c', metal=0.2, rough=0.55, wear='#7b7b64', edge=0.6, scratch=0.5, dirt=0.6, patch=0.1, seed=99213)
+    M['ol3'] = wornH('b11_ol3', '#9c9d85', '#8a8b74', metal=0.3, rough=0.5, wear='#c2c2ae', edge=0.4, scratch=0.4, dirt=0.4, patch=0.1, seed=99214)
+    M['sil'] = wornH('b11_sil', '#6c6a64', '#5d5b56', metal=0.7, rough=0.44, wear='#c2c0b9', edge=0.7, scratch=0.7, dirt=0.6, patch=0.12, seed=99215)
+    M['sid'] = wornH('b11_sid', '#45433f', '#3a3835', metal=0.65, rough=0.46, wear='#9a9790', edge=0.7, scratch=0.6, dirt=0.5, patch=0.12, seed=99216)
+    M['rst'] = wornH('b11_rst', '#625e57', '#54493d', metal=0.6, rough=0.5, wear='#b3ada2', edge=0.7, scratch=0.7, dirt=0.9, patch=0.35, seed=99217)
+    M['rsd'] = wornH('b11_rsd', '#45403a', '#3a3129', metal=0.6, rough=0.55, wear='#938a7c', edge=0.7, scratch=0.6, dirt=0.9, patch=0.3, seed=99218)
+    M['brs'] = wornH('b11_brs', '#75603a', '#5f4c2c', metal=0.9, rough=0.36, wear='#d0b27a', edge=0.6, scratch=0.5, dirt=0.5, patch=0.06, seed=99219)
+    M['brs2'] = wornH('b11_brs2', '#6b5a3c', '#594a30', metal=0.9, rough=0.4, wear='#a8946a', edge=0.5, scratch=0.4, dirt=0.5, patch=0.05, seed=99220)
+    M['org'] = wornH('b11_org', '#a35a26', '#8c4c1f', metal=0.0, rough=0.6, wear='#6d5a3c', edge=0.5, scratch=0.7, dirt=0.5, patch=0.35, seed=99221)
+    M['red'] = wornH('b11_red', '#a03a2a', '#8c3022', metal=0.0, rough=0.5, wear='#6b4a40', edge=0.4, scratch=0.4, dirt=0.4, patch=0.1, seed=99222)
+    M['pol'] = wornH('b11_pol', '#2a2c29', '#232522', metal=0.1, rough=0.6, wear='#5b5e58', edge=0.5, scratch=0.4, dirt=0.45, patch=0.05, seed=99223)
+    M['rub2'] = wornH('b11_rub2', '#3a3c39', '#313330', metal=0.0, rough=0.7, wear='#5a5d58', edge=0.3, scratch=0.2, dirt=0.3, patch=0.02, seed=99224)
+    M['gd2'] = M['gy2']
+    M['ol'] = wornH('atx_ol', '#4f4f3c', '#454533', metal=0.25, rough=0.48, wear='#9c9a86', edge=1.5, scratch=0.45, dirt=1.1, patch=0.6, seed=73101)
+    M['od'] = wornH('atx_od', '#3e402d', '#353726', metal=0.2, rough=0.55, wear='#878770', edge=1.0, scratch=0.7, dirt=0.8, patch=0.2, seed=73102)
+    M['ol3'] = wornH('atx_ol3', '#7a7c62', '#6a6c54', metal=0.3, rough=0.5, wear='#b4b49e', edge=0.6, scratch=0.5, dirt=0.5, seed=73103)
+    M['cop'] = wornH('atx_cop', '#a0623a', '#7c4828', metal=1.0, rough=0.34, wear='#e0a070', edge=1.0, scratch=0.5, dirt=0.6, seed=73104)
+    M['gln'] = M['edg']
+    energy('lens', '#ffa030', 4.0); energy('vg', '#ff4a30', 1.8); energy('cy', '#7fd8d8', 1.0); energy('tp', '#ff5a40', 2.4)
 
 GL = []; GP = []
 def J(name, parts):
@@ -233,5 +282,5 @@ def snapdec(p, maxt=4.0):                 # raycast each thin side decal onto th
 
 def circ(cu, cv, r, n=24): return [(cu + r * math.cos(2 * math.pi * k / n), cv + r * math.sin(2 * math.pi * k / n)) for k in range(n)]
 
-exec(open(os.path.join(_d, 'atx_parts.py'), encoding='utf8').read())
+exec(open(os.path.join(_d, 'atx4_parts.py'), encoding='utf8').read())
 run(build_all, 'atx')

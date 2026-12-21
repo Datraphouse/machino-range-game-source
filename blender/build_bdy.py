@@ -232,5 +232,5 @@ def snapdec(p, maxt=4.0):                 # raycast each thin side decal onto th
 
 def circ(cu, cv, r, n=24): return [(cu + r * math.cos(2 * math.pi * k / n), cv + r * math.sin(2 * math.pi * k / n)) for k in range(n)]
 
-exec(open(os.path.join(_d, 'bdy_parts.py'), encoding='utf8').read())
+exec(open(os.path.join(_d, 'bdy4_parts.py'), encoding='utf8').read())
 run(build_all, 'bdy')

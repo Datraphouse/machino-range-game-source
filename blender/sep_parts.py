@@ -67,7 +67,7 @@ def build_housing():                        # front shroud ring, top/bottom bars
     p.append(mat(bevel(cprism('top', cp([(540, 178), (1060, 175), (1062, 205), (540, 212)], 5), 22.0, 5.0), 0.5, 1), M['brz']))
     rail = mat(bevel(cprism('rail', cp([(860, 152), (1000, 152), (1000, 176), (860, 176)], 2), 12.0, 2.5), 0.3, 1), M['blk'])
     for k in range(6): through(rail, rrect(870 + k * 22, 154, 880 + k * 22, 162, 1), ch=0.3, hw=20)
-    p.append(rail); p.append(mat(bevel(cprism('rb2', cp([(850, 168), (1010, 168), (1012, 180), (848, 180)], 2), 17.0, 2.5), 0.3, 1), M['stl'])); p.append(mat(bevel(cprism('mnt', cp(rrect(820, 205, 860, 245, 4), 2), 8.0, 2.0), 0.3, 1), M['blk']))
+    p.append(rail); p.append(mat(bevel(cprism('rb2', cp([(850, 168), (1010, 168), (1012, 180), (848, 180)], 2), 17.0, 2.5), 0.3, 1), M['stl']))
     r = [(890, 205), (1060, 190), (1072, 420), (1000, 432), (930, 425), (890, 330)]
     rf = mat(bevel(cprism('rear', cp(r, 10), HW - 2, 16.0), 0.6, 1), M['brz']); through(rf, rrect(950, 240, 1020, 300, 12), ch=1.0, hw=60); p.append(rf)
     p.append(mat(bevel(plathe('hs', [(X(905), 0), (X(905), 40.0), (X(925), 40.0), (X(925), 0)], 24, zc), 0.4, 1), M['stl']))
@@ -135,9 +135,9 @@ def build_all():
     for n, f in (('Receiver', build_upper), ('Frame', build_frame), ('Housing', build_housing), ('Grip', build_grip2), ('Stock', build_stock)): O[n] = f()
     O['SpinCore'] = build_spin()
     O['Trigger'] = mat(bevel(cprism('Trigger', cp(TRG, 1.5), 4.0, 1.0), 0.2, 1), M['stl'])
-    O['RecoilBolt'] = mat(bevel(cprism('RecoilBolt', cp(rrect(880, 228, 930, 244, 3), 1), 8.0, 1.5), 0.3, 1), M['stl'])
+    O['RecoilBolt'] = mat(bevel(cprism('RecoilBolt', cp(rrect(893, 228, 943, 244, 3), 1), 8.0, 1.5), 0.3, 1), M['stl'])
     conform_glow(O)
     O['GlowVents'] = join('GlowVents', [g for g in GP if g])
     tri_report(O)
     par = {n: 'Receiver' for n in O if n != 'Receiver'}
-    return finish(O, 'Rifle', par, {'Trigger': P3(452, 414), 'RecoilBolt': P3(905, 236), 'SpinCore': P3(810, DV)})
+    return finish(O, 'Rifle', par, {'Trigger': P3(452, 414), 'RecoilBolt': P3(918, 236), 'SpinCore': P3(810, DV)})
