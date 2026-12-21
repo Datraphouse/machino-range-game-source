@@ -47,9 +47,7 @@ const GUNS = {
   hvr:      { label: 'HV-50 — heavy revolver', base: 'revolver', ltf: [-0.1875, 0.2228, 0.0552], pistolClass: 1, anchor: [-26, 86], muzzle: [480, 142], sight: [10, 182], auto: 0, flash: 0.5, mag: 6, rk: 'swing',
     parts: { Cylinder: 'cylinder', Trigger: 'trigger', Hammer: 'aux', Latch: 'aux2' },
     groups: { Shroud: 'upper', Frame: 'upper', Grip: 'lower', Crane: 'lower' }, hide: [] },
-  vpr:      { label: 'VIPER-9X — bullpup carbine', base: 'rifle', ltf: [0.0117, 0.0024, 0.0229], anchor: [-470, -72], lt: [-250, -160], muzzle: [0, 0], sight: [-450, 118], auto: 0.075, flash: 0.32, mag: 30,
-    parts: { Mag: 'mag', Trigger: 'trigger', Charger: 'bolt' },
-    groups: { Upper: 'upper', Barrel: 'upper', Sight: 'upper', Lower: 'lower', Stock: 'lower' }, hide: [] },
+  vpr: { label: 'SIX-NINER — VIPER-9X FANG bullpup carbine', base: 'rifle', anchor: [-410, -78], lt: [-262, -112], muzzle: [0, 0], sight: [-421.1, 90.2], auto: 0.075, flash: 0.3, mag: 32, rate: 0.075, mech: 'bolt', boltT: 0.03, parts: { Magazine: 'mag', Trigger: 'trigger', Bolt: 'bolt' }, groups: { Barrel: 'upper', Handguard: 'upper', Foregrip: 'upper', Mount: 'upper', Tube: 'upper', Receiver: 'lower', Grip: 'lower', Stock: 'lower', Magazine: 'lower', Trigger: 'lower', Optic: 'attach', Bolt: 'attach', Carabiner: 'attach' }, hide: [] },
   amr:      { label: 'SAGE — anti-materiel rifle', base: 'rifle', ltf: [0.0016, -0.0013, 0.0261], anchor: [-1150, -62], lt: [-760, -170], muzzle: [0, 0], sight: [-1195, 166], auto: 0, flash: 0.8, mag: 5,
     parts: { Mag: 'mag', Trigger: 'trigger', Bolt: 'bolt', Monopod: 'aux' },
     groups: { Handguard: 'upper', Receiver: 'upper', Barrel: 'upper', Stock: 'lower', Grip: 'lower', Monopod: 'lower' }, hide: [] },
@@ -1518,8 +1516,6 @@ function procFrame() {
   part('hvr_cylinder', 0, AXY, ((S.idx.hvr || 0) - 1 + (g === 'hvr' ? ramp(t, 0.08, 0.26) : 1)) * Math.PI / 3 + (g === 'hvr' && rk === 'hvr' ? 4 * Math.PI * ramp(R, 0.4, 1.1) : 0));
   part('hvr_aux', 0, AXX, g === 'hvr' ? 0.6 * (1 - ramp(t, 0.12, 0.3)) * (t < 0.3 ? 1 : 0) : 0);
   part('hvr_aux2', g === 'hvr' && rk === 'hvr' ? -0.006 * (ramp(R, 0, 0.15) - ramp(R, 1.6, 1.8)) : 0);
-  // VIPER-9X: reciprocating charging handle on every shot, locked back on empty
-  part('vpr_bolt', g === 'vpr' ? Math.max(0.035 * bump(t, 0, 0.015, 0.06), S.ammo.vpr === 0 && rk !== 'vpr' ? 0.035 : 0) : 0);
   // SAGE: bolt cycles back after the shot settles, monopod folds down while aiming
   part('amr_bolt', g === 'amr' ? 0.09 * bump(t, 0.5, 0.65, 0.85) : 0);
   part('amr_aux', 0, AXX, g === 'amr' && S.ads ? -0.9 : 0);
