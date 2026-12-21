@@ -1,0 +1,19 @@
+// Rocket-launcher screen sights (D2-style side-mounted range-finder units): one skin per launcher. shape: capsule | rect | hex | round |
+// shield | oct | eye ; ret: reticle family ; frame/trim/glow colours ; brand = maker text on the housing ; hud = readout layout
+export const RLS = {
+  lch: { shape: 'rect', frame: '#a08a60', trim: '#2c2a24', glow: '#ffb040', ret: 'stadia', brand: 'TANWORKS M2', hud: 'analog' },
+  ryu: { shape: 'oct', frame: '#2e3a30', trim: '#141814', glow: '#60ff80', ret: 'kanji', brand: 'RYUJIN  竜神', hud: 'lcd' },
+  wkl: { shape: 'rect', frame: '#3a4a2c', trim: '#121610', glow: '#50ff60', ret: 'brackets', brand: 'JF-RL60  HEAT', hud: 'lcd' },
+  mse: { shape: 'shield', frame: '#8a6a3a', trim: '#2a2016', glow: '#ffd060', ret: 'wings', brand: 'EAGLE-SEEK', hud: 'lock' },
+  ops: { shape: 'round', frame: '#30343a', trim: '#0e1012', glow: '#40e0ff', ret: 'mil', brand: 'OPP-STOPPA 9X', hud: 'analog' },
+  pnk: { shape: 'hex', frame: '#c8b030', trim: '#2a2410', glow: '#a0ff30', ret: 'radiation', brand: 'NUKABOOM CORP', hud: 'geiger' },
+  ran: { shape: 'rect', frame: '#7a4a2a', trim: '#2a1a10', glow: '#ff8030', ret: 'scrap', brand: 'R.A.N. SCRAPWORX', hud: 'analog' },
+  ttr: { shape: 'capsule', frame: '#8acc30', trim: '#f07018', glow: '#3a90d8', ret: 'toy', brand: 'FIRST TIMER JR-02', hud: 'toy' },
+  tok: { shape: 'eye', frame: '#4a2a8a', trim: '#c8a058', glow: '#b060ff', ret: 'crystal', brand: 'VOIDHAWK ARMORY IV', hud: 'lock' },
+  skm: { shape: 'capsule', frame: '#3a2a62', trim: '#c8c0e0', glow: '#30f4f0', ret: 'halo', brand: 'AETHERBORN SKYMASTER', hud: 'lock' },
+  rk3: { shape: 'oct', frame: '#6a6890', trim: '#1a1830', glow: '#a050ff', ret: 'star', brand: 'CELESTIAL FORGE III', hud: 'lcd' },
+  pru: { shape: 'shield', frame: '#5a3a2a', trim: '#b8905a', glow: '#b060ff', ret: 'brackets', brand: 'VULCAN IV', hud: 'lock' },
+  bdl: { shape: 'eye', frame: '#4a5a2a', trim: '#2a2014', glow: '#ff7a20', ret: 'teeth', brand: 'BOOMDILE', hud: 'analog' },
+  bab: { shape: 'capsule', frame: '#7a1820', trim: '#d8b048', glow: '#ff9a30', ret: 'chevron', brand: 'BIG AZZ BUSTA!', hud: 'lock' },
+  knm: { shape: 'round', frame: '#2a2c34', trim: '#8a8c98', glow: '#ff3a3a', ret: 'turbine', brand: 'THUNDERHAWK KNIGHTMARE', hud: 'lock' },
+};

@@ -1,0 +1,111 @@
+import os, math, random
+import bpy, bmesh
+from mathutils import Vector, Matrix
+GID, ASSETS, GLB = 'dch', 'assets_leg_dch', 'dch.glb'
+_d = os.path.dirname(os.path.abspath(__file__))
+exec(open(os.path.join(_d, 'leg_common.py'), encoding='utf8').read())
+PX0, PY0, MMPX = 0, 250, 0.62
+C0 = (-0.41, 0, -0.04)
+def rel(dx, dy, dz): return (C0[0] + dx * 1.05, C0[1] + dy * 1.05, C0[2] + dz * 1.05)
+SHOTS = {'side': (rel(0.0, 2.0, 0.0), C0), 'hero': (rel(1.1, 1.3, 0.45), C0),
+         'q_front_hi': (rel(1.1, 0.9, 0.7), C0), 'q_rear_hi': (rel(-1.1, 0.9, 0.7), C0),
+         'q_front_low': (rel(1.1, -1.0, -0.38), C0), 'q_rear_right': (rel(-1.1, -1.1, 0.38), C0),
+         'front': (rel(2.0, 0.0, 0.0), C0), 'rear': (rel(-2.0, 0.0, 0.0), C0),
+         'top': (rel(0.0, 0.001, 2.0), C0), 'under': (rel(0.0, 0.001, -2.0), C0),
+         'zbird': ((-0.48, 0.32, 0.12), (-0.60, 0, 0.07)), 'zfront': ((-0.02, 0.36, 0.06), (-0.20, 0, -0.02)), 'zrear': ((-0.62, -0.38, 0.06), (-0.72, 0, -0.06))}
+GROUPS = {'upper': ['Barrel', 'Shroud', 'Wing', 'Bird', 'GlowVents', 'GlowLens', 'SpinCore'], 'lower': ['Receiver', 'Handguard', 'Trigger', 'Guard', 'RecoilBolt'], 'attach': ['Stock', 'Grip', 'Mag']}
+exec(open(os.path.join(_d, 'fcb_helpers.txt'), encoding='utf8').read())
+exec(open(os.path.join(_d, 'leg_detail.py'), encoding='utf8').read())
+_src = open(os.path.join(_d, 'form3d.py'), encoding='utf8').read()
+_i = _src.index('def pocket'); _j = _src.index('def gear_badge')
+exec(_src[_i:_j].replace('for k in range(8):', 'for k in range(2):').replace('t = k / 8', 't = k / 2'))
+random.seed(5121)
+
+def materials():
+    base_materials()
+    M['blk'] = wornH('dch_blk', '#0f0f12', '#18181c', metal=0.6, rough=0.16, wear='#45454e', edge=0.9, scratch=0.4, dirt=0.3, seed=51211)
+    M['gld'] = wornH('dch_gld', '#c09048', '#9a6e2c', metal=1.0, rough=0.22, wear='#f4d896', edge=1.5, scratch=0.6, dirt=0.5, seed=51212)
+    M['slv'] = wornH('dch_slv', '#b8b8bc', '#8e8e94', metal=1.0, rough=0.28, wear='#eeeef2', edge=1.2, scratch=0.7, dirt=0.6, seed=51213)
+    M['clo'] = wornH('dch_clo', '#c8c2b0', '#aea896', metal=0.0, rough=0.85, wear='#e4dfd0', edge=0.6, scratch=0.2, dirt=1.0, seed=51214)
+    M['pur'] = wornH('dch_pur', '#3c2478', '#26144e', metal=0.3, rough=0.25, wear='#8a6ae0', edge=0.6, seed=51215)
+    M['stl'] = M['slv']; M['scl'] = M['blk']; M['gun'] = M['blk']
+    M['gem'] = wornH('dch_gem', '#1c34c8', '#10208a', metal=0.2, rough=0.08, wear='#5a78ff', edge=0.3, seed=51216)
+    energy('lens', '#203a8a', 0.8); energy('vg', '#a070ff', 7.0); energy('cy', '#6a8cff', 4.0); energy('tp', '#ffd070', 6.0)
+
+GL = []; GP = []
+def J(name, parts):
+    keep = []
+    for o in parts:
+        if o is None: continue
+        m = o.data.materials[0] if o.data.materials else None
+        (GL if m == M['lens'] else GP if m in (M['vg'], M['cy'], M['tp']) else keep).append(o)
+    return join(name, keep)
+def PL(pts, sgn, d, m, t=1.0, ch=0.4): return mat(bevel(cprism('pl', cp(pts, 2), t, ch, sgn * d), 0.12, 1), m)
+def V3(u, v, y): return Vector((X(u), y, Z(v)))
+def line(pts, y, m, rr=0.45): return mat(tube_path('ln', [V3(u, v, y) for u, v in pts], rr, m, 5), m)
+def rotX(o, a, zc, yc=0.0):
+    o.data.transform(Matrix.Translation((0, yc, zc)) @ Matrix.Rotation(a, 4, 'X') @ Matrix.Translation((0, -yc, -zc))); return o
+def text_plate(txt, ux, vy, size_px, sgn, d, m, ext=0.15):
+    cu = bpy.data.curves.new('tx', 'FONT'); cu.body = txt; cu.size = size_px * MMPX; cu.extrude = ext; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
+    ob = bpy.data.objects.new('tx', cu); bpy.context.scene.collection.objects.link(ob)
+    ob.rotation_euler = (math.pi / 2, 0, math.pi if sgn > 0 else 0); ob.location = (X(ux), sgn * d, Z(vy))
+    dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg)); me.transform(ob.matrix_world)
+    bpy.data.objects.remove(ob); bpy.data.curves.remove(cu)
+    o = bpy.data.objects.new('tx', me); bpy.context.scene.collection.objects.link(o)
+    return mat(o, m)
+def blob(name, u, v, y, rx, ry, rz, m, seg=12, rot=0.0):
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=max(6, seg * 2 // 3), radius=1.0)
+    c, s_ = math.cos(rot), math.sin(rot)
+    for vt in bm.verts:
+        x, yy_, z = vt.co.x * rx, vt.co.y * ry, vt.co.z * rz
+        vt.co = Vector((X(u) + x * c - z * s_, y + yy_, Z(v) + x * s_ + z * c))
+    return mat(mk(name, bm), m)
+def zap(u0, u1, v, amp, y, seed, r=0.7, n=14):
+    random.seed(seed); pts = [V3(u0 + (u1 - u0) * i / n, v + (random.uniform(-amp, amp) if 0 < i < n else 0), y) for i in range(n + 1)]
+    GP.append(mat(tube_path('zp', pts, r, M['vg'], 6), M['vg']))
+def lightning(box, y, seed, n=5, r=0.6):
+    """branching void lightning across a panel box (u0, v0, u1, v1)"""
+    random.seed(seed); u0, v0, u1, v1 = box
+    for k in range(n):
+        a = (random.uniform(u0, u1), random.uniform(v0, v1)); pts = [a]
+        for i in range(7):
+            pu, pv = pts[-1]; pts.append((min(max(pu + random.uniform(8, 18) * (1 if k % 2 else -1), u0 + 2), u1 - 2), min(max(pv + random.uniform(-7, 7), v0 + 2), v1 - 2)))
+        GP.append(mat(tube_path('lt', [V3(u, v, y) for u, v in pts], r, M['vg'], 5), M['vg']))
+        bu, bv = pts[3]; br = [(bu, bv), (bu + random.uniform(-10, 10), min(max(bv + random.uniform(-10, 10), v0 + 2), v1 - 2))]
+        GP.append(mat(tube_path('lb', [V3(u, v, y) for u, v in br], r * 0.7, M['vg'], 5), M['vg']))
+
+def bez(p0, p1, p2, n=6): return [p0 * (1 - t) ** 2 + p1 * 2 * (1 - t) * t + p2 * t * t for t in [i / n for i in range(n + 1)]]
+def horn(pts, r0, m, flat=0.5, sides=6, r1=0.15):
+    """curved tapered blade spike along a 3D path (mm); flattened across the bend plane"""
+    bm = bmesh.new(); rings = []; n = len(pts)
+    for i, p in enumerate(pts):
+        t = i / (n - 1); r = r0 * (1 - t) ** 0.85 + r1 * t
+        d = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized()
+        a = Vector((0, 1, 0)) if abs(d.y) < 0.8 else Vector((1, 0, 0))
+        s1 = (a - d * a.dot(d)).normalized(); s2 = d.cross(s1).normalized()
+        rings.append([bm.verts.new(p + s1 * (r * flat * math.cos(2 * math.pi * k / sides)) + s2 * (r * math.sin(2 * math.pi * k / sides))) for k in range(sides)])
+    for i in range(n - 1):
+        for k in range(sides):
+            k2 = (k + 1) % sides; bm.faces.new((rings[i][k], rings[i][k2], rings[i + 1][k2], rings[i + 1][k]))
+    bm.faces.new(rings[0]); bm.faces.new(list(reversed(rings[-1])))
+    return mat(mk('hn', bm), m)
+def spk(b, md, tp, r0, m, y=0.0, ym=None, yt=None, flat=0.5, sides=6):
+    ym = y if ym is None else ym; yt = ym if yt is None else yt
+    return horn(bez(V3(b[0], b[1], y), V3(md[0], md[1], ym), V3(tp[0], tp[1], yt)), r0, m, flat, sides)
+def diamond_side(u, v, sgn, ysurf, a, b, m, t=1.2):
+    """proud diamond scale plate on a side wall (a, b half-diagonals in px)"""
+    pts = [(u - a, v), (u, v - b), (u + a, v), (u, v + b)]
+    return mat(bevel(cprism('dm', cp(pts, 0.4), t, 0.5, sgn * ysurf), 0.1, 1), m)
+def scale_patch(u0, u1, v0, v1, sgn, ysurf, m, a=7, b=5, t=1.2):
+    out = []; row = 0; v = v0 + b
+    while v <= v1 - b + 0.1:
+        u = u0 + a + (a if row % 2 else 0)
+        while u <= u1 - a + 0.1:
+            yv = ysurf(u) if callable(ysurf) else ysurf
+            out.append(diamond_side(u, v, sgn, yv, a, b, m, t)); u += 2 * a
+        v += b; row += 1
+    return out
+def diamond_top(u, y, ztop, a_mm, b_mm, m, h=1.6):
+    pts = [(X(u) - a_mm, y), (X(u), y - b_mm), (X(u) + a_mm, y), (X(u), y + b_mm)]
+    return mat(bevel(prism('dt', pts, 'Z', ztop - 0.8, ztop + h), 0.3, 1), m)
+

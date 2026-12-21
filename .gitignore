@@ -1,0 +1,11 @@
+*.blend
+*.blend1
+*.glb
+*.webp
+*.png
+*.jpg
+*.gz
+node_modules/
+__pycache__/
+renders/
+dist/

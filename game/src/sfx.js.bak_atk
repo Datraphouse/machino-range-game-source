@@ -1,0 +1,108 @@
+// Procedural weapon audio (WebAudio). Every shot is built from layers that line up on one instant (pro weapon-sound practice:
+// Splice / Violet Recording / Krotos Weaponiser): TRANSIENT (2-8 ms bright crack), BODY (40-200 Hz pitch-dropping punch + band noise),
+// MECHANICS (the gun's own moving parts - what makes each gun recognisable), TAIL (long filtered noise into a reverb send).
+// Energy guns use FM (metallic zaps), ring-mod crackle, resonant filter sweeps and capacitor whines instead of powder.
+// Each call is randomised (pitch +-4%, filter +-8%) so repeats never sound identical.
+let AC = null, OUT = null, VERB = null;
+export function audioStart() {
+  if (AC) return AC;
+  AC = new AudioContext();
+  const comp = AC.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.002; comp.release.value = 0.18;
+  OUT = AC.createGain(); OUT.gain.value = 0.8; OUT.connect(comp).connect(AC.destination);
+  VERB = AC.createConvolver(); const len = AC.sampleRate * 2.4, ir = AC.createBuffer(2, len, AC.sampleRate);           // synthetic hall IR
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2) * (i < 900 ? i / 900 : 1); }
+  VERB.buffer = ir; const vg = AC.createGain(); vg.gain.value = 0.55; VERB.connect(vg).connect(comp);
+  return AC;
+}
+const rnd = (a = 0.04) => 1 + (Math.random() * 2 - 1) * a;
+let NB = null;
+function noiseBuf() { if (NB) return NB; NB = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return NB; }
+function env(g, t, a, peak, dur, curve = 3) {          // fast attack, exponential-ish decay
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a);
+  const n = 16; for (let i = 1; i <= n; i++) g.gain.linearRampToValueAtTime(Math.max(0.0001, peak * Math.pow(1 - i / n, curve)), t + a + dur * i / n);
+}
+function dest(send) { if (!send) return OUT; const s = AC.createGain(); s.gain.value = 1; s.connect(OUT); const v = AC.createGain(); v.gain.value = send; s.connect(v).connect(VERB); return s; }
+// band-filtered noise burst
+function noise(at, { dur = 0.1, f = 2000, f1 = null, type = 'lowpass', q = 0.8, gain = 0.5, a = 0.001, curve = 3, send = 0.15 } = {}) {
+  const t = AC.currentTime + at, s = AC.createBufferSource(); s.buffer = noiseBuf(); s.playbackRate.value = rnd(0.1);
+  const fl = AC.createBiquadFilter(); fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f * rnd(0.08), t); if (f1) fl.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  const g = AC.createGain(); env(g, t, a, gain, dur, curve); s.connect(fl).connect(g).connect(dest(send)); s.start(t, Math.random()); s.stop(t + dur + a + 0.05);
+}
+// pitched oscillator with a pitch sweep
+function tone(at, { f0 = 200, f1 = 60, dur = 0.15, gain = 0.4, type = 'sine', a = 0.002, curve = 2.5, send = 0.1 } = {}) {
+  const t = AC.currentTime + at, o = AC.createOscillator(); o.type = type; const r = rnd();
+  o.frequency.setValueAtTime(f0 * r, t); o.frequency.exponentialRampToValueAtTime(Math.max(f1 * r, 1), t + dur);
+  const g = AC.createGain(); env(g, t, a, gain, dur, curve); o.connect(g).connect(dest(send)); o.start(t); o.stop(t + dur + a + 0.05);
+}
+// FM pair: metallic / electric zaps (carrier sweep, modulation index sweep)
+function fm(at, { c0 = 800, c1 = 200, ratio = 1.41, i0 = 600, i1 = 0, dur = 0.25, gain = 0.3, type = 'sine', send = 0.25 } = {}) {
+  const t = AC.currentTime + at, car = AC.createOscillator(), mod = AC.createOscillator(), mg = AC.createGain(); car.type = type; const r = rnd();
+  car.frequency.setValueAtTime(c0 * r, t); car.frequency.exponentialRampToValueAtTime(Math.max(1, c1 * r), t + dur);
+  mod.frequency.setValueAtTime(c0 * ratio * r, t); mod.frequency.exponentialRampToValueAtTime(Math.max(1, c1 * ratio * r), t + dur);
+  mg.gain.setValueAtTime(i0, t); mg.gain.linearRampToValueAtTime(i1, t + dur); mod.connect(mg).connect(car.frequency);
+  const g = AC.createGain(); env(g, t, 0.002, gain, dur, 2); car.connect(g).connect(dest(send)); car.start(t); mod.start(t); car.stop(t + dur + 0.05); mod.stop(t + dur + 0.05);
+}
+// struck metal: inharmonic decaying partials (bolts, slides, pumps, frames ringing)
+function metal(at, freqs, { dur = 0.08, gain = 0.25, send = 0.12 } = {}) {
+  for (const f of freqs) tone(at, { f0: f, f1: f * 0.985, dur: dur * rnd(0.2), gain: gain / Math.sqrt(freqs.length), type: 'triangle', a: 0.0005, curve: 4, send });
+  noise(at, { dur: 0.012, f: 6000, type: 'highpass', gain: gain * 0.6, send });
+}
+const crack = (at, f = 5000, gain = 0.6) => noise(at, { dur: 0.008, f, type: 'highpass', gain, a: 0.0003, curve: 1.5, send: 0.05 });
+const tail = (at, { dur = 1, f = 900, gain = 0.25 } = {}) => noise(at, { dur, f, f1: f * 0.4, type: 'lowpass', gain, a: 0.01, curve: 2.2, send: 0.9 });
+const crackle = (at, n, span, gain = 0.15) => { for (let i = 0; i < n; i++) noise(at + Math.random() * span, { dur: 0.004, f: 3000 + Math.random() * 6000, type: 'bandpass', q: 4, gain, send: 0.2 }); };
+
+// ------------------------------------------------------------------ recipes
+const R = {
+  // --- first series (remade with full layering)
+  pistol: () => { crack(0, 5500, 0.7); tone(0, { f0: 170, f1: 55, dur: 0.09, gain: 0.55 }); noise(0, { dur: 0.13, f: 2600, type: 'bandpass', q: 0.7, gain: 0.55 });
+    metal(0.022, [2400, 3900, 5300], { gain: 0.16 }); metal(0.06, [2100, 3400], { gain: 0.12 }); tail(0.01, { dur: 0.55, f: 1400, gain: 0.18 }); },
+  rifle: () => { crack(0, 4800, 0.8); tone(0, { f0: 130, f1: 42, dur: 0.12, gain: 0.6 }); noise(0, { dur: 0.18, f: 3000, gain: 0.6 });
+    noise(0.004, { dur: 0.06, f: 1200, type: 'bandpass', q: 1.2, gain: 0.35 }); metal(0.035, [1800, 2900, 4400], { gain: 0.14 }); tail(0.01, { dur: 0.9, f: 1100, gain: 0.22 }); },
+  shotgun: () => { crack(0, 3500, 0.6); tone(0, { f0: 85, f1: 28, dur: 0.3, gain: 0.8 }); noise(0, { dur: 0.42, f: 1300, f1: 500, gain: 0.95 });
+    noise(0.003, { dur: 0.12, f: 2400, type: 'bandpass', q: 0.6, gain: 0.4 }); tail(0.02, { dur: 1.4, f: 800, gain: 0.32 }); },
+  sniper: () => { crack(0, 8000, 0.9); noise(0, { dur: 0.03, f: 9000, type: 'highpass', gain: 0.5 }); tone(0, { f0: 70, f1: 22, dur: 0.45, gain: 0.85 });
+    noise(0, { dur: 0.5, f: 1100, f1: 300, gain: 0.9 }); tail(0.02, { dur: 2.0, f: 700, gain: 0.35 }); tail(0.38, { dur: 1.2, f: 500, gain: 0.14 }); },
+  charge: () => { fm(0, { c0: 260, c1: 50, ratio: 1.41, i0: 900, dur: 0.6, gain: 0.35, type: 'square' }); tone(0, { f0: 60, f1: 24, dur: 0.5, gain: 0.8 });
+    noise(0, { dur: 0.5, f: 900, f1: 200, gain: 0.6 }); crackle(0.02, 14, 0.35); tail(0.03, { dur: 1.6, f: 600, gain: 0.3 }); },
+  revolver: () => { crack(0, 4200, 0.8); tone(0, { f0: 120, f1: 36, dur: 0.28, gain: 0.75 }); noise(0, { dur: 0.45, f: 1800, f1: 600, gain: 0.85 });
+    metal(0.005, [720, 1130, 1690], { dur: 0.35, gain: 0.12 }); tail(0.02, { dur: 1.3, f: 900, gain: 0.3 }); },
+  // --- second series
+  reissue: () => { crack(0, 5200, 0.85); tone(0, { f0: 140, f1: 45, dur: 0.14, gain: 0.65 }); noise(0, { dur: 0.22, f: 2600, gain: 0.7 });
+    noise(0.045, { dur: 0.11, f: 520, f1: 900, type: 'bandpass', q: 2.5, gain: 0.32 });                       // hydraulic recoil piston chuff in the under-tube
+    metal(0.05, [2600, 4100, 5600], { gain: 0.16 }); metal(0.1, [2300, 3600], { gain: 0.1 }); tail(0.01, { dur: 1.0, f: 1000, gain: 0.25 }); },
+  defender: () => { crack(0, 3000, 0.55); tone(0, { f0: 72, f1: 26, dur: 0.36, gain: 0.95 }); noise(0, { dur: 0.5, f: 1100, f1: 380, gain: 1.0 });
+    metal(0.004, [430, 690], { dur: 0.25, gain: 0.08 }); tail(0.03, { dur: 1.6, f: 700, gain: 0.36 }); },
+  trusted: () => { tone(0, { f0: 190, f1: 85, dur: 0.16, gain: 0.7 }); noise(0, { dur: 0.14, f: 420, type: 'bandpass', q: 3, gain: 0.7 });          // hollow "thoomp"
+    noise(0.01, { dur: 0.35, f: 1500, f1: 6000, type: 'highpass', gain: 0.18 });                                // round leaving the tube (air)
+    tone(0, { f0: 120, f1: 110, dur: 0.09, gain: 0.12, type: 'square' }); crackle(0, 6, 0.06, 0.1);                // coil drum discharge buzz
+    tail(0.02, { dur: 0.7, f: 600, gain: 0.18 }); },
+  boom: () => { tone(0, { f0: 55, f1: 18, dur: 0.9, gain: 1.0 }); noise(0, { dur: 1.1, f: 900, f1: 120, gain: 1.0 }); crack(0, 2500, 0.5); crackle(0.05, 20, 0.6, 0.12); tail(0.05, { dur: 2.2, f: 500, gain: 0.45 }); },
+  peb: () => { fm(0, { c0: 1400, c1: 260, ratio: 2.76, i0: 1800, dur: 0.38, gain: 0.32 }); fm(0, { c0: 90, c1: 40, ratio: 0.5, i0: 120, dur: 0.4, gain: 0.5, type: 'sawtooth', send: 0.1 });
+    noise(0, { dur: 0.25, f: 3200, f1: 800, type: 'bandpass', q: 1.5, gain: 0.35 }); crackle(0, 22, 0.3, 0.12); tone(0, { f0: 3200, f1: 900, dur: 0.12, gain: 0.12 });
+    tail(0.02, { dur: 1.3, f: 1200, gain: 0.25 }); },
+  response: () => { tone(0, { f0: 960, f1: 210, dur: 0.09, gain: 0.32, type: 'square' }); fm(0, { c0: 520, c1: 180, ratio: 3.5, i0: 700, dur: 0.22, gain: 0.25 });
+    tone(0, { f0: 95, f1: 38, dur: 0.18, gain: 0.7 }); crack(0, 6000, 0.4); crackle(0.01, 8, 0.12, 0.1); tail(0.02, { dur: 0.9, f: 1500, gain: 0.22 });
+    tone(0.16, { f0: 620, f1: 940, dur: 0.07, gain: 0.06, type: 'sawtooth', send: 0 }); },                       // cylinder servo indexes
+  // --- charge-ups
+  charge_up: () => { tone(0, { f0: 200, f1: 1400, dur: 0.5, gain: 0.18, type: 'sawtooth', curve: 0.4 }); fm(0, { c0: 300, c1: 1600, ratio: 1.5, i0: 200, i1: 900, dur: 0.5, gain: 0.12 }); },
+  peb_up: () => { tone(0, { f0: 260, f1: 2600, dur: 0.42, gain: 0.16, type: 'sine', curve: 0.3 }); fm(0, { c0: 520, c1: 3100, ratio: 2.01, i0: 100, i1: 1200, dur: 0.42, gain: 0.1 });
+    crackle(0.15, 10, 0.27, 0.06); },
+  // --- mechanics
+  click: () => metal(0, [3200, 4700], { dur: 0.03, gain: 0.18 }),
+  rack: () => { noise(0, { dur: 0.05, f: 3200, type: 'bandpass', q: 1.5, gain: 0.3 }); metal(0.0, [1900, 3100], { dur: 0.05, gain: 0.16 }); metal(0.09, [2300, 3700, 5100], { dur: 0.06, gain: 0.2 }); },
+  pump: () => { noise(0, { dur: 0.12, f: 1600, f1: 800, type: 'bandpass', q: 1.2, gain: 0.35 }); metal(0.1, [1500, 2300, 3100], { dur: 0.07, gain: 0.22 });
+    noise(0.2, { dur: 0.09, f: 1400, f1: 2400, type: 'bandpass', q: 1.2, gain: 0.3 }); metal(0.28, [1700, 2600, 3500], { dur: 0.07, gain: 0.24 }); },
+  shell: () => { noise(0, { dur: 0.05, f: 2000, type: 'bandpass', q: 2, gain: 0.2 }); metal(0.03, [2800, 4100], { dur: 0.04, gain: 0.12 }); },
+  ratchet: () => { for (let i = 0; i < 3; i++) metal(i * 0.045, [2500 + i * 120, 3800], { dur: 0.025, gain: 0.14 }); tone(0, { f0: 140, f1: 130, dur: 0.14, gain: 0.05, type: 'square', send: 0 }); },
+  servo: () => { tone(0, { f0: 500, f1: 1100, dur: 0.18, gain: 0.07, type: 'sawtooth', send: 0 }); tone(0.18, { f0: 1100, f1: 700, dur: 0.08, gain: 0.05, type: 'sawtooth', send: 0 }); metal(0.26, [3000], { dur: 0.02, gain: 0.1 }); },
+  vent: () => { noise(0, { dur: 0.7, f: 2500, f1: 6000, type: 'highpass', gain: 0.22, curve: 1.8, send: 0.3 }); metal(0, [1800, 2700], { dur: 0.05, gain: 0.12 }); },
+  cell: () => { tone(0, { f0: 1200, f1: 2400, dur: 0.12, gain: 0.08, send: 0.1 }); metal(0.05, [3600], { dur: 0.03, gain: 0.1 }); },
+  magout: () => { metal(0, [1400, 2200], { dur: 0.05, gain: 0.15 }); noise(0.02, { dur: 0.08, f: 1200, type: 'bandpass', gain: 0.15 }); },
+  magin: () => { noise(0, { dur: 0.05, f: 900, type: 'bandpass', gain: 0.2 }); metal(0.04, [1700, 2900, 4300], { dur: 0.05, gain: 0.22 }); },
+  drop: () => { noise(0, { dur: 0.12, f: 700, gain: 0.35 }); metal(0.01, [900, 1600], { dur: 0.08, gain: 0.08 }); },
+  dry: () => metal(0, [4200, 6100], { dur: 0.018, gain: 0.16 }),
+  cloth: () => noise(0, { dur: 0.22, f: 1200, type: 'bandpass', q: 0.5, gain: 0.12, a: 0.03, curve: 1.5, send: 0 }),
+  bipod: () => { metal(0, [1200, 1900], { dur: 0.06, gain: 0.16 }); metal(0.12, [1400, 2100], { dur: 0.06, gain: 0.16 }); },
+};
+export function sfx(k) { if (!AC) return; (R[k] || R.click)(); }
+export const SFX_KEYS = Object.keys(R);

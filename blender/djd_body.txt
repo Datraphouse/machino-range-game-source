@@ -1,0 +1,153 @@
+def ring(cu, cv, r, y, m, rr=0.5, n=32): return mat(tube_path('rg', [V3(cu + r * math.cos(i * 2 * math.pi / n), cv + r * math.sin(i * 2 * math.pi / n), y) for i in range(n + 1)], rr, m, 6), m)
+def band(u0, u1, vt, vb, hw, m, grow=1.2, ch=3.0):
+    return mat(oloft('bd', ostep(u0, u1, vt - grow / MMPX, vb + grow / MMPX, hw + grow, ch, ch), crown=0.6, sh=0.45), m)
+def filigree(box, sgn, y, seed, r=7):
+    u0, v0, u1, v1 = box
+    return [line([(u0, v0), (u1, v0), (u1, v1), (u0, v1), (u0, v0)], y, M['gld'], 0.5)] + scrolls((u0 + 3, v0 + 3, u1 - 3, v1 - 3), sgn, y, seed, 6, r)
+BV = 230
+HW = 34.0
+
+def build_barrel():
+    p = [mat(plathe('Barrel', [(X(6), 0), (X(6), 12.5), (X(640), 12.5), (X(640), 0)], 32, Z(BV)), M['blk'])]
+    p.append(mat(plathe('bo', [(X(5), 0), (X(5), 9.0), (X(7), 9.0), (X(7), 0)], 24, Z(BV)), M['blk']))
+    p.append(mat(bevel(plathe('cr', [(X(6), 9.5), (X(6), 14.0), (X(26), 14.0), (X(26), 9.5)], 32, Z(BV)), 0.5, 1), M['blk']))
+    return J('Barrel', p)
+
+def build_shield():                                                   # ported carbon heat shields with green-lit holes, gold trims, gold pipes
+    p = []
+    for (u0, u1, vt, vb, holes) in ((30, 352, 180, 250, [(45 + k * 50, 197) for k in range(6)] + [(70 + k * 50, 222) for k in range(6)]),
+                                    (440, 586, 183, 242, [(470 + k * 42, 200) for k in range(3)] + [(490 + k * 42, 224) for k in range(2)])):
+        sh = oloft('Shield', ostep(u0, u1, vt, vb, 26.0, 9.0, 9.0), crown=0.7, sh=0.45)
+        for (hu, hv) in holes: pocket(sh, [(hu - 8 + 8 * math.cos(a * math.pi / 6) , hv + 7 * math.sin(a * math.pi / 6)) for a in range(12)], 26.0, 3.5, (1, -1), 0.6)
+        p.append(mat(sh, M['cf']))
+        for sgn in (1, -1):
+            for (hu, hv) in holes:
+                GP.append(mat(cprism('gh', cp([(hu - 8 + 6.5 * math.cos(a * math.pi / 6), hv + 5.6 * math.sin(a * math.pi / 6)) for a in range(12)], 0.0), 0.6, 0.0, sgn * 23.0), M['vg']))
+                p.append(ring(hu - 8, hv, 8.2, sgn * 26.0, M['gld'], 0.55))
+            p.append(line([(u0 + 4, vt + 10), (u1 - 4, vt + 10)], sgn * 25.3, M['gld'], 0.6))
+            p.append(line([(u0 + 4, vb - 6), (u1 - 4, vb - 6)], sgn * 25.6, M['gld'], 0.6))
+        p.append(mat(bevel(plathe('sc', [(X(u0), 0), (X(u0), 20.0), (X(u0 + 6), 20.0), (X(u0 + 6), 0)], 28, Z(BV) + 2), 0.4, 1), M['gld']) if False else None)
+    p.append(mat(bevel(cprism('br', cp(rrect(352, 186, 442, 216, 3), 1.0), 16.0, 4.0), 0.4, 1), M['blk']))
+    for sgn in (1, -1):
+        p += dstamp(['CAUSTIC BLOOD WORKS', 'JADE 12 GA'], 397, 201, sgn, 16.0, 26.0, M['gld'])
+        for k, dv in enumerate((0, 8)):
+            pts = [(240, 246 + dv), (330, 244 + dv), (400, 252 + dv), (470, 246 + dv), (560, 248 + dv), (600, 240 + dv)]
+            (GP if k else p).append(mat(tube_path('pp', [V3(u, v, sgn * 15.0) for u, v in pts], 2.2, M['vg'] if k else M['gld'], 8), M['vg'] if k else M['gld']))
+    return J('Shield', [q for q in p if q])
+
+def build_magtube():
+    p = [mat(plathe('MagTube', [(X(52), 0), (X(52), 11.0), (X(640), 11.0), (X(640), 0)], 28, Z(295)), M['blk'])]
+    GP.append(mat(plathe('mr', [(X(56), 8.0), (X(56), 11.6), (X(66), 11.6), (X(66), 8.0)], 28, Z(295)), M['vg']))
+    p.append(mat(bevel(plathe('mc', [(X(48), 0), (X(48), 10.0), (X(54), 10.0), (X(54), 0)], 28, Z(295)), 0.4, 1), M['gld']))
+    for sgn in (1, -1): p.append(mat(bevel(gbox('hb', X(160), X(100), *yy(sgn, 8.0, 12.0), Z(300), Z(240)), 0.6, 1), M['gld']))   # barrel band
+    return J('MagTube', p)
+
+def build_pump():                                                     # ribbed red pump with ornate gold caps + green strip
+    p = [mat(oloft('RecoilSlide', ostep(155, 545, 262, 358, 30.0, 8.0, 10.0), crown=0.7, sh=0.45), M['red'])]
+    for (u0, u1) in ((155, 212), (505, 545)):
+        p.append(band(u0, u1, 262, 358, 30.0, M['gld'], 1.0))
+        for sgn in (1, -1): p += filigree((u0 + 4, 296, u1 - 4, 350), sgn, sgn * 31.3, 70 + u0 + (sgn > 0), 5)
+    for k in range(29): p.append(band(218 + k * 10, 223 + k * 10, 298, 356, 30.0, M['red'], 1.4, 2.0))
+    for sgn in (1, -1):
+        p.append(PL(rrect(214, 270, 502, 292, 3), sgn, 30.0, M['gld'], 1.0, 0.3))
+        GP.append(mat(bevel(cprism('gs', cp(rrect(222, 277, 494, 285, 2), 0.3), 0.6, 0.2, sgn * 31.0), 0.1, 1), M['vg']))
+    return J('RecoilSlide', p)
+
+RCV = [(585, 182, 262, 30.0), (640, 180, 324, 34.0), (840, 180, 324, 34.0), (846, 180, 300, 34.0), (1046, 182, 262, 32.0)]
+def build_receiver():
+    p = []
+    rc = oloft('Receiver', [(X(u), Z(vt), Z(vb), hw, 11.0, 8.0) for u, vt, vb, hw in RCV], crown=0.62, sh=0.42)
+    pocket(rc, rrect(692, 205, 830, 260, 5), HW, 8.0, (1, -1), 0.8)
+    p.append(mat(rc, M['red']))
+    for sgn in (1, -1):
+        y = sgn * HW
+        GL.append(mat(bevel(cprism('cw', cp(rrect(694, 207, 828, 258, 4), 0.5), 0.8, 0.2, sgn * (HW - 3.0)), 0.1, 1), M['lens']))
+        p.append(PL(rrect(688, 201, 834, 264, 6), sgn, HW, M['gld'], 1.0, 0.3) if False else None)
+        p.append(line([(690, 203), (832, 203), (832, 262), (690, 262), (690, 203)], sgn * (HW + 0.2), M['gld'], 0.9))
+        p += filigree((600, 192, 684, 256), sgn, sgn * (HW + 0.4), 81 + (sgn > 0), 6)
+        p += filigree((846, 192, 1030, 232), sgn, sgn * (HW + 0.4), 83 + (sgn > 0), 6)
+        p += filigree((656, 270, 830, 314), sgn, sgn * (HW + 0.4), 85 + (sgn > 0), 6)
+        p.append(PL(rrect(852, 266, 1024, 296, 3), sgn, HW, M['red'], 1.0, 0.3))
+        p += dstamp(['CAUSTIC BLOODSPATTER'], 936, 278, sgn, HW + 1.0, 58.0, M['gld'])
+        p += dstamp(['DJ-12 PUMP   NO. 0617'], 936, 289, sgn, HW + 1.0, 40.0, M['gld'])
+        p.append(PL(rrect(900, 236, 1032, 250, 4), sgn, HW - 0.4, M['blk'], 0.9, 0.2))
+        GP.append(mat(bevel(cprism('rw', cp(rrect(904, 239, 1028, 247, 3), 0.3), 0.5, 0.1, sgn * (HW + 0.6)), 0.1, 1), M['vg']))
+        p += dscrews([(606, 262), (1034, 196)], sgn, HW, 1.3, M['gld'], 0.8)
+        p += dlever([(716, 286), (744, 282), (746, 292), (716, 294)], sgn, HW + 0.4, M['blk'])
+    p.append(drail(630, 700, 175, 10.0, M['gld'], 8, 4.0))
+    p.append(mat(tube_path('hm', [V3(906, 185, 0), V3(912, 160, 0), V3(930, 150, 0), V3(950, 156, 0), V3(962, 172, 0), V3(958, 184, 0)], 3.0, M['gld'], 8), M['gld']))
+    p.append(spiral(930, 168, 8, 1.5, 1, 0.0, M['gld'], 1.2) if False else None)
+    return J('Receiver', [q for q in p if q])
+
+def build_spin():                                                     # glowing jade shell cylinder in the chamber window (spins)
+    p = [mat(plathe('SpinCore', [(X(700), 0), (X(700), 15.0), (X(820), 15.0), (X(820), 0)], 6, Z(232)), M['gld'])]
+    GP.append(mat(plathe('sg', [(X(704), 0), (X(704), 16.2), (X(816), 16.2), (X(816), 0)], 8, Z(232)), M['cy']))
+    for k in range(4): p.append(mat(plathe('sb', [(X(712 + k * 32), 16.0), (X(712 + k * 32), 18.4), (X(718 + k * 32), 18.4), (X(718 + k * 32), 16.0)], 8, Z(232)), M['gld']))
+    return J('SpinCore', p)
+
+def build_optic():                                                    # ornate red-dot with green holo screen
+    p = []
+    p.append(mat(bevel(cprism('Optic', cp([(712, 142), (884, 142), (888, 160), (872, 172), (722, 172)], 3), 17.0, 4.0), 0.5, 1), M['blk']))
+    p.append(mat(bevel(cprism('hood', cp(rrect(712, 80, 762, 144, 6), 2), 15.0, 4.0), 0.5, 1), M['blk']))
+    through(p[-1], rrect(720, 88, 754, 136, 5), ch=0.5, hw=60) if False else None
+    GL.append(mat(bevel(cprism('gl', cp(rrect(720, 88, 754, 136, 5), 0.5), 15.4, 0.0), 0.1, 1), M['lens']))
+    GP.append(mat(cprism('scr', [(X(766), Z(90)), (X(846), Z(90)), (X(846), Z(132)), (X(766), Z(132))], 0.7, 0.0), M['cy']))
+    for sgn in (1, -1):
+        p += filigree((726, 148, 880, 168), sgn, sgn * 17.4, 91 + (sgn > 0), 4)
+        p += dscrews([(722, 158), (876, 158)], sgn, 17.0, 1.2, M['gld'], 0.8)
+    p.append(mat(bevel(gbox('pst', X(846), X(842), -2.0, 2.0, Z(146), Z(128)), 0.3, 1), M['blk']))
+    p.append(mat(bevel(gbox('mnt', X(700), X(640), -9.0, 9.0, Z(176), Z(170)), 0.3, 1), M['blk']) if False else None)
+    p.append(mat(bevel(cprism('ml', cp(rrect(724, 168, 876, 178, 2), 0.6), 11.0, 2.0), 0.3, 1), M['gld']))
+    return J('Optic', [q for q in p if q])
+
+GRIP = [(936, 318), (990, 318), (1072, 456), (1074, 482), (1040, 494), (1008, 488), (974, 400)]
+def build_grip():
+    p = [mat(bevel(cprism('Grip', cp(GRIP, 8), 16.0, 6.0), 0.5, 1), M['grp'])]
+    for sgn in (1, -1):
+        p.append(dknurl(990, 1050, 380, 470, sgn, 16.0, 9, M['blk'], vertical=False, t=0.8, rib=0.6))
+        p.append(line([(1004, 486), (1070, 478)], sgn * 15.0, M['gld'], 0.8))
+        p += [mat(tube_path('gf', [V3(986 + k * 10, 340 + k * 28, sgn * 16.3), V3(1004 + k * 10, 352 + k * 28, sgn * 16.3)], 0.6, M['gld'], 5), M['gld']) for k in range(4)]
+    return J('Grip', p)
+
+def build_guard():
+    pts = [(846, 320), (848, 356), (860, 362), (930, 360), (938, 340)]
+    out = []
+    for k in range(len(pts) - 1):
+        (u0, v0), (u1, v1) = pts[k], pts[k + 1]; L = math.hypot(u1 - u0, v1 - v0); nu, nv = -(v1 - v0) / L * 3, (u1 - u0) / L * 3
+        tu, tv = (u1 - u0) / L * 1.5, (v1 - v0) / L * 1.5
+        q = [(u0 - tu - nu, v0 - tv - nv), (u1 + tu - nu, v1 + tv - nv), (u1 + tu + nu, v1 + tv + nv), (u0 - tu + nu, v0 - tv + nv)]
+        out.append(mat(bevel(cprism('gd', cp(q, 0.2), 8.0, 2.0), 0.25, 1), M['blk']))
+    return J('Guard', out)
+TRG = [(896, 322), (906, 322), (908, 338), (902, 354), (896, 350), (900, 336)]
+
+ST = [(1040, 182, 262, 32.0), (1130, 196, 300, 34.0), (1330, 200, 384, 30.0)]
+def build_stock():
+    p = []
+    st = oloft('Stock', [(X(u), Z(vt), Z(vb), hw, 12.0, 10.0) for u, vt, vb, hw in ST], crown=0.6, sh=0.42)
+    p.append(mat(st, M['cf']))
+    p.append(mat(bevel(cprism('bp', cp(rrect(1328, 198, 1356, 388, 5), 2), 30.0, 9.0), 0.5, 1), M['grp']))
+    p.append(band(1318, 1328, 200, 384, 30.0, M['gld'], 1.0))
+    for sgn in (1, -1):
+        y = sgn * 34.3
+        p.append(line([(1150, 216), (1310, 214)], y - sgn * 0.5, M['gld'], 0.9))
+        p.append(line([(1060, 262), (1150, 300), (1310, 368)], y - sgn * 1.2, M['gld'], 0.9))
+        p += scrolls((1070, 222, 1150, 262), sgn, y - sgn * 0.6, 95 + (sgn > 0), 2, 7)
+        for (a, b, c_, d) in ((1210, 236, 1250, 296), (1260, 250, 1300, 330)):
+            p.append(PL(rrect(a, b, c_, d, 3), sgn, 33.0, M['red'], 0.9, 0.3))
+    p.append(dloop((1300, 392), -1, 20.0, 5.0, M['blk']))
+    return J('Stock', p)
+
+def build_all():
+    materials()
+    O = {}
+    O['Barrel'] = build_barrel(); O['Shield'] = build_shield(); O['MagTube'] = build_magtube(); O['RecoilSlide'] = build_pump()
+    O['Receiver'] = build_receiver(); O['SpinCore'] = build_spin(); O['Optic'] = build_optic(); O['Grip'] = build_grip(); O['Guard'] = build_guard()
+    O['Stock'] = build_stock()
+    O['Trigger'] = mat(bevel(cprism('Trigger', cp(TRG, 1.0), 3.5, 1.0), 0.2, 1), M['gld'])
+    O['GlowVents'] = join('GlowVents', [g for g in GP if g])
+    if any(GL): O['GlowLens'] = join('GlowLens', [g for g in GL if g])
+    tri_report(O)
+    par = {n: 'Receiver' for n in O if n != 'Receiver'}
+    return finish(O, 'Rifle', par, {'Trigger': P3(900, 324), 'RecoilSlide': P3(350, 300), 'SpinCore': P3(760, 232)})
+
+run(build_all, 'djd')

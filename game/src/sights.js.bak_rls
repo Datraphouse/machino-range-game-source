@@ -1,0 +1,126 @@
+// ADS sight reticles (AAA approach): the reticle is drawn as a crisp screen-space overlay at the true aim point (screen centre =
+// where the shot ray goes), i.e. "at infinity" / parallax-free like a real reflex sight, clipped to the optic's lens window when the
+// gun has a lens mesh. Emissive core + soft bloom halo, slight lens tint and glint. Irons get nothing drawn (the front post is the sight).
+// Scopes: full-screen scope picture with a soft tube edge, eye-relief scope shadow that slides with sway / ADS-in, chromatic rim,
+// duplex reticle with mil-dots and an illuminated centre.
+const STYLE = {   // reticle per gun (default 'dot' when the gun has an optic, 'irons' when it has none)
+  reissue: 'holo', trusted: 'holo', peb: 'holo', pain: 'holo', irbk: 'holo', knm: 'holo', mxs: 'holo', rifle: 'dot', harrow: 'post', lch: 'irons', vpr: 'own', bps: 'own', ae9: 'own', src: 'own', shotgun: 'ring', charge: 'chevron', fam: 'chevron', revolver: 'dot', pistol: 'dot',
+};
+const SCOPE = { wkl: 'screen', ykz: 'mil' };   // scope picture per gun: 'scope' duplex (default), 'screen' digital range-finder, 'mil' heavy tactical tube
+export function sightStyle(g, hasOptic, scope) { if (scope) return SCOPE[g] || 'scope'; return STYLE[g] || (hasOptic ? 'dot' : 'irons'); }
+export function createSights(THREE) {
+  const c = document.createElement('canvas'); c.id = 'sight'; c.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;z-index:4';
+  document.body.appendChild(c); const x = c.getContext('2d'); let w = 0, h = 0, dpr = 1;
+  const size = () => { dpr = Math.min(2, devicePixelRatio || 1); w = innerWidth; h = innerHeight; c.width = w * dpr; c.height = h * dpr; c.style.width = w + 'px'; c.style.height = h + 'px'; };
+  size(); addEventListener('resize', size);
+  const V = (a = 0, b = 0, d = 0) => new THREE.Vector3(a, b, d);
+  function hull(p) { p.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const lo = [], up = [];
+    for (const q of p) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+    for (const q of p.slice().reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); } return lo.slice(0, -1).concat(up.slice(0, -1)); }
+  function lensPoly(lenses, cam) {   // lens window on screen: hull of the projected lens bounding boxes
+    const pts = []; for (const o of lenses) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox;
+      for (let i = 0; i < 8; i++) { const p = V(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(o.matrixWorld).project(cam);
+        if (p.z < 1) pts.push([(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]); } }
+    return pts.length >= 3 ? hull(pts) : null; }
+  const rgba = (col, a) => `rgba(${(col >> 16) & 255},${(col >> 8) & 255},${col & 255},${a})`;
+  function glowStroke(col, a, lw, draw) { x.lineCap = 'round'; x.strokeStyle = rgba(col, 0.28 * a); x.fillStyle = rgba(col, 0.28 * a); x.lineWidth = lw * 3.2; draw(true);
+    x.strokeStyle = rgba(col, a); x.fillStyle = rgba(col, a); x.lineWidth = lw; draw(false);
+    x.strokeStyle = `rgba(255,240,230,${0.55 * a})`; x.fillStyle = `rgba(255,240,230,${0.55 * a})`; x.lineWidth = lw * 0.4; draw(false); }   // hot core
+  const circ = (cx, cy, r) => { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); };
+  function reticle(style, cx, cy, s, col, a) {
+    const L = (x0, y0, x1, y1) => { x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); };
+    glowStroke(col, a, 1.6 * s, (halo) => {
+      const dot = (r) => { circ(cx, cy, r * (halo ? 2.2 : 1)); x.fill(); };
+      if (style === 'dot') dot(2.4 * s);
+      else if (style === 'holo') { circ(cx, cy, 34 * s); x.stroke(); dot(1.8 * s); for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0]]) L(cx + dx * 34 * s, cy + dy * 34 * s, cx + dx * 40 * s, cy + dy * 40 * s); }
+      else if (style === 'post') { dot(2.2 * s); L(cx, cy + 7 * s, cx, cy + 15 * s); L(cx - 9 * s, cy + 10 * s, cx - 5 * s, cy + 7 * s); L(cx + 9 * s, cy + 10 * s, cx + 5 * s, cy + 7 * s); }
+      else if (style === 'ring') { circ(cx, cy, 22 * s); x.stroke(); circ(cx, cy, 44 * s); x.setLineDash([6 * s, 8 * s]); x.stroke(); x.setLineDash([]); dot(1.8 * s); }
+      else if (style === 'chevron') { x.beginPath(); x.moveTo(cx - 10 * s, cy + 9 * s); x.lineTo(cx, cy); x.lineTo(cx + 10 * s, cy + 9 * s); x.stroke(); }
+      else if (style === 'ladder') { dot(2 * s); L(cx - 26 * s, cy, cx - 9 * s, cy); L(cx + 9 * s, cy, cx + 26 * s, cy); for (let i = 1; i <= 4; i++) L(cx - (14 - i * 2) * s, cy + i * 14 * s, cx + (14 - i * 2) * s, cy + i * 14 * s); }
+    }); }
+  function scope(off, a) {
+    const R = 0.44 * Math.min(w, h), cx = w / 2, cy = h / 2, ox = cx + off[0], oy = cy + off[1];
+    // tube + eye-relief shadow: black everywhere except a soft-edged circle that slides with sway
+    const g1 = x.createRadialGradient(ox, oy, R * 0.86, ox, oy, R * 1.02); g1.addColorStop(0, 'rgba(0,0,0,0)'); g1.addColorStop(0.7, 'rgba(0,0,0,0.75)'); g1.addColorStop(1, 'rgba(0,0,0,1)');
+    x.fillStyle = g1; x.globalAlpha = a; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#000'; x.beginPath(); x.rect(0, 0, w, h); x.arc(ox, oy, R * 1.01, 0, Math.PI * 2, true); x.fill();
+    x.strokeStyle = 'rgba(90,140,255,0.22)'; x.lineWidth = 3; circ(ox - 1.5, oy, R * 0.93); x.stroke();      // chromatic fringe
+    x.strokeStyle = 'rgba(255,150,60,0.16)'; circ(ox + 1.5, oy, R * 0.94); x.stroke();
+    const tint = x.createRadialGradient(cx - R * 0.3, cy - R * 0.4, 0, cx, cy, R); tint.addColorStop(0, 'rgba(200,230,255,0.07)'); tint.addColorStop(1, 'rgba(20,40,60,0.12)');
+    x.fillStyle = tint; circ(ox, oy, R); x.fill();
+    // duplex: thick outer posts, thin centre crosshair, mil-dots every 0.06R, illuminated red centre (reticle stays at the true aim point)
+    x.fillStyle = 'rgba(8,8,8,0.95)'; const t = Math.max(3, R * 0.012), inner = R * 0.36;
+    x.fillRect(cx - R, cy - t / 2, R - inner, t); x.fillRect(cx + inner, cy - t / 2, R - inner, t); x.fillRect(cx - t / 2, cy + inner, t, R - inner); x.fillRect(cx - t / 2, cy - R, t, R - inner);
+    x.fillRect(cx - inner, cy - 0.5, inner * 2, 1.2); x.fillRect(cx - 0.6, cy - inner, 1.2, inner * 2);
+    for (let i = 1; i <= 5; i++) for (const sg of [-1, 1]) { circ(cx + sg * i * R * 0.065, cy, 1.9); x.fill(); circ(cx, cy + sg * i * R * 0.065, 1.9); x.fill(); }
+    x.fillStyle = 'rgba(255,40,30,0.35)'; circ(cx, cy, 4.5); x.fill(); x.fillStyle = 'rgba(255,70,50,1)'; circ(cx, cy, 1.8); x.fill();
+    x.globalAlpha = 1; }
+  // digital range-finder screen (green LCD seen through the optic's eyepiece): rounded-rect window, scanlines, corner brackets,
+  // stadia ladder, live range + charge readout. The world shows through with a green phosphor tint.
+  function screen(off, a, t) {
+    const H = 0.62 * Math.min(w, h), W = H * 1.12, cx = w / 2, cy = h / 2, ox = cx + off[0], oy = cy + off[1], r = H * 0.08;
+    const rr = (X, Y, ww, hh, rad) => { x.beginPath(); x.moveTo(X + rad, Y); x.arcTo(X + ww, Y, X + ww, Y + hh, rad); x.arcTo(X + ww, Y + hh, X, Y + hh, rad); x.arcTo(X, Y + hh, X, Y, rad); x.arcTo(X, Y, X + ww, Y, rad); x.closePath(); };
+    x.globalAlpha = a;
+    x.fillStyle = '#060806'; x.fillRect(0, 0, w, h);                                                                        // housing, window cut out
+    x.globalCompositeOperation = 'destination-out'; rr(ox - W / 2, oy - H / 2, W, H, r); x.fill(); x.globalCompositeOperation = 'source-over';
+    x.save(); rr(ox - W / 2, oy - H / 2, W, H, r); x.clip();
+    x.fillStyle = 'rgba(30,255,80,0.16)'; x.fillRect(0, 0, w, h);                                                          // phosphor tint (world shows through)
+    x.fillStyle = 'rgba(0,30,0,0.12)'; for (let yy = oy - H / 2 + ((t * 40) % 3); yy < oy + H / 2; yy += 3) x.fillRect(ox - W / 2, yy, W, 1);   // scanlines
+    const ed = x.createRadialGradient(ox, oy, H * 0.35, ox, oy, H * 0.8); ed.addColorStop(0, 'rgba(0,0,0,0)'); ed.addColorStop(1, 'rgba(0,20,0,0.45)'); x.fillStyle = ed; x.fillRect(0, 0, w, h);
+    const g = 'rgba(110,255,130,0.95)', L = (a0, b0, a1, b1) => { x.beginPath(); x.moveTo(a0, b0); x.lineTo(a1, b1); x.stroke(); };
+    x.strokeStyle = g; x.fillStyle = g; x.lineWidth = 2; x.shadowColor = 'rgba(80,255,110,0.9)'; x.shadowBlur = 8;
+    const bw = W * 0.38, bh = H * 0.34, k = H * 0.06;     // target brackets around the aim point
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { L(cx + sx * bw / 2, cy + sy * bh / 2, cx + sx * (bw / 2 - k), cy + sy * bh / 2); L(cx + sx * bw / 2, cy + sy * bh / 2, cx + sx * bw / 2, cy + sy * (bh / 2 - k)); }
+    L(cx - 14, cy, cx - 5, cy); L(cx + 5, cy, cx + 14, cy); L(cx, cy - 14, cx, cy - 5);          // open centre cross
+    x.beginPath(); x.arc(cx, cy, 1.8, 0, 7); x.fill();
+    x.lineWidth = 1.2; for (let i = 1; i <= 4; i++) { const yy = cy + i * H * 0.07; L(cx - (16 - i * 2), yy, cx + (16 - i * 2), yy); x.font = `${Math.round(H * 0.026)}px monospace`; x.fillText(String(i * 100), cx + 20, yy + 4); }   // drop ladder (m)
+    const rng = Math.round(180 + 40 * Math.sin(t * 0.7)), fs = Math.round(H * 0.034); x.font = `bold ${fs}px monospace`;
+    x.fillText('RNG ' + String(rng).padStart(4, '0') + 'm', ox - W / 2 + W * 0.06, oy - H / 2 + H * 0.1);
+    x.fillText('JF-RL60  HEAT', ox + W / 2 - W * 0.06 - x.measureText('JF-RL60  HEAT').width, oy - H / 2 + H * 0.1);
+    x.fillText((Math.floor(t * 2) % 2 ? 'ARMED' : 'ARMED_'), ox - W / 2 + W * 0.06, oy + H / 2 - H * 0.06);
+    for (let i = 0; i < 8; i++) x.fillRect(ox + W / 2 - W * 0.06 - (8 - i) * W * 0.022, oy + H / 2 - H * 0.085, W * 0.016, H * 0.03);   // charge bar
+    x.shadowBlur = 0; x.restore();
+    x.strokeStyle = 'rgba(40,60,40,0.9)'; x.lineWidth = 6; rr(ox - W / 2, oy - H / 2, W, H, r); x.stroke();                 // bezel
+    x.globalAlpha = 1; }
+  // heavy anti-materiel tube: thick dark tube with a bright knurled eyecup rim, amber-lit chevron + BDC ladder + windage ticks
+  function mil(off, a) {
+    const R = 0.42 * Math.min(w, h), cx = w / 2, cy = h / 2, ox = cx + off[0], oy = cy + off[1];
+    x.globalAlpha = a;
+    const g1 = x.createRadialGradient(ox, oy, R * 0.8, ox, oy, R * 1.0); g1.addColorStop(0, 'rgba(0,0,0,0)'); g1.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = g1; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#000'; x.beginPath(); x.rect(0, 0, w, h); x.arc(ox, oy, R, 0, Math.PI * 2, true); x.fill();
+    x.strokeStyle = 'rgba(70,75,60,0.9)'; x.lineWidth = R * 0.05; circ(ox, oy, R * 1.04); x.stroke();                          // eyecup rim
+    x.strokeStyle = 'rgba(25,25,20,1)'; x.lineWidth = 2; for (let i = 0; i < 72; i++) { const an = i / 72 * Math.PI * 2; x.beginPath(); x.moveTo(ox + Math.cos(an) * R * 1.02, oy + Math.sin(an) * R * 1.02); x.lineTo(ox + Math.cos(an) * R * 1.06, oy + Math.sin(an) * R * 1.06); x.stroke(); }
+    const tint = x.createRadialGradient(cx, cy, 0, cx, cy, R); tint.addColorStop(0, 'rgba(255,230,180,0.05)'); tint.addColorStop(1, 'rgba(40,30,10,0.22)'); x.fillStyle = tint; circ(ox, oy, R); x.fill();
+    x.fillStyle = 'rgba(6,6,6,0.95)'; const tk = Math.max(4, R * 0.02), inner = R * 0.42;
+    x.fillRect(cx - R, cy - tk / 2, R - inner, tk); x.fillRect(cx + inner, cy - tk / 2, R - inner, tk); x.fillRect(cx - tk / 2, cy + inner, tk, R - inner);   // three posts, open top
+    x.fillRect(cx - inner, cy - 0.6, inner * 2, 1.3);
+    for (let i = 1; i <= 6; i++) { const xx = i * R * 0.06, lh = i % 2 ? 5 : 9; x.fillRect(cx + xx - 0.6, cy - lh / 2, 1.3, lh); x.fillRect(cx - xx - 0.6, cy - lh / 2, 1.3, lh); }   // windage ticks
+    for (let i = 1; i <= 5; i++) { const yy = cy + i * R * 0.07, hw = R * (0.09 - i * 0.012); x.fillRect(cx - hw, yy, hw * 2, 1.4); x.font = `${Math.round(R * 0.04)}px monospace`; x.fillText(String(i + 2), cx + hw + 4, yy + 4); }   // BDC ladder (x100 m)
+    x.fillRect(cx - 0.6, cy, 1.3, R * 0.38);
+    x.strokeStyle = 'rgba(255,170,40,1)'; x.shadowColor = 'rgba(255,150,30,0.9)'; x.shadowBlur = 6; x.lineWidth = 2;               // illuminated chevron
+    x.beginPath(); x.moveTo(cx - 9, cy + 9); x.lineTo(cx, cy); x.lineTo(cx + 9, cy + 9); x.stroke(); x.shadowBlur = 0;
+    x.globalAlpha = 1; }
+  // st: { style, ads, col, lenses, cam, off:[px,py] (sight's screen offset from centre = sway), scoped }
+  function update(st) {
+    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h); if (!st || st.ads < 0.02) return;
+    const s = Math.max(0.8, h / 1080);
+    if (st.style === 'scope' || st.style === 'screen' || st.style === 'mil') { if (st.scoped) { const o = [st.off[0] * 1.8, st.off[1] * 1.8], al = Math.min(1, (st.ads - 0.85) / 0.1);
+      if (st.style === 'screen') screen(o, al, performance.now() / 1000); else if (st.style === 'mil') mil(o, al); else scope(o, al); } return; }
+    // ADS vignette (all sights, irons included): edges darken a little to focus the eye
+    const vg = x.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${0.42 * st.ads})`);
+    x.fillStyle = vg; x.fillRect(0, 0, w, h);
+    if (st.tun > 6) {   // sight window: thin optic rim where the viewmodel is cut away, then a reticle (the modelled post / dot is inside the cut)
+      const [tx, ty] = st.tc, R = st.tun; x.lineWidth = 3 * s; x.strokeStyle = 'rgba(12,14,16,0.85)'; x.beginPath(); x.arc(tx, ty, R, 0, 7); x.stroke();
+      x.lineWidth = 1 * s; x.strokeStyle = 'rgba(190,200,210,0.35)'; x.beginPath(); x.arc(tx, ty, R - 2 * s, 0, 7); x.stroke();
+      if (st.style === 'irons' || st.style === 'own') { reticle(st.style === 'irons' ? 'post' : 'dot', Math.round(w / 2) + 0.5, Math.round(h / 2) + 0.5, s, st.col || 0xff3a28, Math.min(1, R / 20)); return; } }
+    if (st.style === 'irons' || st.style === 'own') return;   // irons: the front post is the sight; 'own': the optic's modelled reticle is already centred
+    const a = Math.max(0, Math.min(1, (st.ads - 0.45) / 0.4)); if (a <= 0) return;
+    const poly = st.lenses && st.lenses.length ? lensPoly(st.lenses, st.cam) : null;
+    x.save();
+    if (poly) { x.beginPath(); poly.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.closePath(); x.clip();
+      const gl = x.createLinearGradient(0, h * 0.3, w, h * 0.7); gl.addColorStop(0, 'rgba(160,210,255,0.06)'); gl.addColorStop(0.45, 'rgba(255,255,255,0.0)'); gl.addColorStop(0.5, 'rgba(255,255,255,0.05)'); gl.addColorStop(0.55, 'rgba(255,255,255,0.0)');
+      x.fillStyle = gl; x.globalAlpha = a; x.fillRect(0, 0, w, h); x.globalAlpha = 1; }   // lens tint + soft glint band
+    reticle(st.style, Math.round(w / 2) + 0.5, Math.round(h / 2) + 0.5, s, st.col, a);
+    x.restore(); }
+  return { update, canvas: c };
+}

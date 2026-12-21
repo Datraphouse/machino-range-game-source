@@ -1,0 +1,229 @@
+// ADS sight reticles (AAA approach): the reticle is drawn as a crisp screen-space overlay at the true aim point (screen centre =
+// where the shot ray goes), i.e. "at infinity" / parallax-free like a real reflex sight, clipped to the optic's lens window when the
+// gun has a lens mesh. Emissive core + soft bloom halo, slight lens tint and glint. Irons get nothing drawn (the front post is the sight).
+// Scopes: full-screen scope picture with a soft tube edge, eye-relief scope shadow that slides with sway / ADS-in, chromatic rim,
+// duplex reticle with mil-dots and an illuminated centre.
+const STYLE = {   // reticle per gun (default 'dot' when the gun has an optic, 'irons' when it has none)
+  reissue: 'holo', trusted: 'holo', peb: 'holo', pain: 'holo', irbk: 'holo', knm: 'holo', mxs: 'holo', rifle: 'dot', harrow: 'post', lch: 'irons', vpr: 'own', bps: 'own', ae9: 'own', src: 'own', shotgun: 'ring', charge: 'chevron', fam: 'chevron', revolver: 'dot', pistol: 'dot',
+};
+const SCOPE = { wkl: 'screen', ykz: 'mil' };   // scope picture per gun: 'scope' duplex (default), 'screen' digital range-finder, 'mil' heavy tactical tube
+// Rocket-launcher screen sights (D2-style side-mounted range-finder units): one skin per launcher. shape: capsule | rect | hex | round |
+// shield | oct | eye ; ret: reticle family ; frame/trim/glow colours ; brand = maker text on the housing ; hud = readout layout
+export const RLS = {
+  lch: { shape: 'rect', frame: '#a08a60', trim: '#2c2a24', glow: '#ffb040', ret: 'stadia', brand: 'TANWORKS M2', hud: 'analog', pod: 'top', extra: 'dial' },
+  ryu: { shape: 'oct', frame: '#2e3a30', trim: '#141814', glow: '#60ff80', ret: 'kanji', brand: 'RYUJIN  竜神', hud: 'lcd', pod: 'side', extra: 'tassel' },
+  wkl: { shape: 'rect', frame: '#3a4a2c', trim: '#121610', glow: '#50ff60', ret: 'brackets', brand: 'JF-RL60  HEAT', hud: 'lcd', pod: 'twin', extra: 'battery' },
+  mse: { shape: 'shield', frame: '#8a6a3a', trim: '#2a2016', glow: '#ffd060', ret: 'wings', brand: 'EAGLE-SEEK', hud: 'lock', pod: 'top', extra: 'antenna' },
+  ops: { shape: 'round', frame: '#30343a', trim: '#0e1012', glow: '#40e0ff', ret: 'mil', brand: 'OPP-STOPPA 9X', hud: 'analog', pod: 'long', extra: 'dial' },
+  pnk: { shape: 'hex', frame: '#c8b030', trim: '#2a2410', glow: '#a0ff30', ret: 'radiation', brand: 'NUKABOOM CORP', hud: 'geiger', pod: 'side', extra: 'canister' },
+  ran: { shape: 'rect', frame: '#7a4a2a', trim: '#2a1a10', glow: '#ff8030', ret: 'scrap', brand: 'R.A.N. SCRAPWORX', hud: 'analog', pod: 'top', extra: 'wire' },
+  ttr: { shape: 'capsule', frame: '#8acc30', trim: '#f07018', glow: '#3a90d8', ret: 'toy', brand: 'FIRST TIMER JR-02', hud: 'toy', pod: 'toy', extra: 'knob' },
+  tok: { shape: 'eye', frame: '#4a2a8a', trim: '#c8a058', glow: '#b060ff', ret: 'crystal', brand: 'VOIDHAWK ARMORY IV', hud: 'lock', pod: 'crystal', extra: 'fins' },
+  skm: { shape: 'capsule', frame: '#3a2a62', trim: '#c8c0e0', glow: '#30f4f0', ret: 'halo', brand: 'AETHERBORN SKYMASTER', hud: 'lock', pod: 'twin', extra: 'fins' },
+  rk3: { shape: 'oct', frame: '#6a6890', trim: '#1a1830', glow: '#a050ff', ret: 'star', brand: 'CELESTIAL FORGE III', hud: 'lcd', pod: 'long', extra: 'antenna' },
+  pru: { shape: 'shield', frame: '#5a3a2a', trim: '#b8905a', glow: '#b060ff', ret: 'brackets', brand: 'VULCAN IV', hud: 'lock', pod: 'top', extra: 'battery' },
+  bdl: { shape: 'eye', frame: '#4a5a2a', trim: '#2a2014', glow: '#ff7a20', ret: 'teeth', brand: 'BOOMDILE', hud: 'analog', pod: 'side', extra: 'teeth' },
+  bab: { shape: 'capsule', frame: '#7a1820', trim: '#d8b048', glow: '#ff9a30', ret: 'chevron', brand: 'BIG AZZ BUSTA!', hud: 'lock', pod: 'top', extra: 'knob' },
+  knm: { shape: 'round', frame: '#2a2c34', trim: '#8a8c98', glow: '#ff3a3a', ret: 'turbine', brand: 'THUNDERHAWK KNIGHTMARE', hud: 'lock', pod: 'turbine', extra: 'antenna' },
+};
+export function sightStyle(g, hasOptic, scope) { if (scope && RLS[g]) return 'rls'; if (scope) return SCOPE[g] || 'scope'; return STYLE[g] || (hasOptic ? 'dot' : 'irons'); }
+export function createSights(THREE) {
+  const c = document.createElement('canvas'); c.id = 'sight'; c.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;z-index:4';
+  document.body.appendChild(c); const x = c.getContext('2d'); let w = 0, h = 0, dpr = 1;
+  const size = () => { dpr = Math.min(2, devicePixelRatio || 1); w = innerWidth; h = innerHeight; c.width = w * dpr; c.height = h * dpr; c.style.width = w + 'px'; c.style.height = h + 'px'; };
+  size(); addEventListener('resize', size);
+  const V = (a = 0, b = 0, d = 0) => new THREE.Vector3(a, b, d);
+  function hull(p) { p.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const lo = [], up = [];
+    for (const q of p) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+    for (const q of p.slice().reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); } return lo.slice(0, -1).concat(up.slice(0, -1)); }
+  function lensPoly(lenses, cam) {   // lens window on screen: hull of the projected lens bounding boxes
+    const pts = []; for (const o of lenses) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox;
+      for (let i = 0; i < 8; i++) { const p = V(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(o.matrixWorld).project(cam);
+        if (p.z < 1) pts.push([(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]); } }
+    return pts.length >= 3 ? hull(pts) : null; }
+  const rgba = (col, a) => `rgba(${(col >> 16) & 255},${(col >> 8) & 255},${col & 255},${a})`;
+  function glowStroke(col, a, lw, draw) { x.lineCap = 'round'; x.strokeStyle = rgba(col, 0.28 * a); x.fillStyle = rgba(col, 0.28 * a); x.lineWidth = lw * 3.2; draw(true);
+    x.strokeStyle = rgba(col, a); x.fillStyle = rgba(col, a); x.lineWidth = lw; draw(false);
+    x.strokeStyle = `rgba(255,240,230,${0.55 * a})`; x.fillStyle = `rgba(255,240,230,${0.55 * a})`; x.lineWidth = lw * 0.4; draw(false); }   // hot core
+  const circ = (cx, cy, r) => { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); };
+  function reticle(style, cx, cy, s, col, a) {
+    const L = (x0, y0, x1, y1) => { x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); };
+    glowStroke(col, a, 1.6 * s, (halo) => {
+      const dot = (r) => { circ(cx, cy, r * (halo ? 2.2 : 1)); x.fill(); };
+      if (style === 'dot') dot(2.4 * s);
+      else if (style === 'holo') { circ(cx, cy, 34 * s); x.stroke(); dot(1.8 * s); for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0]]) L(cx + dx * 34 * s, cy + dy * 34 * s, cx + dx * 40 * s, cy + dy * 40 * s); }
+      else if (style === 'post') { dot(2.2 * s); L(cx, cy + 7 * s, cx, cy + 15 * s); L(cx - 9 * s, cy + 10 * s, cx - 5 * s, cy + 7 * s); L(cx + 9 * s, cy + 10 * s, cx + 5 * s, cy + 7 * s); }
+      else if (style === 'ring') { circ(cx, cy, 22 * s); x.stroke(); circ(cx, cy, 44 * s); x.setLineDash([6 * s, 8 * s]); x.stroke(); x.setLineDash([]); dot(1.8 * s); }
+      else if (style === 'chevron') { x.beginPath(); x.moveTo(cx - 10 * s, cy + 9 * s); x.lineTo(cx, cy); x.lineTo(cx + 10 * s, cy + 9 * s); x.stroke(); }
+      else if (style === 'ladder') { dot(2 * s); L(cx - 26 * s, cy, cx - 9 * s, cy); L(cx + 9 * s, cy, cx + 26 * s, cy); for (let i = 1; i <= 4; i++) L(cx - (14 - i * 2) * s, cy + i * 14 * s, cx + (14 - i * 2) * s, cy + i * 14 * s); }
+    }); }
+  function scope(off, a) {
+    const R = 0.44 * Math.min(w, h), cx = w / 2, cy = h / 2, ox = cx + off[0], oy = cy + off[1];
+    // tube + eye-relief shadow: black everywhere except a soft-edged circle that slides with sway
+    const g1 = x.createRadialGradient(ox, oy, R * 0.86, ox, oy, R * 1.02); g1.addColorStop(0, 'rgba(0,0,0,0)'); g1.addColorStop(0.7, 'rgba(0,0,0,0.75)'); g1.addColorStop(1, 'rgba(0,0,0,1)');
+    x.fillStyle = g1; x.globalAlpha = a; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#000'; x.beginPath(); x.rect(0, 0, w, h); x.arc(ox, oy, R * 1.01, 0, Math.PI * 2, true); x.fill();
+    x.strokeStyle = 'rgba(90,140,255,0.22)'; x.lineWidth = 3; circ(ox - 1.5, oy, R * 0.93); x.stroke();      // chromatic fringe
+    x.strokeStyle = 'rgba(255,150,60,0.16)'; circ(ox + 1.5, oy, R * 0.94); x.stroke();
+    const tint = x.createRadialGradient(cx - R * 0.3, cy - R * 0.4, 0, cx, cy, R); tint.addColorStop(0, 'rgba(200,230,255,0.07)'); tint.addColorStop(1, 'rgba(20,40,60,0.12)');
+    x.fillStyle = tint; circ(ox, oy, R); x.fill();
+    // duplex: thick outer posts, thin centre crosshair, mil-dots every 0.06R, illuminated red centre (reticle stays at the true aim point)
+    x.fillStyle = 'rgba(8,8,8,0.95)'; const t = Math.max(3, R * 0.012), inner = R * 0.36;
+    x.fillRect(cx - R, cy - t / 2, R - inner, t); x.fillRect(cx + inner, cy - t / 2, R - inner, t); x.fillRect(cx - t / 2, cy + inner, t, R - inner); x.fillRect(cx - t / 2, cy - R, t, R - inner);
+    x.fillRect(cx - inner, cy - 0.5, inner * 2, 1.2); x.fillRect(cx - 0.6, cy - inner, 1.2, inner * 2);
+    for (let i = 1; i <= 5; i++) for (const sg of [-1, 1]) { circ(cx + sg * i * R * 0.065, cy, 1.9); x.fill(); circ(cx, cy + sg * i * R * 0.065, 1.9); x.fill(); }
+    x.fillStyle = 'rgba(255,40,30,0.35)'; circ(cx, cy, 4.5); x.fill(); x.fillStyle = 'rgba(255,70,50,1)'; circ(cx, cy, 1.8); x.fill();
+    x.globalAlpha = 1; }
+  // digital range-finder screen (green LCD seen through the optic's eyepiece): rounded-rect window, scanlines, corner brackets,
+  // stadia ladder, live range + charge readout. The world shows through with a green phosphor tint.
+  function screen(off, a, t) {
+    const H = 0.62 * Math.min(w, h), W = H * 1.12, cx = w / 2, cy = h / 2, ox = cx + off[0], oy = cy + off[1], r = H * 0.08;
+    const rr = (X, Y, ww, hh, rad) => { x.beginPath(); x.moveTo(X + rad, Y); x.arcTo(X + ww, Y, X + ww, Y + hh, rad); x.arcTo(X + ww, Y + hh, X, Y + hh, rad); x.arcTo(X, Y + hh, X, Y, rad); x.arcTo(X, Y, X + ww, Y, rad); x.closePath(); };
+    x.globalAlpha = a;
+    x.fillStyle = '#060806'; x.fillRect(0, 0, w, h);                                                                        // housing, window cut out
+    x.globalCompositeOperation = 'destination-out'; rr(ox - W / 2, oy - H / 2, W, H, r); x.fill(); x.globalCompositeOperation = 'source-over';
+    x.save(); rr(ox - W / 2, oy - H / 2, W, H, r); x.clip();
+    x.fillStyle = 'rgba(30,255,80,0.16)'; x.fillRect(0, 0, w, h);                                                          // phosphor tint (world shows through)
+    x.fillStyle = 'rgba(0,30,0,0.12)'; for (let yy = oy - H / 2 + ((t * 40) % 3); yy < oy + H / 2; yy += 3) x.fillRect(ox - W / 2, yy, W, 1);   // scanlines
+    const ed = x.createRadialGradient(ox, oy, H * 0.35, ox, oy, H * 0.8); ed.addColorStop(0, 'rgba(0,0,0,0)'); ed.addColorStop(1, 'rgba(0,20,0,0.45)'); x.fillStyle = ed; x.fillRect(0, 0, w, h);
+    const g = 'rgba(110,255,130,0.95)', L = (a0, b0, a1, b1) => { x.beginPath(); x.moveTo(a0, b0); x.lineTo(a1, b1); x.stroke(); };
+    x.strokeStyle = g; x.fillStyle = g; x.lineWidth = 2; x.shadowColor = 'rgba(80,255,110,0.9)'; x.shadowBlur = 8;
+    const bw = W * 0.38, bh = H * 0.34, k = H * 0.06;     // target brackets around the aim point
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { L(cx + sx * bw / 2, cy + sy * bh / 2, cx + sx * (bw / 2 - k), cy + sy * bh / 2); L(cx + sx * bw / 2, cy + sy * bh / 2, cx + sx * bw / 2, cy + sy * (bh / 2 - k)); }
+    L(cx - 14, cy, cx - 5, cy); L(cx + 5, cy, cx + 14, cy); L(cx, cy - 14, cx, cy - 5);          // open centre cross
+    x.beginPath(); x.arc(cx, cy, 1.8, 0, 7); x.fill();
+    x.lineWidth = 1.2; for (let i = 1; i <= 4; i++) { const yy = cy + i * H * 0.07; L(cx - (16 - i * 2), yy, cx + (16 - i * 2), yy); x.font = `${Math.round(H * 0.026)}px monospace`; x.fillText(String(i * 100), cx + 20, yy + 4); }   // drop ladder (m)
+    const rng = Math.round(180 + 40 * Math.sin(t * 0.7)), fs = Math.round(H * 0.034); x.font = `bold ${fs}px monospace`;
+    x.fillText('RNG ' + String(rng).padStart(4, '0') + 'm', ox - W / 2 + W * 0.06, oy - H / 2 + H * 0.1);
+    x.fillText('JF-RL60  HEAT', ox + W / 2 - W * 0.06 - x.measureText('JF-RL60  HEAT').width, oy - H / 2 + H * 0.1);
+    x.fillText((Math.floor(t * 2) % 2 ? 'ARMED' : 'ARMED_'), ox - W / 2 + W * 0.06, oy + H / 2 - H * 0.06);
+    for (let i = 0; i < 8; i++) x.fillRect(ox + W / 2 - W * 0.06 - (8 - i) * W * 0.022, oy + H / 2 - H * 0.085, W * 0.016, H * 0.03);   // charge bar
+    x.shadowBlur = 0; x.restore();
+    x.strokeStyle = 'rgba(40,60,40,0.9)'; x.lineWidth = 6; rr(ox - W / 2, oy - H / 2, W, H, r); x.stroke();                 // bezel
+    x.globalAlpha = 1; }
+  // heavy anti-materiel tube: thick dark tube with a bright knurled eyecup rim, amber-lit chevron + BDC ladder + windage ticks
+  function mil(off, a) {
+    const R = 0.42 * Math.min(w, h), cx = w / 2, cy = h / 2, ox = cx + off[0], oy = cy + off[1];
+    x.globalAlpha = a;
+    const g1 = x.createRadialGradient(ox, oy, R * 0.8, ox, oy, R * 1.0); g1.addColorStop(0, 'rgba(0,0,0,0)'); g1.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = g1; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#000'; x.beginPath(); x.rect(0, 0, w, h); x.arc(ox, oy, R, 0, Math.PI * 2, true); x.fill();
+    x.strokeStyle = 'rgba(70,75,60,0.9)'; x.lineWidth = R * 0.05; circ(ox, oy, R * 1.04); x.stroke();                          // eyecup rim
+    x.strokeStyle = 'rgba(25,25,20,1)'; x.lineWidth = 2; for (let i = 0; i < 72; i++) { const an = i / 72 * Math.PI * 2; x.beginPath(); x.moveTo(ox + Math.cos(an) * R * 1.02, oy + Math.sin(an) * R * 1.02); x.lineTo(ox + Math.cos(an) * R * 1.06, oy + Math.sin(an) * R * 1.06); x.stroke(); }
+    const tint = x.createRadialGradient(cx, cy, 0, cx, cy, R); tint.addColorStop(0, 'rgba(255,230,180,0.05)'); tint.addColorStop(1, 'rgba(40,30,10,0.22)'); x.fillStyle = tint; circ(ox, oy, R); x.fill();
+    x.fillStyle = 'rgba(6,6,6,0.95)'; const tk = Math.max(4, R * 0.02), inner = R * 0.42;
+    x.fillRect(cx - R, cy - tk / 2, R - inner, tk); x.fillRect(cx + inner, cy - tk / 2, R - inner, tk); x.fillRect(cx - tk / 2, cy + inner, tk, R - inner);   // three posts, open top
+    x.fillRect(cx - inner, cy - 0.6, inner * 2, 1.3);
+    for (let i = 1; i <= 6; i++) { const xx = i * R * 0.06, lh = i % 2 ? 5 : 9; x.fillRect(cx + xx - 0.6, cy - lh / 2, 1.3, lh); x.fillRect(cx - xx - 0.6, cy - lh / 2, 1.3, lh); }   // windage ticks
+    for (let i = 1; i <= 5; i++) { const yy = cy + i * R * 0.07, hw = R * (0.09 - i * 0.012); x.fillRect(cx - hw, yy, hw * 2, 1.4); x.font = `${Math.round(R * 0.04)}px monospace`; x.fillText(String(i + 2), cx + hw + 4, yy + 4); }   // BDC ladder (x100 m)
+    x.fillRect(cx - 0.6, cy, 1.3, R * 0.38);
+    x.strokeStyle = 'rgba(255,170,40,1)'; x.shadowColor = 'rgba(255,150,30,0.9)'; x.shadowBlur = 6; x.lineWidth = 2;               // illuminated chevron
+    x.beginPath(); x.moveTo(cx - 9, cy + 9); x.lineTo(cx, cy); x.lineTo(cx + 9, cy + 9); x.stroke(); x.shadowBlur = 0;
+    x.globalAlpha = 1; }
+
+  // ---- rocket-launcher screen sight: an opaque shaped housing (gun colours, shading, screws, maker text) around a clear window,
+  // reticle family per gun, live HUD (range, ammo, lock LED, tilt ticks). The rest of the screen and the launcher on the shoulder stay visible.
+  function shapePath(sh, cx, cy, W, H) {
+    x.beginPath();
+    const rr = (X, Y, ww, hh, rad) => { x.moveTo(X + rad, Y); x.arcTo(X + ww, Y, X + ww, Y + hh, rad); x.arcTo(X + ww, Y + hh, X, Y + hh, rad); x.arcTo(X, Y + hh, X, Y, rad); x.arcTo(X, Y, X + ww, Y, rad); x.closePath(); };
+    const poly = (pts) => { pts.forEach(([a, b], i) => (i ? x.lineTo(cx + a * W / 2, cy + b * H / 2) : x.moveTo(cx + a * W / 2, cy + b * H / 2))); x.closePath(); };
+    if (sh === 'capsule') rr(cx - W / 2, cy - H / 2, W, H, H / 2);
+    else if (sh === 'rect') rr(cx - W / 2, cy - H / 2, W, H, H * 0.12);
+    else if (sh === 'round') x.ellipse(cx, cy, H / 2, H / 2, 0, 0, 7);
+    else if (sh === 'hex') poly([[-1, 0], [-0.55, -1], [0.55, -1], [1, 0], [0.55, 1], [-0.55, 1]]);
+    else if (sh === 'oct') poly([[-1, -0.45], [-0.7, -1], [0.7, -1], [1, -0.45], [1, 0.45], [0.7, 1], [-0.7, 1], [-1, 0.45]]);
+    else if (sh === 'shield') poly([[-1, -1], [1, -1], [1, 0.25], [0.45, 1], [-0.45, 1], [-1, 0.25]]);
+    else if (sh === 'eye') { x.moveTo(cx - W / 2, cy); x.quadraticCurveTo(cx, cy - H * 1.05, cx + W / 2, cy); x.quadraticCurveTo(cx, cy + H * 1.05, cx - W / 2, cy); x.closePath(); }
+  }
+  const hexA = (hx, a) => { const n = parseInt(hx.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
+  const shade = (hx, k) => { const n = parseInt(hx.slice(1), 16), f = (v) => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16 & 255)},${f(n >> 8 & 255)},${f(n & 255)})`; };
+  function rlsReticle(kind, cx, cy, R, gl, t) {
+    const L = (a0, b0, a1, b1) => { x.beginPath(); x.moveTo(a0, b0); x.lineTo(a1, b1); x.stroke(); };
+    x.strokeStyle = gl; x.fillStyle = gl; x.lineWidth = Math.max(1.5, R * 0.012); x.shadowColor = gl; x.shadowBlur = 10;
+    const dot = (r) => { x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); };
+    if (kind === 'brackets' || kind === 'stadia' || kind === 'scrap') { const b = R * 0.32, k = R * 0.09;
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { L(cx + sx * b, cy + sy * b * 0.7, cx + sx * (b - k), cy + sy * b * 0.7); L(cx + sx * b, cy + sy * b * 0.7, cx + sx * b, cy + sy * (b * 0.7 - k)); }
+      L(cx - R * 0.1, cy, cx - R * 0.03, cy); L(cx + R * 0.03, cy, cx + R * 0.1, cy); dot(2);
+      if (kind !== 'brackets') for (let i = 1; i <= 4; i++) { const yy = cy + i * R * 0.09, hw = R * (0.12 - i * 0.02); L(cx - hw, yy, cx + hw, yy); x.font = `${Math.round(R * 0.05)}px monospace`; x.fillText(String(i * 50), cx + hw + 5, yy + 4); }
+      if (kind === 'scrap') { x.setLineDash([4, 6]); x.beginPath(); x.arc(cx, cy, R * 0.42, 0, 7); x.stroke(); x.setLineDash([]); } }
+    else if (kind === 'chevron' || kind === 'wings') { L(cx - R * 0.08, cy + R * 0.08, cx, cy); L(cx, cy, cx + R * 0.08, cy + R * 0.08);
+      if (kind === 'wings') { for (const sg of [-1, 1]) { L(cx + sg * R * 0.14, cy, cx + sg * R * 0.36, cy - R * 0.06); L(cx + sg * R * 0.18, cy + R * 0.05, cx + sg * R * 0.32, cy + R * 0.02); } }
+      else { x.beginPath(); x.arc(cx, cy, R * 0.3, Math.PI * 0.15, Math.PI * 0.85); x.stroke(); x.beginPath(); x.arc(cx, cy, R * 0.3, Math.PI * 1.15, Math.PI * 1.85); x.stroke(); } }
+    else if (kind === 'mil') { L(cx - R * 0.45, cy, cx - R * 0.05, cy); L(cx + R * 0.05, cy, cx + R * 0.45, cy); L(cx, cy + R * 0.05, cx, cy + R * 0.45);
+      for (let i = 1; i <= 6; i++) { L(cx + i * R * 0.06, cy - 3, cx + i * R * 0.06, cy + 3); L(cx - i * R * 0.06, cy - 3, cx - i * R * 0.06, cy + 3); } dot(2.2); }
+    else if (kind === 'radiation') { for (let k = 0; k < 3; k++) { const a0 = t * 0.6 + k * 2.094; x.beginPath(); x.arc(cx, cy, R * 0.16, a0, a0 + 0.9); x.arc(cx, cy, R * 0.07, a0 + 0.9, a0, true); x.closePath(); x.globalAlpha *= 0.5; x.fill(); x.globalAlpha *= 2; x.stroke(); } dot(2.5); x.beginPath(); x.arc(cx, cy, R * 0.34, 0, 7); x.stroke(); }
+    else if (kind === 'toy') { x.lineWidth *= 1.6; x.beginPath(); x.arc(cx, cy, R * 0.2, 0, 7); x.stroke(); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; L(cx + Math.cos(a) * R * 0.26, cy + Math.sin(a) * R * 0.26, cx + Math.cos(a) * R * 0.36, cy + Math.sin(a) * R * 0.36); } dot(3.5); }
+    else if (kind === 'crystal') { x.beginPath(); x.moveTo(cx, cy - R * 0.16); x.lineTo(cx + R * 0.1, cy); x.lineTo(cx, cy + R * 0.16); x.lineTo(cx - R * 0.1, cy); x.closePath(); x.stroke();
+      for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + t * 0.3; L(cx + Math.cos(a) * R * 0.3, cy + Math.sin(a) * R * 0.3, cx + Math.cos(a) * R * 0.38, cy + Math.sin(a) * R * 0.38); } dot(1.8); }
+    else if (kind === 'halo') { x.beginPath(); x.arc(cx, cy, R * 0.22, 0, 7); x.stroke(); x.beginPath(); x.arc(cx, cy, R * 0.3, -0.6 + t, 0.6 + t); x.stroke(); x.beginPath(); x.arc(cx, cy, R * 0.3, 2.5 + t, 3.7 + t); x.stroke(); dot(2.2); }
+    else if (kind === 'star') { for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, l = k % 2 ? 0.1 : 0.2; L(cx + Math.cos(a) * R * 0.04, cy + Math.sin(a) * R * 0.04, cx + Math.cos(a) * R * l, cy + Math.sin(a) * R * l); } x.beginPath(); x.arc(cx, cy, R * 0.32, 0, 7); x.stroke(); }
+    else if (kind === 'teeth') { for (let k = -3; k <= 3; k++) { if (!k) continue; const xx = cx + k * R * 0.06; L(xx - R * 0.025, cy - R * 0.2, xx, cy - R * 0.12); L(xx, cy - R * 0.12, xx + R * 0.025, cy - R * 0.2); L(xx - R * 0.025, cy + R * 0.2, xx, cy + R * 0.12); L(xx, cy + R * 0.12, xx + R * 0.025, cy + R * 0.2); } dot(2.5); }
+    else if (kind === 'turbine') { for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 - t * 1.5; x.beginPath(); x.arc(cx, cy, R * 0.28, a, a + 0.5); x.stroke(); } L(cx - R * 0.12, cy, cx + R * 0.12, cy); L(cx, cy - R * 0.12, cx, cy + R * 0.12); dot(2); }
+    else if (kind === 'kanji') { x.beginPath(); x.arc(cx, cy, R * 0.26, 0, 7); x.stroke(); L(cx - R * 0.4, cy, cx - R * 0.3, cy); L(cx + R * 0.3, cy, cx + R * 0.4, cy); L(cx, cy + R * 0.3, cx, cy + R * 0.4); dot(2); }
+    else { L(cx - 12, cy, cx + 12, cy); L(cx, cy - 12, cx, cy + 12); }
+    x.shadowBlur = 0; }
+  function rls(st, a, t) {
+    const sk = RLS[st.g]; if (!sk) return; const m = Math.min(w, h);
+    const H = m * (sk.shape === 'round' ? 0.5 : 0.42), W = sk.shape === 'round' ? H : H * (sk.shape === 'eye' ? 1.75 : 1.5), F = m * 0.05;
+    const sw = st.sway || [0, 0], cx = w / 2 + sw[0], cy = h / 2 + sw[1] + (1 - a) * m * 0.5;   // slides up into the eye line as ADS settles
+    x.globalAlpha = Math.min(1, a * 1.3);
+    // mount stem + handle loop under the unit (into the launcher on the shoulder)
+    const by = cy + H / 2 + F * 0.4;   // housing underside
+    x.strokeStyle = '#141416'; x.lineWidth = F * 0.4; x.beginPath(); x.moveTo(cx - W * 0.1, by); x.quadraticCurveTo(cx - W * 0.1, by + F * 3.4, cx + W * 0.06, by + F * 2.6); x.stroke();   // handle loop
+    const bg = x.createLinearGradient(0, by, 0, h); bg.addColorStop(0, shade(sk.frame, 0.8)); bg.addColorStop(1, shade(sk.frame, 0.3));
+    x.fillStyle = bg; x.beginPath(); x.moveTo(cx + W * 0.08, by - F); x.lineTo(cx + W * 0.34, by - F); x.lineTo(cx + W * 0.62, by + F * 3.2); x.lineTo(w, by + F * 4.2); x.lineTo(w, by + F * 6.5); x.lineTo(cx + W * 0.5, by + F * 5); x.lineTo(cx + W * 0.16, by + F * 1.4); x.closePath(); x.fill();   // mount arm down-right into the launcher
+    x.strokeStyle = 'rgba(255,255,255,0.18)'; x.lineWidth = 1.5; x.stroke();
+    // housing (outer shape minus window) with a top-lit gradient, rim highlight and inner bevel
+    const gr = x.createLinearGradient(0, cy - H / 2 - F, 0, cy + H / 2 + F); gr.addColorStop(0, shade(sk.frame, 1.45)); gr.addColorStop(0.45, sk.frame); gr.addColorStop(1, shade(sk.frame, 0.45));
+    shapePath(sk.shape, cx, cy, W + F * 2, H + F * 2); x.fillStyle = gr; x.fill();
+    x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,0.35)'; x.stroke();
+    shapePath(sk.shape, cx, cy, W + F * 0.7, H + F * 0.7); x.fillStyle = sk.trim; x.fill();
+    x.save(); x.globalCompositeOperation = 'destination-out'; shapePath(sk.shape, cx, cy, W, H); x.fill(); x.restore();
+    // window: clear glass with tint, rim shadow, glare band
+    x.save(); shapePath(sk.shape, cx, cy, W, H); x.clip();
+    x.fillStyle = hexA(sk.glow, 0.07); x.fillRect(0, 0, w, h);
+    const ed = x.createRadialGradient(cx, cy, H * 0.3, cx, cy, Math.max(W, H) * 0.62); ed.addColorStop(0, 'rgba(0,0,0,0)'); ed.addColorStop(1, 'rgba(0,0,0,0.55)'); x.fillStyle = ed; x.fillRect(0, 0, w, h);
+    const gl = x.createLinearGradient(cx - W / 2, cy - H / 2, cx + W / 2, cy + H / 2); gl.addColorStop(0.2, 'rgba(255,255,255,0)'); gl.addColorStop(0.27, 'rgba(255,255,255,0.07)'); gl.addColorStop(0.34, 'rgba(255,255,255,0)'); x.fillStyle = gl; x.fillRect(0, 0, w, h);
+    if (sk.hud === 'lcd' || sk.hud === 'geiger') { x.fillStyle = hexA(sk.glow, 0.05); for (let yy = cy - H / 2 + ((t * 30) % 3); yy < cy + H / 2; yy += 3) x.fillRect(cx - W / 2, yy, W, 1); }
+    rlsReticle(sk.ret, w / 2, h / 2, H, sk.glow, t);
+    // in-glass HUD
+    const fs = Math.round(H * 0.06); x.font = `bold ${fs}px monospace`; x.fillStyle = sk.glow; x.shadowColor = sk.glow; x.shadowBlur = 6;
+    const rng = Math.round(st.range != null ? st.range : 40 + 15 * Math.sin(t * 0.5));
+    x.fillText(String(rng), cx + W * 0.28, cy - H * 0.3);
+    if (sk.hud === 'lock') { const lk = (t % 2.4) / 2.4; x.font = `${Math.round(fs * 0.7)}px monospace`; x.fillText(lk > 0.5 ? 'LOCK' : 'SEEK' + '.'.repeat(Math.floor(lk * 8) % 4), cx - W * 0.4, cy - H * 0.3); }
+    if (sk.hud === 'geiger') { x.font = `${Math.round(fs * 0.7)}px monospace`; x.fillText('mSv ' + (2 + Math.abs(Math.sin(t * 7)) * 3).toFixed(2), cx - W * 0.4, cy - H * 0.3); }
+    if (sk.hud === 'toy') { x.font = `bold ${Math.round(fs * 0.8)}px sans-serif`; x.fillText('READY!', cx - W * 0.38, cy - H * 0.28); }
+    for (let i = -4; i <= 4; i++) { const yy = cy + i * H * 0.07; x.fillRect(cx - W * 0.45, yy, i ? 5 : 10, 1.5); x.fillRect(cx + W * 0.45 - (i ? 5 : 10), yy, i ? 5 : 10, 1.5); }   // elevation ticks
+    x.shadowBlur = 0; x.restore();
+    // housing details: lock LED, ammo pips, side arrows, screws, maker text
+    const led = (Math.floor(t * 2.5) % 2) ? 1 : 0.35; x.fillStyle = `rgba(255,40,30,${led})`; x.shadowColor = '#ff2a20'; x.shadowBlur = 12 * led; x.beginPath(); x.arc(cx - W * 0.06, cy - H / 2 - F * 0.5, F * 0.32, 0, 7); x.fill(); x.shadowBlur = 0;
+    const mag = st.mag || 1, am = Math.max(0, st.ammo ?? mag); for (let i = 0; i < Math.min(mag, 12); i++) { x.fillStyle = i < am ? sk.glow : 'rgba(0,0,0,0.5)'; x.fillRect(cx + W * 0.06 + i * F * 0.5, cy - H / 2 - F * 0.7, F * 0.35, F * 0.4); }
+    x.fillStyle = 'rgba(240,240,240,0.85)'; for (const sg of [-1, 1]) { x.beginPath(); x.moveTo(cx + sg * (W / 2 + F * 0.15), cy - F * 0.3); x.lineTo(cx + sg * (W / 2 + F * 0.6), cy); x.lineTo(cx + sg * (W / 2 + F * 0.15), cy + F * 0.3); x.fill(); }
+    const SCR = sk.shape === 'eye' ? [[-0.28, -0.39], [0.28, -0.39], [-0.28, 0.39], [0.28, 0.39]] : sk.shape === 'round' ? [[-0.36, -0.36], [0.36, -0.36], [-0.36, 0.36], [0.36, 0.36]] : sk.shape === 'capsule' || sk.shape === 'hex' || sk.shape === 'oct' ? [[-0.25, -0.5], [0.25, -0.5], [-0.25, 0.5], [0.25, 0.5]] : sk.shape === 'shield' ? [[-0.42, -0.5], [0.42, -0.5], [-0.3, 0.42], [0.3, 0.42]] : [[-0.42, -0.5], [0.42, -0.5], [-0.42, 0.5], [0.42, 0.5]];
+    for (const [sx, sy] of SCR) { const px = cx + sx * W, py = cy + sy * H + Math.sign(sy) * F * 0.5; x.fillStyle = shade(sk.trim.length === 7 ? sk.trim : '#333333', 1.6); x.beginPath(); x.arc(px, py, F * 0.2, 0, 7); x.fill(); x.strokeStyle = 'rgba(0,0,0,0.6)'; x.lineWidth = 1; x.beginPath(); x.moveTo(px - F * 0.14, py); x.lineTo(px + F * 0.14, py); x.stroke(); }
+    x.font = `bold ${Math.round(F * 0.5)}px sans-serif`; x.fillStyle = 'rgba(245,245,245,0.9)'; const bw = x.measureText(sk.brand).width; x.fillText(sk.brand, cx - bw / 2, cy + H / 2 + F * 0.78);
+    x.globalAlpha = 1; }
+  // st: { style, ads, col, lenses, cam, off:[px,py] (sight's screen offset from centre = sway), scoped }
+  function update(st) {
+    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h); if (!st || st.ads < 0.02) return;
+    const s = Math.max(0.8, h / 1080);
+    if (st.style === 'rls') { if (st.ads > 0.35) rls(st, Math.min(1, (st.ads - 0.35) / 0.55), performance.now() / 1000); return; }
+    if (st.style === 'scope' || st.style === 'screen' || st.style === 'mil') { if (st.scoped) { const o = [st.off[0] * 1.8, st.off[1] * 1.8], al = Math.min(1, (st.ads - 0.85) / 0.1);
+      if (st.style === 'screen') screen(o, al, performance.now() / 1000); else if (st.style === 'mil') mil(o, al); else scope(o, al); } return; }
+    // ADS vignette (all sights, irons included): edges darken a little to focus the eye
+    const vg = x.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${0.42 * st.ads})`);
+    x.fillStyle = vg; x.fillRect(0, 0, w, h);
+    if (st.tun > 6) {   // sight window: thin optic rim where the viewmodel is cut away, then a reticle (the modelled post / dot is inside the cut)
+      const [tx, ty] = st.tc, R = st.tun; x.lineWidth = 3 * s; x.strokeStyle = 'rgba(12,14,16,0.85)'; x.beginPath(); x.arc(tx, ty, R, 0, 7); x.stroke();
+      x.lineWidth = 1 * s; x.strokeStyle = 'rgba(190,200,210,0.35)'; x.beginPath(); x.arc(tx, ty, R - 2 * s, 0, 7); x.stroke();
+      if (st.style === 'irons' || st.style === 'own') { reticle(st.style === 'irons' ? 'post' : 'dot', Math.round(w / 2) + 0.5, Math.round(h / 2) + 0.5, s, st.col || 0xff3a28, Math.min(1, R / 20)); return; } }
+    if (st.style === 'irons' || st.style === 'own') return;   // irons: the front post is the sight; 'own': the optic's modelled reticle is already centred
+    const a = Math.max(0, Math.min(1, (st.ads - 0.45) / 0.4)); if (a <= 0) return;
+    const poly = st.lenses && st.lenses.length ? lensPoly(st.lenses, st.cam) : null;
+    x.save();
+    if (poly) { x.beginPath(); poly.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.closePath(); x.clip();
+      const gl = x.createLinearGradient(0, h * 0.3, w, h * 0.7); gl.addColorStop(0, 'rgba(160,210,255,0.06)'); gl.addColorStop(0.45, 'rgba(255,255,255,0.0)'); gl.addColorStop(0.5, 'rgba(255,255,255,0.05)'); gl.addColorStop(0.55, 'rgba(255,255,255,0.0)');
+      x.fillStyle = gl; x.globalAlpha = a; x.fillRect(0, 0, w, h); x.globalAlpha = 1; }   // lens tint + soft glint band
+    reticle(st.style, Math.round(w / 2) + 0.5, Math.round(h / 2) + 0.5, s, st.col, a);
+    x.restore(); }
+  return { update, canvas: c };
+}
