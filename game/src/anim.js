@@ -786,7 +786,8 @@ t.userData = { u: 'm2_' + f + '.webp?v=' + BUILD };
       if (p) { m.color.setHex(p[0]); m.roughness = p[1]; m.metalness = p[2]; m.map = null; if (p[3]) { m.emissive = new THREE.Color(p[3]); m.emissiveIntensity = 4; m.toneMapped = false; } m.needsUpdate = true; } }
   });
   await Promise.all(BT).catch((e) => console.warn('body textures', e));
-  for (const c of g.animations) { c.tracks = c.tracks.filter((k) => !/^revolver_(crane|cylinder|hammer|trigger|muzzle)\./.test(k.name)); clips[c.name] = c; }   // Big Dady's parts are posed by part(): baked tracks put them back at the old, unscaled pivots
+  for (const c of g.animations) { c.tracks = c.tracks.filter((k) => !/^revolver_(crane|cylinder|hammer|trigger|muzzle)\./.test(k.name)); clips[c.name] = c; }
+  try { const g4 = await load('mx_clips4.glb'); for (const c of g4.animations) clips[c.name] = c; } catch (e) { console.warn('mx_clips4', e); }   // Mixamo crouch aim idle + crouch-walk diagonals (retargeted onto this skeleton)   // Big Dady's parts are posed by part(): baked tracks put them back at the old, unscaled pivots
   mixer = new THREE.AnimationMixer(man);
   man.updateMatrixWorld(true);
   for (const n of ['mixamorigNeck', 'mixamorigHead']) HEADREST[n] = bones[n].getWorldQuaternion(new THREE.Quaternion());   // bind pose = looking straight ahead
@@ -986,7 +987,7 @@ function holsterTo(g, s) { const o = occ[s]; if (o && o !== g) delete slotOf[o];
 // Native ground speed of each in-place clip (m/s), measured from planted-foot travel on Machino's skeleton.
 // Movement speed = playback rate x native speed, so the feet never skate.
 const NATIVE = { mx_omni_run_f: 4.67, mx_omni_run_b: 4.46, mx_omni_run_l: 4.15, mx_omni_run_r: 4.58, mx_omni_run_fl: 4.61, mx_omni_run_fr: 4.55, mx_omni_run_bl: 4.45, mx_omni_run_br: 3.97,
-  mx_walk_fwd: 0.96, mx_walk_back: 0.97, mx_walk_left: 1.35, mx_walk_right: 0.65, mx_crouch_fwd: 1.14, mx_crouch_back: 2.06, mx_crouch_left: 2.04, mx_crouch_right: 2.04,
+  mx_walk_fwd: 0.96, mx_walk_back: 0.97, mx_walk_left: 1.35, mx_walk_right: 0.65, mx_crouch_fwd: 1.14, mx_crouch_fl: 2.6, mx_crouch_fr: 2.6, mx_crouch_back: 2.06, mx_crouch_left: 2.04, mx_crouch_right: 2.04,
   mx_pistol_walk: 2.47, mx_pistol_back: 1.37, mx_pistol_left: 1.95, mx_pistol_right: 2.26, mx_pistol_run: 3.07, mx_rifle_sprint: 4.04 };   // verified: planted-foot drift < 0.1 m/s
 function four(f, r, F, B, L, R) {            // 4-way set: diagonals blend the two cardinals
   const s = []; if (f > 0) s.push([F, f]); if (f < 0) s.push([B, -f]); if (r > 0) s.push([R, r]); if (r < 0) s.push([L, -r]);
@@ -1000,7 +1001,7 @@ function plan(f, r) {                         // crouch is a 0-1 amount (S.ck): 
 }
 function planRaw(f, r, crouch) {               // which clips drive the body, the speed wanted (m/s), and whether they also drive the arms
   const pist = K(S.gun) === 'pistol', hot = aiming() || S.trigger;
-  if (crouch) return { set: four(f, r, 'mx_crouch_fwd', 'mx_crouch_back', 'mx_crouch_left', 'mx_crouch_right'), V: LOCO.crouch, arms: !pist };
+  if (crouch) return { set: f > 0 && r && clips.mx_crouch_fl ? [[r > 0 ? 'mx_crouch_fr' : 'mx_crouch_fl', 1]] : four(f, r, 'mx_crouch_fwd', 'mx_crouch_back', 'mx_crouch_left', 'mx_crouch_right'), V: LOCO.crouch, arms: !pist };
   if (S.sprint) { if (f > 0 && !r) return { set: [[pist ? 'mx_pistol_run' : 'mx_rifle_sprint', 1]], V: LOCO.sprint, arms: true };
     return { set: pist ? PST(f, r) : eight(f, r), V: LOCO.sprintSide, arms: true }; }
   if (S.ads) return pist ? { set: four(f, r, 'mx_pistol_walk', 'mx_pistol_back', 'mx_pistol_left', 'mx_pistol_right'), V: LOCO.adsPistol, arms: true }
@@ -1012,7 +1013,7 @@ function planRaw(f, r, crouch) {               // which clips drive the body, th
 const LOCO = { jog: 4.41, jogPistol: 4.41, sprint: 6.6, sprintSide: 6.6, ads: 2.2, adsPistol: 2.2, crouch: 2.03 };
 function upperPose() {                         // standing / aiming pose of the arms when the legs don't drive them
   const k = K(S.gun); if (!S.gun) return 'mx_rifle_idle';
-  if ((S.ck || 0) > 0.5 && k === 'rifle') return 'mx_crouch_idle';
+  if ((S.ck || 0) > 0.5 && k === 'rifle') return (aiming() || S.trigger) && clips.mx_crouch_aim_idle ? 'mx_crouch_aim_idle' : 'mx_crouch_idle';
   if (aiming() || S.trigger || S.move === 'slide' || S.airborne) return 'mx_' + k + '_aim';
   return PG[S.gun]?.idle || 'mx_' + k + '_idle';
 }
@@ -1047,7 +1048,7 @@ function locomotion(dt, f, r) {
       armsLoco = P.arms; legsMove = true;
     } else { const lw = S.land > 0 ? 1 - S.land / J.landT : 1, ck = S.ck || 0;
       if (ck < 0.98) pose(mixer.clipAction(lower(pz)), 'lo', lw * (1 - ck), 12);
-      if (ck > 0.02) pose(mixer.clipAction(lower('mx_crouch_idle')), 'lo', lw * ck, 12); }
+      if (ck > 0.02) pose(mixer.clipAction(lower(pz === 'mx_crouch_aim_idle' ? pz : 'mx_crouch_idle')), 'lo', lw * ck, 12); }
   }
   if (!armsLoco) pose(mixer.clipAction(upper(pz)), 'up', 1, 8);
   for (const [a, e] of W) { if (e.loco) { a.timeScale = 0; a.time = S.phase * a.getClip().duration; } else if (e.manual) a.timeScale = 0; }
