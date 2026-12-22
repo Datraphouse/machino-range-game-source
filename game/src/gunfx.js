@@ -32,6 +32,15 @@ const DECAL = {
 };
 const SURF = { wood: { dust: 0xb59a74, chip: 0x8a6a42, chips: 9, sparks: 1, chipL: 2.6 }, concrete: { dust: 0x9a968e, chip: 0x777570, chips: 7, sparks: 2, chipL: 1 }, metal: { dust: 0x8a8a8a, chip: 0x55585c, chips: 2, sparks: 14, chipL: 1 } };
 
+// ---- reference-style muzzle star: crisp hand-drawn points with a solid centre (white art, tinted by the material)
+const POINTS = [0, 1, 2, 3].map((v) => cv(128, 128, (x, w) => { const n = noise2(v * 7 + 5), c = w / 2, N = 7 + v % 3; x.fillStyle = '#fff'; x.beginPath();
+  for (let i = 0; i < N * 2; i++) { const a = i / (N * 2) * Math.PI * 2 + (n() - 0.5) * 0.18, r = i % 2 ? c * (0.24 + 0.08 * n()) : c * (0.55 + 0.43 * n()); x[i ? 'lineTo' : 'moveTo'](c + Math.cos(a) * r, c + Math.sin(a) * r); } x.closePath(); x.shadowColor = '#fff'; x.shadowBlur = 5; x.fill(); }));
+const GLOW = cv(128, 128, (x, w) => { const c = w / 2, g = x.createRadialGradient(c, c, 0, c, c, c); g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.25, 'rgba(255,255,255,0.4)'); g.addColorStop(0.6, 'rgba(255,255,255,0.1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); });
+const FLARE = cv(256, 16, (x, w, h) => { for (let i = 0; i < w; i++) { const u = 1 - Math.abs(i / w * 2 - 1), g = x.createLinearGradient(0, 0, 0, h), a = u * u; g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(i, 0, 1, h); } });
+const ARC = [0, 1, 2, 3].map((v) => cv(128, 128, (x, w) => { const n = noise2(v * 13 + 9); x.strokeStyle = '#fff'; x.shadowColor = '#fff'; x.shadowBlur = 6; x.lineJoin = 'round';
+  for (let b = 0; b < 2; b++) { let px = w * 0.08, py = w * (0.35 + 0.3 * n()); x.lineWidth = b ? 2.5 : 5; x.beginPath(); x.moveTo(px, py); for (let i = 1; i <= 7; i++) { px = w * (0.08 + 0.84 * i / 7); py = w * (0.5 + (n() - 0.5) * 0.5); x.lineTo(px, py); } x.stroke(); } }));
+const needleGeo = (() => { const a = new THREE.CylinderGeometry(0.12, 1, 0.75, 6, 1).translate(0, 0.625, 0), g = new THREE.CylinderGeometry(1, 0.05, 0.25, 6, 1).translate(0, 0.125, 0); const P = [], I = []; let o = 0; for (const q of [g, a]) { P.push(...q.attributes.position.array); I.push(...[...q.index.array].map((i) => i + o)); o += q.attributes.position.count; } const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setIndex(I); return G.rotateX(Math.PI / 2); })();
+
 // ---- casings: lathe profiles (metres), origin pushed toward the base so the tumble pivots off-centre
 function lathe(prof, k) { const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r * k, y * k)), 10); g.translate(0, -prof[prof.length - 1][1] * k * 0.32, 0); return g; }
 const CASE = {
@@ -52,29 +61,37 @@ export function createGunFX(opts = {}) {
   const streakGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0, 0.5);
 
   // ---------- muzzle flash: pos (world of that scene), dir (unit bore), k = size (m), col tint, fp = first person scene
+  // RULE (user's reference video, 2026-12-22): every gun shows, from the exact barrel tip: a small white-hot star with coloured points held 2 frames,
+  // a thin bright needle leaving the bore toward the crosshair (a fan of them for shotguns), a few sparks and lingering smoke.
+  // Energy guns use their own colour plus a sideways lens streak and electric wisps. o.at() = live muzzle position, so it stays on the tip during recoil.
   function muzzle(scene, pos, dir, o = {}) {
-    const k = o.k || 0.2, tint = new THREE.Color(o.col || 0xffffff), hot = new THREE.Color(0xffffff).lerp(tint, o.col ? 0.55 : 0), life = 0.034 * (o.long || 1);
-    const tier = [0.75, 1, 1.3][R() * 3 | 0];
-    // core star
-    const s = sprite(scene, STAR[R() * 4 | 0], hot, THREE.AdditiveBlending, 1); s.material.rotation = R() * 6.28; s.position.copy(pos).addScaledVector(dir, k * 0.18); s.scale.setScalar(k * tier);
-    addP({ o: s, t: 0, life, kind: 'flash', s0: k * tier });
-    // directional petals (crossed planes along the bore), each emitted ~60% of the time, plus one always
-    const up = Math.abs(dir.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-    for (let i = 0; i < 3; i++) { if (i && R() > 0.6) continue;
-      const m = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: PETAL[R() * 4 | 0], color: tint.clone().lerp(new THREE.Color(0xffc080), o.col ? 0.3 : 1), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
-      const L = k * rr(1.6, 2.6) * tier, W = k * rr(0.45, 0.7) * tier; m.scale.set(W, L, 1); m.position.copy(pos); m.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * Math.PI / 3 + R()));
-      m.frustumCulled = false; m.renderOrder = 6; scene.add(m); addP({ o: m, t: 0, life: life * 1.15, kind: 'flash' }); }
-    // side vents (muzzle brakes / energy fins): two short petals out sideways
-    if (o.brake) for (const sg of [1, -1]) { const side = new THREE.Vector3().crossVectors(dir, up).normalize().multiplyScalar(sg);
-      const m = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: PETAL[R() * 4 | 0], color: 0xffb070, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
-      m.scale.set(k * 0.35, k * rr(0.7, 1.1), 1); m.position.copy(pos).addScaledVector(dir, -k * 0.1); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), side.addScaledVector(dir, 0.35).normalize()); m.frustumCulled = false; scene.add(m); addP({ o: m, t: 0, life, kind: 'flash' }); }
-    // intermediate reddish disc a little ahead of the muzzle
-    const d = sprite(scene, STAR[0], new THREE.Color(0xff6a2a).lerp(tint, o.col ? 0.5 : 0), THREE.AdditiveBlending, 0.6); d.position.copy(pos).addScaledVector(dir, k * 0.9 * tier); d.scale.setScalar(k * 0.55); d.material.rotation = R() * 6;
-    addP({ o: d, t: 0, life: life * 1.4, kind: 'flash', s0: k * 0.55 });
-    // light pulse (2 frames)
-    const Ls = light(scene); Ls.L.position.copy(pos).addScaledVector(dir, k * 0.4); Ls.L.color.copy(tint.clone().lerp(new THREE.Color(0xffa850), o.col ? 0.25 : 1)); Ls.L.intensity = (o.fp ? 6 : 30) * k * 5; Ls.t = life * 1.3; Ls.i0 = Ls.L.intensity;
-    // forward sparks (few, quick)
-    for (let i = 0; i < (o.sparks ?? 4); i++) spk(scene, pos, dir.clone().multiplyScalar(rr(6, 14)).add(new THREE.Vector3(rr(-1, 1), rr(-1, 1), rr(-1, 1)).multiplyScalar(2)), o.sparkCol || 0xffb050, rr(0.05, 0.12), k * 0.08, 0.5);
+    const k = o.k || 0.12, E = !!o.energy, life = E ? 0.075 : 0.05, tier = [0.85, 1, 1.2][R() * 3 | 0], hue = new THREE.Color(o.col || 0xff9a4a), fx = { at: o.at };
+    const add = (m, x) => addP({ o: m, t: 0, life, kind: 'star', s0: m.scale.clone(), ...fx, ...x });
+    const rot = R() * 6.28, v = R() * 4 | 0;
+    // soft glow, coloured points, white centre (normal blending: stays readable against a bright sky)
+    const g = sprite(scene, GLOW, hue, THREE.AdditiveBlending, 0.75); g.scale.setScalar(k * 3.2 * tier); add(g, { off: dir.clone().multiplyScalar(k * 0.2), life: life * 1.5 });
+    const a = sprite(scene, POINTS[v], hue.clone().lerp(new THREE.Color(0xffffff), 0.12), THREE.NormalBlending, 1); a.material.toneMapped = false; a.material.rotation = rot; a.scale.setScalar(k * 1.75 * tier); add(a, { off: dir.clone().multiplyScalar(k * 0.3) });
+    const b = sprite(scene, POINTS[v], new THREE.Color(0xffffff), THREE.NormalBlending, 1); b.material.toneMapped = false; b.material.rotation = rot; b.renderOrder = 7; b.scale.setScalar(k * 1.05 * tier); add(b, { off: dir.clone().multiplyScalar(k * 0.34) });
+    const up = Math.abs(dir.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0), side = new THREE.Vector3().crossVectors(dir, up).normalize(), vup = new THREE.Vector3().crossVectors(side, dir);
+    // heavy guns push a short tongue of fire out of the bore as well
+    if (o.big && !E) { const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: PETAL[R() * 4 | 0], color: hue.clone().lerp(new THREE.Color(0xffd0a0), 0.4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+        m.scale.set(k * 0.8, k * rr(1.8, 2.6), 1); m.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * Math.PI / 2 + R())); m.frustumCulled = false; m.renderOrder = 6; scene.add(m); add(m, { off: new THREE.Vector3() }); } }
+    if (o.brake) for (const sg of [1, -1]) { const m = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: PETAL[R() * 4 | 0], color: hue, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+      m.scale.set(k * 0.4, k * rr(0.9, 1.3), 1); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), side.clone().multiplyScalar(sg).addScaledVector(dir, 0.35).normalize()); m.frustumCulled = false; scene.add(m); add(m, { off: dir.clone().multiplyScalar(-k * 0.1) }); }
+    if (E) { // sideways lens streak + jagged electric wisps that flicker round the tip
+      const f = sprite(scene, FLARE, hue.clone().lerp(new THREE.Color(0xffffff), 0.35), THREE.AdditiveBlending, 0.95); f.scale.set(k * 6.5 * tier, k * 0.42, 1); add(f, { life: life * 1.3, off: dir.clone().multiplyScalar(k * 0.3) });
+      for (let i = 0; i < 4; i++) { const w = sprite(scene, ARC[R() * 4 | 0], hue.clone().lerp(new THREE.Color(0xffffff), i % 2 ? 0.55 : 0.15), THREE.NormalBlending, 1); w.material.toneMapped = false; w.material.rotation = R() * 6.28; w.scale.setScalar(k * rr(1.3, 2.3));
+        add(w, { t: -i * 0.016, life: rr(0.05, 0.1), flick: 1, off: dir.clone().multiplyScalar(k * rr(0.1, 0.9)).addScaledVector(side, k * rr(-0.8, 0.8)).addScaledVector(vup, k * rr(-0.6, 0.6)) }); } }
+    // the round itself, right at the bore: thin tapered needles racing off toward the crosshair
+    const n = o.needles || 1, fan = o.fan || 0, L = (o.nlen || 0.4);
+    if (!o.noNeedle) for (let i = 0; i < n; i++) { const an = i / n * 6.283 + rot, sp = n > 1 ? fan * rr(0.35, 1) : 0, d = dir.clone().addScaledVector(side, Math.cos(an) * sp).addScaledVector(vup, Math.sin(an) * sp).normalize(), ln = L * (n > 1 ? rr(0.55, 1) : 1), wd = (o.nw || 0.0035) * (n > 1 ? 0.7 : 1);
+      for (const [c, w, op, ro] of [[hue, 2.6, 0.75, 7], [new THREE.Color(0xffffff).lerp(hue, E ? 0.18 : 0.08), 1, 1, 8]]) { const m = new THREE.Mesh(needleGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthWrite: false, toneMapped: false })); m.frustumCulled = false; m.renderOrder = ro; m.scale.set(wd * w, wd * w, ln); m.lookAt(d); m.visible = true; scene.add(m);
+        addP({ o: m, t: 0, life: 0.067, kind: 'needle', d, s: k * 0.35, v: L * 13, len: ln, op, p0: pos.clone(), ...fx }); } }
+    // light pulse
+    const Ls = light(scene); Ls.L.position.copy(pos).addScaledVector(dir, k * 0.5); Ls.L.color.copy(hue.clone().lerp(new THREE.Color(0xffc890), E ? 0 : 0.5)); Ls.L.intensity = (o.fp ? 26 : 90) * k; Ls.t = life * 1.2; Ls.i0 = Ls.L.intensity;
+    // sparks thrown forward out of the bore
+    for (let i = 0; i < (o.sparks ?? 5); i++) spk(scene, pos.clone().addScaledVector(dir, k * 0.2), dir.clone().multiplyScalar(rr(2, 7) * (o.fp ? 0.6 : 1)).addScaledVector(side, rr(-1.6, 1.6)).addScaledVector(vup, rr(-0.8, 1.8)), i % 3 ? (o.sparkCol || 0xffb050) : 0xffffff, rr(0.08, 0.26), k * 0.022, 0.8);
   }
   // smoke in the world, a beat after the flash; drifts forward then rises and spreads
   function smoke(scene, pos, dir, o = {}) {
@@ -128,6 +145,9 @@ export function createGunFX(opts = {}) {
     for (const [sc, Ls] of lights) { if (Ls.t > 0) { Ls.t -= dt; Ls.L.intensity = Ls.t > 0 ? Ls.i0 * Math.min(1, Ls.t / 0.02) : 0; } }
     for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; q.t += dt; if (q.t < 0) continue; const u = q.t / q.life, o = q.o;
       if (q.kind === 'flash') { o.visible = true; if (o.material.opacity !== undefined) o.material.opacity = 1 - u * u; if (q.s0) o.scale.setScalar(q.s0 * (1 + 0.35 * u)); }
+      else if (q.kind === 'star') { o.visible = !(q.flick && R() < 0.25); if (q.at && q.off) q.at(o.position).add(q.off); else if (q.off && !q.set) { o.position.add(q.off); q.set = 1; }
+        const e = u < 0.62 ? 1 : 1 - (u - 0.62) / 0.38; o.scale.copy(q.s0).multiplyScalar(0.55 + 0.45 * e); }
+      else if (q.kind === 'needle') { q.s += q.v * dt; if (q.at) q.at(q.p0); o.position.copy(q.p0).addScaledVector(q.d, Math.max(0.01, q.s - q.len)); o.scale.z = Math.min(q.len, q.s); o.lookAt(tmpV.copy(o.position).add(q.d)); o.material.opacity = q.op * (u < 0.7 ? 1 : (1 - u) / 0.3); }
       else if (q.kind === 'smoke') { o.visible = true; q.v.multiplyScalar(Math.exp(-(q.drag || 1.6) * dt)); q.v.y += 0.12 * dt; o.position.addScaledVector(q.v, dt);
         o.scale.setScalar(q.s0 + (q.s1 - q.s0) * (1 - (1 - u) ** 2)); o.material.opacity = q.op * Math.min(1, u * 8) * (1 - u) ** 1.5; o.material.rotation += dt * 0.3; }
       else if (q.kind === 'spark') { q.v.y -= 9.8 * q.grav * dt; q.v.multiplyScalar(Math.exp(-2.5 * dt)); o.position.addScaledVector(q.v, dt);
