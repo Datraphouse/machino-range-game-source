@@ -918,6 +918,16 @@ function parkGun(name, off) { const b = bones[name + '_root']; if (!b) return;
 const sub = (clip, keep, name) => { const c = clip.clone(); c.name = name; c.tracks = c.tracks.filter((t) => keep(t.name.split('.')[0])); return c; };
 const UP = {}, LO = {};
 const upper = (n) => UP[n] || (UP[n] = sub(clips[n], (b) => !LOWER.test(b), n + '_up'));
+// Mixamo stand<->crouch transitions are scrubbed by the crouch amount: time where the hips have travelled fraction p of their drop
+const TRM = {};
+function trTime(n, p) {
+  let m = TRM[n];
+  if (!m) { const c = clips[n], k = c.tracks.find((t) => /Hips\.position$/.test(t.name)); m = TRM[n] = { t: k ? k.times : [0], y: k ? [...k.times].map((_, i) => k.values[i * 3 + 1]) : [0] };
+    const y0 = m.y[0], ye = n === 'mx_stand_to_crouch' ? Math.min(...m.y) : m.y[m.y.length - 1]; m.y0 = y0; m.ye = ye; }
+  const span = m.ye - m.y0 || 1;
+  for (let i = 0; i < m.t.length; i++) if ((m.y[i] - m.y0) / span >= p) return m.t[i];
+  return m.t[m.t.length - 1];
+}
 const lower = (n) => LO[n] || (LO[n] = sub(clips[n], (b) => LOWER.test(b), n + '_lo'));
 let aimOff = [];
 function buildLayers() {}            // (old aim_offsets clip removed: spine pitch is procedural, see lookForward)
@@ -1047,8 +1057,10 @@ function locomotion(dt, f, r) {
       for (const [n, w] of P.set) { pose(mixer.clipAction(lower(n)), 'lo', w, 9).loco = true; if (P.arms) pose(mixer.clipAction(upper(n)), 'up', w, 9).loco = true; }
       armsLoco = P.arms; legsMove = true;
     } else { const lw = S.land > 0 ? 1 - S.land / J.landT : 1, ck = S.ck || 0;
-      if (ck < 0.98) pose(mixer.clipAction(lower(pz)), 'lo', lw * (1 - ck), 12);
-      if (ck > 0.02) pose(mixer.clipAction(lower(pz === 'mx_crouch_aim_idle' ? pz : 'mx_crouch_idle')), 'lo', lw * ck, 12); }
+      const up = !S.crouch, tn = up ? 'mx_crouch_to_stand' : 'mx_stand_to_crouch', tb = ck > 0.02 && ck < 0.98 && clips[tn] ? Math.min(1, 1.6 * Math.sin(Math.PI * ck)) : 0;
+      if (ck < 0.98) pose(mixer.clipAction(lower(pz)), 'lo', lw * (1 - ck) * (1 - tb), 12);
+      if (ck > 0.02) pose(mixer.clipAction(lower(pz === 'mx_crouch_aim_idle' ? pz : 'mx_crouch_idle')), 'lo', lw * ck * (1 - tb), 12);
+      if (clips[tn]) { const ta = mixer.clipAction(lower(tn)); pose(ta, 'lo', lw * tb, 30).manual = true; ta.time = trTime(tn, up ? 1 - ck : ck); } }
   }
   if (!armsLoco) pose(mixer.clipAction(upper(pz)), 'up', 1, 8);
   for (const [a, e] of W) { if (e.loco) { a.timeScale = 0; a.time = S.phase * a.getClip().duration; } else if (e.manual) a.timeScale = 0; }
