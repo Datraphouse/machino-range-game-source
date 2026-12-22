@@ -43,7 +43,7 @@ const TH = {   // housing
 };
 const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0').slice(-6);
-const SK = {}, BOXY = { omn: 'rrect', vpr: 'rrect', fam: 'rrect', aru: 'rrect', hak: 'round', ol2: 'rrect', dio: 'rrect', grd: 'rrect', fen: 'rrect', clm: 'rrect', dnd: 'round', twl: 'rrect', jjr: 'rrect' }, PLAIN = { omn: 'mildot', vpr: 'mildot', fam: 'chevron', aru: 'mildot', hak: 'duplex', ol2: 'chevron', dio: 'mildot', grd: 'chevron', fen: 'duplex', clm: 'duplex', dnd: 'mildot', twl: 'chevron', jjr: 'chevron' };   // rebuilt guns with a real square window
+const SK = {}, BOXY = { cgs: 'round', omn: 'rrect', vpr: 'rrect', fam: 'rrect', aru: 'rrect', hak: 'round', ol2: 'rrect', dio: 'rrect', grd: 'rrect', fen: 'rrect', clm: 'rrect', dnd: 'round', twl: 'rrect', jjr: 'rrect' }, PLAIN = { cgs: 'mildot', omn: 'mildot', vpr: 'mildot', fam: 'chevron', aru: 'mildot', hak: 'duplex', ol2: 'chevron', dio: 'mildot', grd: 'chevron', fen: 'duplex', clm: 'duplex', dnd: 'mildot', twl: 'chevron', jjr: 'chevron' };   // rebuilt guns with a real square window
 export function scopeSkin(g, label = '', cls = '', gcol) {
   if (SK[g]) return SK[g];
   let th = null; for (const [re, t] of THEMES) if (re.test(label)) { th = t; break; }

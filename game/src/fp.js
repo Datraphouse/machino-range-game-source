@@ -85,7 +85,7 @@ for (const g in UC_CLASS) { const P = FPG[g]; if (!P) continue; const [mass, zoo
 for (const g of ['fal', 'vsp', 'wdm', ...Object.keys(LEG).filter((k) => LEG[k][1] === 'sniper' && (!OPTK[k] || OPTK[k][0] === 't'))]) Object.assign(FPG[g], { scope: true, fov: 18, vfov: 40, zoom: 5.5, avf: 30, adsZ: 0.32, mass: 1.6 });   // Rare snipers: scoped ADS
 Object.assign(FPG.wkl, { rcant: [-0.06, -0.12, -0.04], rpos: [0.11, -0.05, 0.06], scope: true, fov: 34, vfov: 50, zoom: 2, avf: 30, mass: 1.7, draw: 'heavy' });   // range-finder launcher: digital screen sight (the green screen sits in the sight line)
 Object.assign(FPG.ykz, { scope: true, fov: 18, vfov: 40, zoom: 5.5, avf: 30, adsZ: 0.34, mass: 1.8, bob: 0.9, draw: 'heavy' });   // anti-materiel: closed scope tube, same scoped ADS as amr
-Object.assign(FPG.cgs, { scope: true, fov: 18, vfov: 40, zoom: 5.5, avf: 30, adsZ: 0.3, mass: 1.6 }); Object.assign(FPG.cga, { zoom: 2.2, avf: 26 }); Object.assign(FPG.c6, { scope: true, fov: 30, vfov: 46, zoom: 3, avf: 30 }); Object.assign(FPG.lch, { mass: 1.6, draw: 'heavy' });
+Object.assign(FPG.cgs, { scope: true, pip: { r: 0.0152, zoom: 5.5, col: 0xff3a28 }, fov: 18, vfov: 40, zoom: 5.5, avf: 30, adsZ: 0.3, mass: 1.6 }); Object.assign(FPG.cga, { zoom: 2.2, avf: 26 }); Object.assign(FPG.c6, { scope: true, fov: 30, vfov: 46, zoom: 3, avf: 30 }); Object.assign(FPG.lch, { mass: 1.6, draw: 'heavy' });
 // Destiny 2 hip layout (re-measured 2026-11-27 from D2 footage): rear sight at NDC ~0.45 right (23% of the screen WIDTH) and just below the crosshair, gun large with
 // the grip running off the bottom-right corner, barrel yawed a little in toward the crosshair. hipRot = [pitch, yaw (muzzle left), roll].
 const D2HIP = { rifle: [0.45, -0.06, -0.37], shotgun: [0.45, -0.07, -0.36], sniper: [0.45, -0.06, -0.37], charge: [0.45, -0.07, -0.38],
@@ -640,7 +640,7 @@ export function createFP(C) {
     if (PIP.lens[g] !== undefined) return PIP.lens[g];
     const Pg = FPG[g]; if (Pg && !Pg.pip && (Pg.scope || (LEG[g] && LEG[g][1] === 'sniper')) && !Pg.rsight && g !== 'wkl') Pg.pip = { r: 0.024, zoom: Pg.zoom || 5.5, col: C.GUNS[g] && C.GUNS[g].gcol || 0xff3a28 };   // every scoped sniper gets a live lens
     if (!Pg || !Pg.pip) return (PIP.lens[g] = null);
-    const m = new THREE.Mesh(new THREE.CircleGeometry(Pg.pip.r, 40), pipMat(Pg.pip.col || 0x5ef0ff)); m.rotation.x = -Math.PI / 2;
+    const m = new THREE.Mesh(new THREE.CircleGeometry(Pg.pip.r, 40), pipMat(Pg.pip.col || 0x5ef0ff)); m.rotation.set(-Math.PI / 2, 0, Math.PI);   // faces the eye with the picture upright
     m.position.copy(SIGHT[g]).add(V(0, 0.004, 0));
     { const root = vb[g + '_root']; root.updateMatrixWorld(true); const meshes = []; sock[g].forEach((s) => s && s.traverse((o) => { if (o.isMesh) meshes.push(o); }));   // seat on the scope's real rear face:
       const o0 = root.localToWorld(SIGHT[g].clone().add(V(0, 0.6, 0))), dir = V(0, -1, 0).transformDirection(root.matrixWorld);                // cast from behind the eye along the sight line
@@ -654,7 +654,7 @@ export function createFP(C) {
     PIP.cam.position.copy(mainCam.position); PIP.cam.quaternion.copy(mainCam.quaternion);
     const bd = V(0, -1, 0).transformDirection(vb[g + '_root'].matrixWorld), ax = V().copy(bd).applyQuaternion(vmCam.quaternion.clone().invert());   // scope axis in eye space
     PIP.cam.quaternion.multiply(new THREE.Quaternion().setFromUnitVectors(V(0, 0, -1), ax.clone().normalize()));   // look where the scope points
-    PIP.cam.fov = mainCam.fov / (P2.pip.zoom || 6);   // zoom per gun PIP.cam.updateProjectionMatrix();
+    PIP.cam.fov = mainCam.fov / (P2.pip.zoom || 6);; PIP.cam.updateProjectionMatrix();   // zoom per gun
     const sp = vb[g + '_root'].localToWorld(SIGHT[g].clone()).project(vmCam);
     m.material.uniforms.uOff.value.set(Math.max(-0.4, Math.min(0.4, -sp.x * 0.5 + ax.x * 4)), Math.max(-0.4, Math.min(0.4, -sp.y * 0.5 + ax.y * 4)));
     const rt0 = renderer.getRenderTarget(); renderer.setRenderTarget(PIP.rt); renderer.render(scene, PIP.cam); renderer.setRenderTarget(rt0); }

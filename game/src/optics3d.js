@@ -28,7 +28,7 @@ function textTex(THREE, txt, col) { const c = document.createElement('canvas'); 
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 
 export function upgradeOptic(THREE, g, root, gcol = 0x60e0ff, keep = SLAB_OPT.has(g) ? 0 : 1) {
-  const k = OPTK[g]; if (!k || k[0] === 'i' || ['gsx', 'wkl', 'ykz', 'asg', 'smx', 'aru', 'hak', 'dio', 'ol2', 'dgs', 'grd', 'b11', 'dnd', 'fen', 'lmu', 'clm', 'omn', 'vpr', 'cga'].includes(g)) return null;
+  const k = OPTK[g]; if (!k || k[0] === 'i' || ['gsx', 'wkl', 'ykz', 'asg', 'smx', 'aru', 'hak', 'dio', 'ol2', 'dgs', 'grd', 'b11', 'dnd', 'fen', 'lmu', 'clm', 'omn', 'vpr', 'cga', 'cgs'].includes(g)) return null;
   root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert();
   const bbOf = (o) => { o.geometry.computeBoundingBox(); return o.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld)); };
   const om = [], all = new THREE.Box3(), ob = new THREE.Box3(); let glass = false; const named = {};
