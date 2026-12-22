@@ -56,25 +56,25 @@ def zc_(px, py): return CAM.at_y(px, py, 0)[1]
 
 def build_barrel():
     S, D, B, K = M['stl'], M['dk'], M['blk'], M['st2']; p = []
-    x0, x1 = 2.0, xat(272, 366, 0)
-    o = loft8([(x0, 26, 24), (x0 - 7, 33, 33), (x1 + 6, 33, 34), (x1, 27, 27)], S, -2.0); p.append(o)
+    x0, x1 = 5.0, xat(267, 366, 0)
+    o = loft8([(x0, 27, 26), (x0 - 7, 34, 35), (x1 + 6, 34, 35), (x1, 27, 27)], S, -2.0); p.append(o)
     for a, b in ((118, 178), (196, 256)): cut(o, gbox('pt', xat(a, 366, 34), xat(b, 366, 34), -50, 50, -20, 18))     # two big side ports straight through
-    cut(o, drum(x0 + 2, x0 - 30, 10.5, B, -2.0, 28)); p.append(drum(x0 - 4, xat(256, 366, 0) - 1, 11.5, D, -2.0, 28))  # bore + inner bore tube seen through the ports
+    cut(o, drum(x0 + 2, x0 - 30, 10.5, B, -2.0, 28)); p.append(drum(x0 - 4, xat(256, 366, 0) - 1, 15.0, D, -2.0, 28))  # bore + inner bore tube seen through the ports
     for a in (118, 178, 196, 256): p.append(ann(xat(a, 366, 34) + 1, xat(a, 366, 34) - 1, 11.4, 22.0, K, -2.0, 8, .3))  # baffle edges inside
     p += [ann(x0 + .3, x0 - 1.5, 10.6, 13.8, K, -2.0, 28, .3)]
     xb0 = x1 - 2; xb1 = xat(500, 350, 0)
-    p += [drum(xb0, xb1, 23.6, S, 0, 48, 1.2), ann(x1 + 1, x1 - 10, 23.4, 26.0, K, 0, 48, .8)]                        # heavy barrel + brake collar
-    for k in range(2): p.append(ann(xb1 + 22 + 6 * k, xb1 + 19 + 6 * k, 23.5, 24.4, D, 0, 48, .2))                    # witness lines near the handguard
+    p += [drum(xb0, xb1, 22.4, S, -1.5, 48, 1.2), ann(x1 + 1, x1 - 10, 22.2, 25.0, K, -1.5, 48, .8)]                        # heavy barrel + brake collar
+    for k in range(2): p.append(ann(xb1 + 22 + 6 * k, xb1 + 19 + 6 * k, 22.3, 23.2, D, -1.5, 48, .2))                    # witness lines near the handguard
     return J('Barrel', [o for o in p if o])
 
 def build_handguard():
     S, S2, D, B = M['olv'], M['ol2'], M['dk'], M['blk']; p = []
-    xa, xb, xc, xd = xat(497, 350, -40) - 12, xat(575, 345, -40), xat(905, 330, 40), xat(948, 330, 40)
-    o = loft8([(xa, 34, 40), (xa - 4, 40, 45), (xb, 40, 45), (xb - 3, 38, 43), (xc, 38, 45), (xc - 2, 40, 47), (xd, 40, 47)], S, 1.0); p.append(o)
-    UP = [(610, 292), (660, 290), (656, 318), (606, 320)]; LO = [(606, 372), (656, 370), (652, 392), (602, 394)]
+    xa, xb, xc, xd = xat(497, 350, -40) + 2, xat(575, 345, -40), xat(905, 330, 40), xat(948, 330, 40)
+    o = loft8([(xa, 34, 40), (xa - 4, 40, 45), (xb, 40, 45), (xb - 3, 38, 44), (xc, 38, 43), (xc - 2, 40, 44), (xd, 40, 44)], S, 1.0, .55); p.append(o)
+    UP = [(630, 293), (670, 291), (667, 318), (627, 320)]; LO = [(618, 373), (656, 371), (653, 392), (615, 394)]
     for k in range(5):
         for P_ in (UP, LO):
-            q = [(a + 52 * k, b - 1.6 * k) for a, b in P_]; cut(o, yprism(Qy(q, 46), -60, 60, B))                         # see-through windows (both flanks)
+            q = [(a + 52 * k, b - 1.6 * k) for a, b in P_]; cut(o, yprism(Qy(q, 40), -60, 60, B))                         # see-through windows (both flanks)
     cut(o, drum(xa + 2, xd - 4, 26.5, B, 0, 40))                                                                       # hollow for the free-floated barrel
     p.append(drum(xa + 1, xa - 6, 26.6, D, 0, 40))
     for s in (1, -1):
@@ -85,13 +85,14 @@ def build_handguard():
 
 def build_receiver():
     S, S2, D, B, E = M['olv'], M['ol2'], M['dk'], M['blk'], M['edg']; Y = 30.0; p = []
-    RC = [(890, 270, 1), (1010, 266), (1160, 258), (1300, 252), (1300, 318), (1250, 330), (1172, 352), (1040, 360), (940, 352), (890, 352, 1)]
-    o = cS(RC, Y, Y, 6.0, S, r=4); p.append(o)
+    RC = [(890, 262, 1), (1010, 248), (1160, 244), (1300, 252), (1300, 318), (1250, 330), (1172, 352), (1040, 360), (940, 352), (890, 352, 1)]
+    o = cS(RC, Y, Y, 9.0, S, r=4); p.append(o)
+    p.append(cR([(1240, 318), (1306, 316), (1308, 348), (1240, 350)], Y - 4, Y - 4, 4.0, S, r=3))                       # rear block under the bolt
     for s in (1, -1):
         p += pock(o, [(1160, 290), (1268, 286), (1268, 336), (1172, 344)], Y, 14.0, s, D)                               # spring bay
         p += pock(o, [(1010, 274), (1150, 268), (1150, 292), (1010, 298)], Y, 8.0, s, D)                                # rod bay
     BR = [(890, 258, 1), (1000, 258), (1004, 300), (1000, 336), (890, 336, 1)]                                          # screwed bridge block over the handguard end
-    p.append(cS(BR, Y + 6, Y + 6, 5.0, S2, r=3))
+    p.append(cS(BR, Y + 6, Y + 6, 8.0, S2, r=3))
     for s in (1, -1):
         p += scr(905, 268, Y + 6, s, 3.4) + scr(930, 268, Y + 6, s, 3.4) + scr(960, 268, Y + 6, s, 3.0)
         p.append(cast(sm([(1004, 300), (1160, 262), (1176, 270), (1040, 320), (1004, 330)], Y + 1, 3), 3.0, 1.2, S2, r=2, y=s * (Y + 1.5)))   # diagonal brace plate
@@ -99,37 +100,38 @@ def build_receiver():
         p += [ln(RP([(890, 300), (1004, 300)], Y + 6), s, Y + 6.1, E, .4), ln(RP([(1040, 356), (1250, 330)], Y), s, Y, B, .4)]
     for zz, yy in ((zc_(1080, 272), 9.0), (zc_(1080, 286), -9.0)):                                                         # twin guide rods
         p.append(drum(xat(1004, 280, 0), xat(1170, 276, 0), 6.0, M['st2'], zz, 20, .5))
-    p.append(drum(xat(890, 270, 0), xat(1300, 262, 0), 14.0, D, zc_(1100, 248), 8, .6))                                 # rail spine
+    p.append(drum(xat(1140, 262, 0), xat(1300, 262, 0), 12.0, D, zc_(1200, 256), 8, .6))                                 # rail spine under the mount
     zr = zc_(1100, 246)
-    for k in range(22):
-        xk = xat(905 + 17 * k, 252, 0); p.append(cq([(905 + 17 * k, 246), (913 + 17 * k, 246), (913 + 17 * k, 254), (905 + 17 * k, 254)], 15, 15, 1.2, S2, r=1))   # rail teeth
+    for k in range(9):
+        p.append(cq([(1150 + 17 * k, 252), (1158 + 17 * k, 252), (1158 + 17 * k, 260), (1150 + 17 * k, 260)], 13, 13, 1.2, S2, r=1))   # rail teeth
     return J('Receiver', [o for o in p if o])
 
 def build_lower():
     S, S2, D, B = M['olv'], M['ol2'], M['dk'], M['blk']; Y = 26.0; p = []
-    LW = [(940, 352), (1172, 352), (1290, 340), (1300, 420), (1250, 420), (1100, 430), (1000, 450), (940, 452)]
-    p.append(cS(LW, Y, Y, 5.0, S, r=4))
-    DB = [(856, 392), (940, 386), (944, 462), (920, 464), (858, 456)]                                                    # dark front block
-    p.append(cS(DB, Y + 4, Y + 4, 4.5, D, r=3))
+    LW = [(912, 352), (1172, 352), (1290, 340), (1322, 340), (1324, 400), (1250, 440), (1100, 440), (1000, 444), (912, 446)]
+    o = cS(LW, Y, Y, 8.0, S, r=4); p.append(o)
+    cut(o, yprism(Qy([(1242, 384), (1300, 380), (1306, 470), (1240, 470)], 0), -8.0, 8.0, B))          # trigger slot open at the bottom
+    DB = [(866, 392), (962, 386), (964, 464), (920, 466), (868, 458)]                                                    # dark front block
+    p.append(cR(DB, Y + 4, Y + 4, 4.5, D, r=3))
     for s in (1, -1):
         p += [ln(RP([(850, 415), (935, 412)], Y + 4), s, Y + 4.1, B, .5), ln(RP([(850, 430), (935, 428)], Y + 4), s, Y + 4.1, B, .5)]
         p.append(cast(sm([(950, 360), (1160, 356), (1160, 392), (952, 400)], Y + 1, 4), 2.0, .9, D, r=2, y=s * (Y + 1.4)))   # recessed side panel
         for k in range(8): p.append(ln(RP([(960 + 24 * k, 366), (960 + 24 * k, 392)], Y + 3.3), s, Y + 3.4, B, .5))
         p += scr(968, 432, Y, s, 3.0) + scr(1185, 378, Y, s, 2.6)
         p.append(cq([(1170, 372), (1200, 370), (1200, 384), (1170, 386)], Y + 2, Y + 2, 1.0, B, r=1))                    # mag release
-    p.append(cq([(1268, 400), (1296, 400), (1290, 430), (1266, 430)], 8, 8, 1.5, S2, r=2))                             # trigger guard front
+
     return J('Lower', [o for o in p if o])
 
 def build_stock():
     S, S2, D, B, R_b = M['olv'], M['ol2'], M['dk'], M['blk'], M['rub']; Y = 15.0; p = []
-    ST = [(1296, 300, 1), (1360, 274), (1556, 264), (1568, 272), (1566, 462), (1530, 466), (1500, 461), (1430, 453), (1404, 462), (1380, 448), (1320, 430), (1300, 420, 1)]
-    o = cS(ST, Y, Y, 5.0, S, r=5, kd=1.0); p.append(o)
-    TH = [(1350, 356), (1376, 354), (1388, 380), (1386, 410), (1360, 412), (1346, 390)]                                  # thumbhole
-    W2 = [(1442, 356), (1492, 354), (1494, 390), (1446, 392)]                                                             # rear window
+    ST = [(1282, 258, 1), (1360, 266), (1552, 264), (1560, 272), (1558, 440), (1550, 462), (1530, 466), (1500, 461), (1436, 446), (1400, 452), (1380, 446), (1320, 430), (1300, 420, 1)]
+    o = cS(ST, Y, Y, 6.0, S, r=5, kd=1.0); p.append(o)
+    TH = [(1351, 354), (1377, 352), (1389, 378), (1387, 408), (1361, 410), (1347, 388)]                                  # thumbhole
+    W2 = [(1442, 355), (1494, 353), (1496, 389), (1446, 391)]                                                             # rear window
     for P_ in (TH, W2): cut(o, yprism(holeQ(P_, Y), -Y - 6, Y + 6, B))
     p.append(cR([(1360, 262), (1440, 246), (1505, 240), (1515, 258), (1440, 268), (1362, 282)], 17, 17, 5.0, R_b, r=6))      # cheek riser pad
     p.append(cq([(1380, 280), (1520, 262), (1522, 276), (1382, 290)], 12, 12, 2, D, r=2))                                  # riser posts base
-    p.append(cR([(1540, 256), (1566, 258), (1568, 462), (1544, 464)], Y + 2, Y + 2, 4.0, R_b, r=4))                        # butt pad
+    p.append(cR([(1536, 256), (1560, 258), (1562, 440), (1550, 460), (1538, 462)], Y + 2, Y + 2, 4.0, R_b, r=4))                        # butt pad
     for k in range(10): p.append(ln(RP([(1560, 280 + 18 * k), (1566, 280 + 18 * k)], Y + 2), 1, Y + 2.1, B, .6))
     for s in (1, -1):
         p.append(cast(sm([(1420, 296), (1520, 282), (1522, 318), (1430, 326)], Y + 1, 4), 1.8, .8, S2, r=2, y=s * (Y + 1.2)))
@@ -138,36 +140,36 @@ def build_stock():
 
 def build_grip():
     G, D, B = M['rub'], M['dk'], M['blk']; Y = 14.0; p = []
-    GP = [(1294, 418), (1320, 430), (1385, 450), (1405, 464), (1396, 482), (1372, 508), (1340, 526), (1318, 524), (1312, 492), (1306, 450)]
-    p.append(cS(GP, Y, Y, 5.0, G, r=5, kd=1.0))
+    GP = [(1290, 404), (1316, 404), (1330, 430), (1385, 450), (1405, 464), (1396, 482), (1372, 508), (1344, 526), (1330, 524), (1326, 492), (1318, 450)]
+    p.append(cR(GP, Y, Y, 5.0, G, r=5))
     for s in (1, -1):
         for k in range(6): p.append(ln(RP([(1314 + 2 * k, 452 + 10 * k), (1376 - 4 * k, 470 + 8 * k)], Y), s, Y + .1, B, .45))
     return J('Grip', [o for o in p if o])
 
 def build_scope():
     O_, O2, D, B, A, G = M['olv'], M['ol2'], M['dk'], M['blk'], M['amb'], M['gls']; p = []
-    zs = 141.0; Ys = 46.0; xf = -698.0
-    o = loft8([(xf, 62, 64), (xf - 3, 70, 71), (xf - 22, 70, 71), (xf - 26, 64, 68), (-896, 62, 68), (-900, 58, 63)], O_, zs, .3); p.append(o)
+    zs = 142.5; Ys = 46.0; Yb = 62.0; xf = -699.0
+    o = loft8([(xf, 64, 66), (xf - 3, 70, 68), (xf - 22, 70, 68), (xf - 26, 64, 66), (-940, 62, 66), (-945, 58, 61)], O_, zs, .45); p.append(o)
     cut(o, drum(xf + 2, xf - 16, 56.0, B, zs, 64)); p += [drum(xf - 15, xf - 18, 56.5, D, zs, 64), drum(xf - 12, xf - 16, 50.0, A, zs, 64, 2.0)]   # hood mouth + amber objective
     p.append(ann(xf - 11.5, xf - 12.5, 48.0, 51.0, D, zs, 64, .2))
     xh = xf - 11.0
-    p.append(loft8([(-896, 44, 50), (-900, 46, 52), (-1040, 46, 52), (-1047, 42, 48)], O2, 128.0, .3))                    # rear module
+    p.append(loft8([(-940, 44, 50), (-944, 46, 52), (-1040, 46, 52), (-1047, 42, 48)], O2, 128.0, .45))                    # rear module
     for s in (1, -1):
-        p.append(cast(sm([(1172, 126), (1216, 124), (1218, 222), (1176, 226)], Ys - 2, 4), 6.0, 2.0, D, r=3, y=s * (Ys - 1)))   # side cap module
-        q = R_(1196, 150, Ys + 4); p += [yc(q[0], q[1], 7.5, s, Ys + 2, Ys + 6, A, 24), yc(q[0], q[1], 9.0, s, Ys + 1.5, Ys + 4.2, D, 24)]   # amber lens
-        p.append(cq([(1188, 182), (1206, 180), (1206, 204), (1188, 206)], Ys + 2.5, Ys + 2.5, 1.0, B, r=1))                  # port
-        p.append(cast(sm([(1095, 180), (1150, 178), (1150, 194), (1095, 196)], Ys + 1, 2), 1.4, .6, D, r=1, y=s * (Ys + 1)))  # grille plate
-        for k in range(10): p.append(ln(RP([(1100 + 5 * k, 182), (1100 + 5 * k, 192)], Ys + 2.2), s, Ys + 2.3, B, .5))
+        p.append(cast(sm([(1172, 126), (1216, 124), (1218, 222), (1176, 226)], Yb - 2, 4), 6.0, 2.0, D, r=3, y=s * (Yb - 1)))   # side cap module
+        q = R_(1196, 150, Yb + 4); p += [yc(q[0], q[1], 7.5, s, Yb + 2, Yb + 6, A, 24), yc(q[0], q[1], 9.0, s, Yb + 1.5, Yb + 4.2, D, 24)]   # amber lens
+        p.append(cq([(1188, 182), (1206, 180), (1206, 204), (1188, 206)], Yb + 2.5, Yb + 2.5, 1.0, B, r=1))                  # port
+        p.append(cast(sm([(1095, 180), (1150, 178), (1150, 194), (1095, 196)], Yb + 1, 2), 1.4, .6, D, r=1, y=s * (Yb + 1)))  # grille plate
+        for k in range(10): p.append(ln(RP([(1100 + 5 * k, 182), (1100 + 5 * k, 192)], Yb + 2.2), s, Yb + 2.3, B, .5))
         p.append(cast(sm([(1252, 150), (1290, 148), (1290, 196), (1252, 198)], Ys - 4, 3), 1.5, .6, O_, r=2, y=s * (Ys - 4)))  # battery door
-        p += scr(1236, 196, Ys - 6, s, 2.2) + scr(1236, 214, Ys - 6, s, 2.2) + scr(1060, 210, Ys, s, 2.0)
+        p += scr(1236, 196, Ys - 6, s, 2.2) + scr(1236, 214, Ys - 6, s, 2.2) + scr(1060, 210, Yb, s, 2.0)
         p.append(plt(RP([(1235, 147), (1262, 146), (1262, 151), (1235, 152)], Ys - 6), s, Ys - 5.8, M['wht'], .3))
-        p.append(ln(RP([(1010, 120), (1170, 124)], Ys), s, Ys, M['edg'], .4))
+        p.append(ln(RP([(1010, 120), (1170, 124)], Yb), s, Yb, M['edg'], .4))
     xe0, xe1 = -1049.0, -1137.0; ze = 147.0
     p += [drum(xe0 + 4, xe1, 34.0, O2, ze, 48, 2.0), ann(xe0 - 30, xe0 - 62, 34.0, 39.0, D, ze, 48, 1.0)]                  # eyepiece + knurled ring
     for k in range(24):
         a0 = 2 * math.pi * k / 24; p.append(mat(tube_path('kr', [at3(xe0 - 31, 39.2 * math.cos(a0), ze + 39.2 * math.sin(a0)), at3(xe0 - 61, 39.2 * math.cos(a0), ze + 38.2 * math.sin(a0))], .7, B, 4), B))
     p.append(drum(xe1 + 1, xe1 - 2, 24.0, G, ze, 40, .5))
-    p.append(drum(xat(1206, 100, 0), xat(1236, 100, 0), 14.0, D, zc_(1220, 96) - 6, 24) if False else yc(*R_(1214, 100, 0), 12.0, 1, -12, 12, D, 24))   # turret
+    p.append(cq([(1206, 96), (1234, 96), (1236, 126), (1204, 126)], 12, 12, 2.0, D, r=2))                                     # turret
     MT = [(1180, 236), (1262, 236), (1266, 258), (1176, 258)]                                                             # mount + clamp
     p.append(cR(MT, 22, 22, 3.0, D, r=2))
     for s in (1, -1): p += scr(1190, 247, 22, s, 2.6, M['st2']) + scr(1250, 247, 22, s, 2.6, M['st2'])
@@ -175,9 +177,9 @@ def build_scope():
 
 def build_mag():
     S, D, B = M['dk'], M['blk'], M['olv']; Y = 22.0; p = []
-    MG = [(1104, 430), (1236, 422), (1240, 510), (1110, 516)]
-    p.append(cS(MG, Y, Y, 4.0, S, r=3))
-    p.append(cS([(1100, 504), (1232, 498), (1240, 512), (1238, 560), (1106, 546), (1098, 530)], Y + 3, Y + 3, 4.0, B, r=3))   # olive flared base
+    MG = [(1130, 430), (1250, 422), (1254, 510), (1134, 516)]
+    p.append(cS(MG, Y, Y, 6.0, S, r=3))
+    p.append(cS([(1112, 504), (1236, 498), (1250, 512), (1250, 560), (1120, 548), (1110, 530)], Y + 3, Y + 3, 4.0, B, r=3))   # olive flared base
     for s in (1, -1):
         for k in range(3): p.append(cq([(1124 + 38 * k, 440), (1146 + 38 * k, 439), (1146 + 38 * k, 500), (1124 + 38 * k, 501)], Y + .6, Y + .6, .8, D, r=1))   # ribs
         
@@ -186,10 +188,10 @@ def build_mag():
 def build_monopod():
     S, D, B = M['st2'], M['dk'], M['blk']; p = []
     p.append(cR([(1478, 458), (1520, 458), (1522, 520), (1500, 545), (1476, 520)], 9, 9, 2.5, D, r=3))                       # folding leg bracket
-    p.append(cR([(1404, 504), (1444, 506), (1522, 550), (1516, 570), (1494, 570), (1406, 522)], 12, 12, 3.0, D, r=3))         # foot
+    p.append(cR([(1426, 504), (1460, 506), (1530, 552), (1526, 568), (1500, 570), (1428, 522)], 12, 12, 3.0, D, r=3))         # foot
     p.append(cR([(1490, 452), (1520, 452), (1522, 470), (1492, 470)], 12, 12, 2.0, S, r=2))                                  # hinge block
     for s in (1, -1): p += scr(1506, 462, 12, s, 2.4) + scr(1498, 535, 9, s, 2.0)
-    for k in range(5): p.append(ln(RP([(1420 + 20 * k, 512 + 9 * k), (1428 + 20 * k, 524 + 9 * k)], 12), 1, 12.1, B, .5))
+    for k in range(5): p.append(ln(RP([(1440 + 18 * k, 516 + 8 * k), (1448 + 18 * k, 528 + 8 * k)], 12), 1, 12.1, B, .5))
     return J('Monopod', [o for o in p if o])
 
 def build_all():
@@ -209,7 +211,7 @@ def build_all():
     O = {}
     for n, f in (('Barrel', build_barrel), ('Handguard', build_handguard), ('Receiver', build_receiver), ('Lower', build_lower), ('Stock', build_stock),
                  ('Grip', build_grip), ('Scope', build_scope), ('Magazine', build_mag), ('Monopod', build_monopod)): O[n] = f(); O[n].name = n
-    tg = sm([(1252, 392), (1270, 392), (1274, 410), (1270, 422), (1260, 422), (1260, 408)], 0, 3); O['Trigger'] = join('Trigger', [cast(tg, 3.2, 1.2, M['st2'], r=1.4)]); O['Trigger'].name = 'Trigger'
+    tg = sm([(1252, 366), (1270, 366), (1270, 392), (1274, 410), (1270, 422), (1260, 422), (1260, 408)], 0, 3); O['Trigger'] = join('Trigger', [cast(tg, 3.2, 1.2, M['st2'], r=1.4)]); O['Trigger'].name = 'Trigger'
     zb = zc_(1310, 318); xk = xat(1300, 318, 0)
     O['Bolt'] = join('Bolt', [mat(helix('bs', at3(xat(1172, 312, 0), 0, zb), at3(xat(1262, 312, 0), 0, zb), 15.0, 2.6, 11), M['st2']) if 'helix' in globals() else drum(xat(1172, 312, 0), xat(1262, 312, 0), 15.0, M['st2'], zb, 24),
                               drum(xat(1284, 316, 0), xat(1318, 316, 0), 7.0, M['st2'], zb, 20), drum(xk, xk - 8, 10.0, M['dk'], zb, 24)]); O['Bolt'].name = 'Bolt'
