@@ -788,6 +788,10 @@ t.userData = { u: 'm2_' + f + '.webp?v=' + BUILD };
   await Promise.all(BT).catch((e) => console.warn('body textures', e));
   for (const c of g.animations) { c.tracks = c.tracks.filter((k) => !/^revolver_(crane|cylinder|hammer|trigger|muzzle)\./.test(k.name)); clips[c.name] = c; }
   try { const g4 = await load('mx_clips4.glb'); for (const c of g4.animations) clips[c.name] = c; } catch (e) { console.warn('mx_clips4', e); }   // Mixamo crouch aim idle + crouch-walk diagonals (retargeted onto this skeleton)   // Big Dady's parts are posed by part(): baked tracks put them back at the old, unscaled pivots
+  // aimed walk right = the left walk played backwards: same stride, cadence and stance, so both sides move at the same speed (the original right clip only covers 0.65 m/s)
+  if (clips.mx_walk_left && clips.mx_walk_right) { const c = clips.mx_walk_left.clone(), d = c.duration; c.name = 'mx_walk_right';
+    for (const t of c.tracks) { const n = t.times.length, z = t.getValueSize(), T = t.times.slice(), V = t.values.slice(); for (let k = 0; k < n; k++) { t.times[k] = Math.max(0, d - T[n - 1 - k]); for (let q = 0; q < z; q++) t.values[k * z + q] = V[(n - 1 - k) * z + q]; } }
+    clips.mx_walk_right = c; }
   mixer = new THREE.AnimationMixer(man);
   man.updateMatrixWorld(true);
   for (const n of ['mixamorigNeck', 'mixamorigHead']) HEADREST[n] = bones[n].getWorldQuaternion(new THREE.Quaternion());   // bind pose = looking straight ahead
@@ -997,7 +1001,7 @@ function holsterTo(g, s) { const o = occ[s]; if (o && o !== g) delete slotOf[o];
 // Native ground speed of each in-place clip (m/s), measured from planted-foot travel on Machino's skeleton.
 // Movement speed = playback rate x native speed, so the feet never skate.
 const NATIVE = { mx_omni_run_f: 4.67, mx_omni_run_b: 4.46, mx_omni_run_l: 4.15, mx_omni_run_r: 4.58, mx_omni_run_fl: 4.61, mx_omni_run_fr: 4.55, mx_omni_run_bl: 4.45, mx_omni_run_br: 3.97,
-  mx_walk_fwd: 0.96, mx_walk_back: 0.97, mx_walk_left: 1.35, mx_walk_right: 0.65, mx_crouch_fwd: 1.14, mx_crouch_fl: 2.6, mx_crouch_fr: 2.6, mx_crouch_back: 2.06, mx_crouch_left: 2.04, mx_crouch_right: 2.04,
+  mx_walk_fwd: 0.96, mx_walk_back: 0.97, mx_walk_left: 1.35, mx_walk_right: 1.35, mx_crouch_fwd: 1.14, mx_crouch_fl: 2.6, mx_crouch_fr: 2.6, mx_crouch_back: 2.06, mx_crouch_left: 2.04, mx_crouch_right: 2.04,
   mx_pistol_walk: 2.47, mx_pistol_back: 1.37, mx_pistol_left: 1.95, mx_pistol_right: 2.26, mx_pistol_run: 3.07, mx_rifle_sprint: 4.04 };   // verified: planted-foot drift < 0.1 m/s
 function four(f, r, F, B, L, R) {            // 4-way set: diagonals blend the two cardinals
   const s = []; if (f > 0) s.push([F, f]); if (f < 0) s.push([B, -f]); if (r > 0) s.push([R, r]); if (r < 0) s.push([L, -r]);
