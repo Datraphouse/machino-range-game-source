@@ -44,9 +44,7 @@ const GUNS = {
     parts: { Cylinder: 'cylinder', Trigger: 'trigger', Latch: 'aux' },
     groups: { Slide: 'upper', Barrel: 'upper', Cylinder: 'upper', Frame: 'lower', Trigger: 'lower', Latch: 'lower', Sights: 'attach', Cables: 'attach', Glow: 'attach' }, hide: [] },
   // ---- third series (build_hvr / build_vpr / build_amr)
-  hvr:      { label: 'HV-50 — heavy revolver', base: 'revolver', ltf: [-0.1875, 0.2228, 0.0552], pistolClass: 1, anchor: [-26, 86], muzzle: [480, 142], sight: [10, 182], auto: 0, flash: 0.5, mag: 6, rk: 'swing',
-    parts: { Cylinder: 'cylinder', Trigger: 'trigger', Hammer: 'aux', Latch: 'aux2' },
-    groups: { Shroud: 'upper', Frame: 'upper', Grip: 'lower', Crane: 'lower' }, hide: [] },
+  hvr: { label: 'HV-50 — THE HAMMER heavy revolver', base: 'revolver', ltf: [-0.1875, 0.2228, 0.0552], pistolClass: 1, anchor: [-472, -14], muzzle: [0, 0], sight: [-441.3, 73.6], auto: 0, flash: 0.5, mag: 6, rk: 'swing', rate: 0.55, mech: 'revolver', parts: { Cylinder: 'cylinder', Trigger: 'trigger', Hammer: 'aux' }, groups: { Barrel: 'upper', Shroud: 'upper', Frame: 'lower', Grip: 'lower', Trigger: 'lower', Hammer: 'lower', Cylinder: 'attach' }, hide: [] },
   vpr: { label: 'SIX-NINER — VIPER-9X FANG bullpup carbine', base: 'rifle', anchor: [-410, -78], lt: [-262, -112], muzzle: [0, 0], sight: [-421.1, 90.2], auto: 0.075, flash: 0.3, mag: 32, rate: 0.075, mech: 'bolt', boltT: 0.03, parts: { Magazine: 'mag', Trigger: 'trigger', Bolt: 'bolt' }, groups: { Barrel: 'upper', Handguard: 'upper', Foregrip: 'upper', Mount: 'upper', Tube: 'upper', Receiver: 'lower', Grip: 'lower', Stock: 'lower', Magazine: 'lower', Trigger: 'lower', Optic: 'attach', Bolt: 'attach', Carabiner: 'attach' }, hide: [] },
   amr:      { label: 'SAGE — anti-materiel rifle', base: 'rifle', ltf: [0.0016, -0.0013, 0.0261], anchor: [-1150, -62], lt: [-760, -170], muzzle: [0, 0], sight: [-1195, 166], auto: 0, flash: 0.8, mag: 5,
     parts: { Mag: 'mag', Trigger: 'trigger', Bolt: 'bolt', Monopod: 'aux' },
