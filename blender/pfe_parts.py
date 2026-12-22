@@ -243,7 +243,7 @@ def build_all():
     O = {}
     for n, f in (('Supp', build_supp), ('Slide', build_slide), ('Wire', build_wire), ('Frame', build_frame), ('Grip', build_grip), ('Mag', build_mag), ('Light', build_light), ('Blade', build_blade)): O[n] = f(); O[n].name = n; print('PART', n, len(O[n].data.polygons), flush=True)
     O['Optic'], O['OpticGlass'] = build_optic(); O['Optic'].name = 'Optic'; O['OpticGlass'].name = 'OpticGlass'; D, G = M['dk'], M['gun']
-    tr = cq(sm([(974, 356), (1018, 352), (1026, 364), (1012, 380), (1003, 392), (996, 412), (985, 434), (974, 447), (966, 451), (968, 449), (973, 436), (980, 420), (985, 398), (983, 372)], 2, 13, 4), 3.8, 3.8, 1.2, D, r=1); tl = [tr, cq([(966, 396), (971, 397), (965, 432), (958, 441), (954, 440), (956, 428)], 1.8, 1.8, .4, G, r=1)]
+    tr = cq([(970, 356), (1018, 352), (1026, 364), (1014, 378), (1005, 392), (998, 410), (989, 428), (979, 443), (968, 450), (958, 448), (954, 441), (960, 426), (966, 410), (970, 392), (970, 374)], 3.2, 3.2, .8, D, r=1); tl = [tr, cq([(968, 392), (978, 396), (972, 432), (964, 442), (956, 440), (959, 426)], 1.7, 1.7, .4, G, r=1)]
     for s in (1, -1): tl += [Lz([(988, 362), (992, 392), (984, 424), (975, 443)], 3.15, s, M['ol2'], .2)] + [yc(*R_(u, v, 3.2), .9, s, 2.4, 3.35, M['blk'], 14) for u, v in ((995, 368), (993, 396.6))]
     O['Trigger'] = J('Trigger', tl); O['Trigger'].name = 'Trigger'
     for o in O.values():
