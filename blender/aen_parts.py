@@ -62,15 +62,13 @@ def build_loops():
     S, S2 = M['brs'], M['st2']; p = []
     p.append(loop8(14.0, 5.0, 20.0, 33.0, 13.0, 26.0, S, 11.0))
     p.append(loop8(6.0, -7.0, 22.0, 38.0, 15.0, 30.0, S, 18.0))
-    for z in (44.5, -22.5): p.append(octo(5.5, 4.5, 18.0, 1.5, 18.0, 1.5, M['dk'], z))          # seam shim between the loops
-    p.append(octo(4.0, -8.0, 6.0, 3.0, 6.0, 3.0, S2, 52.0))                                     # top tie into the cover
     return J('Loops', [o for o in p if o])
 
 def build_receiver():
     S, B, D, C, E = M['slt'], M['blk'], M['dk'], M['cyn'], M['edg']; Y = 17.0; p = []
     RC = [(120, 192, 1), (200, 184), (470, 182), (620, 186), (760, 194), (830, 205), (1062, 204), (1088, 216), (1097, 240), (1095, 300), (1090, 345), (1080, 404),
           (1055, 416), (900, 432), (760, 448), (722, 450), (722, 300), (480, 272), (470, 345), (120, 350)]
-    o = cS(RC, Y, Y, 5.0, S, r=4); p.append(o)
+    o = cS(RC, Y, Y, 7.0, S, r=4); p.append(o)
     for s in (1, -1):
         p.append(ln(RP([(470, 184), (488, 230), (505, 262), (480, 272)], Y), s, Y, B, .45))                                   # cover / receiver seam
         p.append(ln(RP([(722, 450), (900, 434), (1055, 418)], Y), s, Y, B, .5))                                                # receiver / frame ledge
@@ -88,12 +86,11 @@ def build_receiver():
     return J('Receiver', [o for o in p if o])
 
 def build_slide():
-    S, B, E = M['brs'], M['blk'], M['edg']; Y = 17.6; p = []
+    S, B, E = M['brs'], M['blk'], M['edg']; Y = 17.6; HS = 14.0; p = []
     SL = [(762, 197, 1), (830, 205), (1062, 202), (1086, 214), (1098, 238), (1095, 268), (1000, 272), (900, 262), (852, 250), (822, 228)]
-    o = cS(SL, Y, Y, 4.0, S, r=5); p.append(o)
+    o = cS(SL, Y, HS, 6.0, S, r=5); p.append(o)
     for s in (1, -1):
-        for k in range(7): p.append(ln(RP([(1000 + 12 * k, 232), (1000 + 12 * k, 262)], Y), s, Y, B, .45))                     # rear serrations
-        p.append(ln(RP([(860, 250), (1000, 266), (1094, 264)], Y), s, Y, E, .25))
+        for k in range(7): p.append(ln(RP([(1000 + 12 * k, 232), (1000 + 12 * k, 262)], HS), s, HS, B, .45))                     # rear serrations
     p.append(octo(-202, -296, 3.0, 1.0, 3.0, 1.0, M['dk'], 61.5))                                                            # top rib
     return J('Slide', [o for o in p if o])
 
@@ -105,10 +102,10 @@ def build_optic():
     p.append(cS([(1010, 168), (1048, 166), (1063, 180), (1063, 214), (1010, 214)], Y - 1, Y - 1, 3.0, D, r=3))                   # rear riser
     p.append(cR([(913, 182), (1010, 178), (1010, 210), (913, 212)], Y - 1, Y - 1, 2.5, S, r=3))                                # emitter housing
     for s in (1, -1):
-        p.append(plt(RP([(831, 112), (902, 110), (902, 182), (831, 184)], Y + .1), s, Y + .2, G, .4))                         # glass
         p.append(cq([(919, 179), (976, 177), (976, 206), (919, 207)], Y + 1, Y + 1, .8, B, r=8))                               # pill button
         p.append(ln(RP([(947, 180), (947, 204)], Y + 1.6), s, Y + 1.6, M['edg'], .3))
         p += scr(990, 196, Y - .5, s, 1.6) + scr(1030, 200, Y - 1, s, 1.6)
+    p.append(plt(RP([(831, 112), (902, 110), (902, 182), (831, 184)], Y + .1), 1, Y + .2, G, .4))
     p.append(plt(RP([(880, 128), (893, 158), (867, 158)], Y + .5), 1, Y + .6, C, .5))                                        # cyan reticle
     return J('Optic', [o for o in p if o])
 
@@ -119,7 +116,6 @@ def build_plate():
     for s in (1, -1):
         p.append(yc(*R_(605, 490, Y + .3), 7.5, s, Y - .5, Y + 1.4, M['st2'], 24)); p.append(yc(*R_(605, 490, Y + 1.2), 4.2, s, Y + 1.0, Y + 2.0, M['edg'], 18))
         p.append(yc(*R_(605, 490, Y + 1.8), 1.5, s, Y + 1.6, Y + 2.4, B, 6))
-        p.append(yc(*R_(729, 433, Y), 2.6, s, Y - .5, Y + .8, B, 16)); p.append(yc(*R_(1010, 432, Y - 1), 2.0, s, Y - 1.5, Y - .2, B, 14))
     return J('Plate', [o for o in p if o])
 
 def build_shroud():
@@ -138,9 +134,9 @@ def build_shroud():
     return J('Shroud', [o for o in p if o])
 
 def build_rail():
-    S, B, D = M['brs'], M['blk'], M['dk']; Y = 16.0; p = []
+    S, B, D = M['brs'], M['blk'], M['dk']; Y = 13.0; p = []
     RL = [(150, 528, 1), (250, 518), (470, 478), (540, 470), (580, 480), (585, 520), (565, 552), (350, 588), (200, 592), (150, 575)]
-    o = cS(RL, Y, Y, 3.0, S, r=4); p.append(o)
+    o = cS(RL, Y, Y, 4.0, S, r=4); p.append(o)
     for W in ([(225, 532), (318, 520), (318, 560), (232, 568), (222, 550)], [(334, 517), (394, 507), (394, 551), (334, 561)],
               [(406, 504), (462, 494), (462, 541), (406, 551)], [(478, 490), (528, 482), (528, 526), (478, 535)]):
         cut(o, yprism(holeQ(W, Y), -40, 40, B))
@@ -148,23 +144,23 @@ def build_rail():
     return J('Rail', [o for o in p if o])
 
 def build_frame():
-    S, B, D, E = M['slt'], M['blk'], M['dk'], M['edg']; Y = 15.5; p = []
-    FR = [(600, 522), (650, 482), (700, 462), (722, 452), (900, 436), (1050, 420), (1094, 346), (1091, 367), (1054, 411), (1035, 455), (1026, 486),
+    S, B, D, E = M['slt'], M['blk'], M['dk'], M['edg']; Y = 14.0; p = []
+    FR = [(600, 522), (650, 482), (722, 452), (900, 436), (1060, 414), (1088, 400), (1060, 428), (1040, 456), (1028, 490),
           (900, 520), (860, 560), (838, 520), (820, 500), (700, 505), (640, 508)]
-    p.append(cS(FR, Y, Y, 4.0, S, r=4))
+    p.append(cR(FR, Y, Y, 4.0, S, r=4))
     GD = [(572, 532), (605, 590), (646, 654), (720, 650), (862, 614), (858, 594), (820, 600), (665, 624), (616, 540), (600, 525)]
-    p.append(cS(GD, 12.0, 12.0, 3.0, S, r=4))
+    p.append(cR(GD, 8.0, 8.0, 3.0, S, r=4))
     for s in (1, -1):
         p.append(ln(RP([(650, 486), (700, 470), (722, 460), (840, 446)], Y), s, Y, B, .35))
-        p.append(cq([(875, 374), (935, 372), (935, 414), (875, 416)], 15.0, 15.0, 1.2, M['brs'], r=4))                          # slide stop (mirrored)
-        for k in range(5): p.append(ln(RP([(886 + 10 * k, 380), (886 + 10 * k, 408)], 16.4), s, 16.4, B, .3))
+        p.append(cq([(875, 374), (935, 372), (935, 414), (875, 416)], 17.5, 17.5, 1.2, M['brs'], r=4))                          # slide stop (mirrored)
+        for k in range(5): p.append(ln(RP([(886 + 10 * k, 380), (886 + 10 * k, 408)], 17.5), s, 17.5, B, .3))
         p.append(pock(None, [(700, 486), (840, 470), (845, 492), (705, 500)], Y, .6, s, D) if False else None)
     return J('Frame', [o for o in p if o])
 
 def build_grip():
     G, R, B, D, S = M['slt'], M['rub'], M['blk'], M['dk'], M['brs']; Y = 15.0; p = []
     GP = [(860, 560), (900, 520), (1026, 486), (1040, 500), (1079, 580), (1090, 690), (1094, 780), (1080, 790), (880, 808), (870, 760), (862, 690), (855, 615)]
-    p.append(cS(GP, Y, Y, 5.0, G, r=6))
+    p.append(cR(GP, Y, Y, 7.0, G, r=6))
     for s in (1, -1):
         GA = [(870, 632), (940, 604), (988, 640), (998, 700), (990, 782), (882, 796), (874, 720)]
         GB = [(1000, 540), (1040, 522), (1080, 584), (1088, 700), (1085, 760), (1050, 768), (1040, 700), (1004, 600)]
@@ -172,20 +168,19 @@ def build_grip():
             p.append(cR(P_, Y + 1.2, Y + 1.2, .8, R, r=5))
             for k in range(6):
                 a = P_[0][1] + (P_[-1][1] - P_[0][1]) * 0 + 24 * k
-                p.append(ln(RP([(min(q[0] for q in P_) + 8, min(q[1] for q in P_) + 20 + 26 * k), (max(q[0] for q in P_) - 10, min(q[1] for q in P_) + 14 + 26 * k)], Y + 2.1), s, Y + 2.1, B, .25))
+                p.append(ln(RP([(min(q[0] for q in P_) + 8, min(q[1] for q in P_) + 20 + 26 * k), (max(q[0] for q in P_) - 10, min(q[1] for q in P_) + 14 + 26 * k)], Y + 1.25), s, Y + 1.25, B, .25))
         p.append(cq([(885, 563), (932, 561), (935, 606), (888, 608)], 16.0, 16.0, 1.0, S, r=4))                                # mag release
-        for k in range(5): p.append(ln(RP([(892 + 8 * k, 568), (892 + 8 * k, 602)], 17.2), s, 17.2, B, .25))
+        for k in range(5): p.append(ln(RP([(892 + 8 * k, 568), (892 + 8 * k, 602)], 16.0), s, 16.05, B, .25))
         p.append(ln(RP([(1050, 740), (1072, 726), (1080, 736)], Y + 2.2), s, Y + 2.2, M['edg'], .3))
     return J('Grip', [o for o in p if o])
 
 def build_mag():
     S, B, D, E = M['slt'], M['blk'], M['dk'], M['brs']; Y = 16.0; p = []
     MB = [(866, 800), (1084, 786), (1088, 820), (1080, 848), (966, 866), (872, 858), (864, 832)]
-    p.append(cS(MB, Y, Y, 3.0, D, r=4))
-    p.append(cS([(880, 790), (1070, 778), (1072, 792), (882, 804)], 12.0, 12.0, 1.5, D, r=2))                                  # mag body lip
+    p.append(cR(MB, Y, Y, 3.0, D, r=4))
+    p.append(cR([(880, 770), (1070, 760), (1074, 800), (882, 812)], 12.0, 12.0, 1.5, D, r=2))                                  # mag body lip
     for s in (1, -1):
         p.append(plt(RP([(1000, 800), (1068, 790), (1070, 806), (1002, 816)], Y + .2), s, Y + .3, E, .8))                       # steel insert
-        for k in range(14): p.append(ln(RP([(876 + 8 * k, 836), (880 + 8 * k, 852)], Y), s, Y, B, .3))                           # knurl
     return J('Mag', [o for o in p if o])
 
 def build_all():

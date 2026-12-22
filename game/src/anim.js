@@ -993,9 +993,14 @@ function four(f, r, F, B, L, R) {            // 4-way set: diagonals blend the t
   const t = s.reduce((a, x) => a + x[1], 0); return s.map(([n, w]) => [n, w / t]); }
 const eight = (f, r) => [['mx_omni_run_' + (f > 0 ? 'f' : f < 0 ? 'b' : '') + (r > 0 ? 'r' : r < 0 ? 'l' : ''), 1]];
 const PST = (f, r) => four(f, r, 'mx_pistol_run', 'mx_pistol_back', 'mx_pistol_left', 'mx_pistol_right');
-function plan(f, r) {                         // which clips drive the body, the speed wanted (m/s), and whether they also drive the arms
+function plan(f, r) {                         // crouch is a 0-1 amount (S.ck): mid-transition the stand and crouch sets cross-fade, same phase, so the legs bend smoothly
+  const ck = S.ck || 0; if (ck < 0.02) return planRaw(f, r, false); if (ck > 0.98) return planRaw(f, r, true);
+  const a = planRaw(f, r, false), b = planRaw(f, r, true);
+  return { set: [...a.set.map(([n, w]) => [n, w * (1 - ck)]), ...b.set.map(([n, w]) => [n, w * ck])], V: a.V + (b.V - a.V) * ck, arms: ck < 0.5 ? a.arms : b.arms };
+}
+function planRaw(f, r, crouch) {               // which clips drive the body, the speed wanted (m/s), and whether they also drive the arms
   const pist = K(S.gun) === 'pistol', hot = aiming() || S.trigger;
-  if (S.crouch) return { set: four(f, r, 'mx_crouch_fwd', 'mx_crouch_back', 'mx_crouch_left', 'mx_crouch_right'), V: LOCO.crouch, arms: !pist };
+  if (crouch) return { set: four(f, r, 'mx_crouch_fwd', 'mx_crouch_back', 'mx_crouch_left', 'mx_crouch_right'), V: LOCO.crouch, arms: !pist };
   if (S.sprint) { if (f > 0 && !r) return { set: [[pist ? 'mx_pistol_run' : 'mx_rifle_sprint', 1]], V: LOCO.sprint, arms: true };
     return { set: pist ? PST(f, r) : eight(f, r), V: LOCO.sprintSide, arms: true }; }
   if (S.ads) return pist ? { set: four(f, r, 'mx_pistol_walk', 'mx_pistol_back', 'mx_pistol_left', 'mx_pistol_right'), V: LOCO.adsPistol, arms: true }
@@ -1007,7 +1012,7 @@ function plan(f, r) {                         // which clips drive the body, the
 const LOCO = { jog: 4.41, jogPistol: 4.41, sprint: 6.6, sprintSide: 6.6, ads: 2.2, adsPistol: 2.2, crouch: 2.03 };
 function upperPose() {                         // standing / aiming pose of the arms when the legs don't drive them
   const k = K(S.gun); if (!S.gun) return 'mx_rifle_idle';
-  if (S.crouch && k === 'rifle') return 'mx_crouch_idle';
+  if ((S.ck || 0) > 0.5 && k === 'rifle') return 'mx_crouch_idle';
   if (aiming() || S.trigger || S.move === 'slide' || S.airborne) return 'mx_' + k + '_aim';
   return PG[S.gun]?.idle || 'mx_' + k + '_idle';
 }
@@ -1040,7 +1045,9 @@ function locomotion(dt, f, r) {
       target = THREE.MathUtils.clamp(P.V / sv, 0.75, 2) * sv; S.phase = (S.phase + dt * (S.vel.length() / sv) * si) % 1;
       for (const [n, w] of P.set) { pose(mixer.clipAction(lower(n)), 'lo', w, 9).loco = true; if (P.arms) pose(mixer.clipAction(upper(n)), 'up', w, 9).loco = true; }
       armsLoco = P.arms; legsMove = true;
-    } else pose(mixer.clipAction(lower(S.crouch ? 'mx_crouch_idle' : pz)), 'lo', S.land > 0 ? 1 - S.land / J.landT : 1, 7);
+    } else { const lw = S.land > 0 ? 1 - S.land / J.landT : 1, ck = S.ck || 0;
+      if (ck < 0.98) pose(mixer.clipAction(lower(pz)), 'lo', lw * (1 - ck), 12);
+      if (ck > 0.02) pose(mixer.clipAction(lower('mx_crouch_idle')), 'lo', lw * ck, 12); }
   }
   if (!armsLoco) pose(mixer.clipAction(upper(pz)), 'up', 1, 8);
   for (const [a, e] of W) { if (e.loco) { a.timeScale = 0; a.time = S.phase * a.getClip().duration; } else if (e.manual) a.timeScale = 0; }
@@ -1545,6 +1552,30 @@ function wrist() {                                          // reload tilt / rol
   if (chest) rotWorld(bones.mixamorigSpine2, _qr.setFromAxisAngle(_upax, chest));
   const rh = bones.mixamorigRightHand; if (tilt) rotWorld(rh, _qr.setFromAxisAngle(_upax, tilt)); if (roll) rotWorld(rh, _qr.setFromAxisAngle(_fw, roll));
 }
+// ---- body motion layered on the clips: every term is a damped spring, small angles, spread over Spine/Spine1/Spine2 so no single joint bends hard.
+// Hands are re-locked to the gun afterwards (applyGrips / aimAtCrosshair), so the model never tears.
+const BM = { yv: 0, lag: 0, lagV: 0, lean: 0, leanV: 0, ads: 0, rk: 0, rkV: 0, py: 0 }, _bq = new THREE.Quaternion(), _bl = new THREE.Vector3(), _bf = new THREE.Vector3();
+function spr(v, vv, tgt, k, z, dt) { const c = 2 * Math.sqrt(k) * z; vv += (k * (tgt - v) - c * vv) * dt; return [v + vv * dt, vv]; }
+function bodyMotion(dt) {
+  if (!dt || S.dead || !bones.mixamorigSpine) return; dt = Math.min(dt, 1 / 30);
+  let dy = S.yaw - (BM.py ?? S.yaw); dy = Math.atan2(Math.sin(dy), Math.cos(dy)); BM.py = S.yaw; BM.yv = THREE.MathUtils.damp(BM.yv, dy / dt, 14, dt);
+  const ground = !S.airborne && S.move === 'normal', hv = S.vel ? S.vel.length() : 0;
+  [BM.lag, BM.lagV] = spr(BM.lag, BM.lagV, THREE.MathUtils.clamp(-BM.yv * 0.045, -0.22, 0.22), 90, 0.55, dt);          // chest leads a fast turn, hips follow
+  _bf.set(Math.sin(man.rotation.y), 0, Math.cos(man.rotation.y)); _bl.crossVectors(Y_UP, _bf);
+  const side = S.vel ? (S.vel.x * _bl.x + S.vel.z * _bl.z) : 0;
+  [BM.lean, BM.leanV] = spr(BM.lean, BM.leanV, ground ? THREE.MathUtils.clamp(-side * 0.022, -0.1, 0.1) : 0, 60, 0.6, dt);   // lean into strafes
+  BM.ads = THREE.MathUtils.damp(BM.ads, S.ads && S.gun ? 1 : 0, 10, dt);
+  const fwdLean = 0.05 * BM.ads + 0.09 * (S.ck || 0) + (ground ? Math.min(hv, 7) * 0.008 : 0);                          // shoulders into the gun / crouch hunch / run lean
+  let shot = 0; const P = S.gun && REC[S.gun]; if (P && S.kicks.length) { for (const t0 of S.kicks) { const x = Math.max(0, S.time - t0) / P[4]; shot += x * Math.exp(1 - x); } shot = Math.min(shot, 1.6) * P[1]; }
+  [BM.rk, BM.rkV] = spr(BM.rk, BM.rkV, shot * 0.6, 220, 0.38, dt);                                                       // lower spine takes some of the kick, with a little overshoot
+  const W_ = [0.3, 0.35, 0.35];
+  ['mixamorigSpine', 'mixamorigSpine1', 'mixamorigSpine2'].forEach((n, i) => { const b = bones[n]; if (!b) return; const w = W_[i];
+    if (BM.lag) rotWorld(b, _bq.setFromAxisAngle(Y_UP, BM.lag * w));
+    const pitch = (fwdLean - BM.rk) * w; if (Math.abs(pitch) > 1e-4) rotWorld(b, _bq.setFromAxisAngle(_bl, pitch));
+    if (Math.abs(BM.lean) > 1e-4) rotWorld(b, _bq.setFromAxisAngle(_bf, BM.lean * w)); });
+  if (bones.mixamorigHips && (S.ck || 0) > 0 && (S.ck || 0) < 1) {                                                          // knees give a touch mid-transition (soft settle, not a pop)
+    const h = bones.mixamorigHips, d = 0.035 * Math.sin(Math.PI * S.ck); h.getWorldPosition(_bl); _bl.y -= d; h.position.copy(h.parent.worldToLocal(_bl)); h.updateMatrixWorld(true); }
+}
 function recoil() {
   const g = S.gun, P = REC[g]; if (!g || !S.kicks.length) return;
   S.kicks = S.kicks.filter((t0) => S.time - t0 < P[4] * 8); let k = 0;
@@ -1925,6 +1956,7 @@ function step(dt) {
     if (S.move === 'slide') { S.wasSlide = 1; } else if (Math.abs(d) < 0.02) S.wasSlide = 0;
     S.faceY = S.faceOff ? face - d * Math.exp(-dt * 14) : face; }
   man.rotation.y = S.faceY;
+  S.ck = THREE.MathUtils.damp(S.ck || 0, S.crouch && S.move === 'normal' ? 1 : 0, 9, dt); if (Math.abs(S.ck - (S.crouch ? 1 : 0)) < 0.004) S.ck = S.crouch ? 1 : 0;
   const speed = locomotion(dt, f, r);                       // ground speed the leg clips are playing at (= Apex wish speed)
   apexMove(dt, dir, moving ? speed : 0);
   if (S.time - (S.bloomT || 0) > 0.12) S.bloom = Math.max(0, (S.bloom || 0) - dt * 2.5);
@@ -1940,6 +1972,7 @@ function step(dt) {
   procFrame();
   S.cfix = THREE.MathUtils.damp(S.cfix, S.cfixT, 10, dt);
   chestFix(S.cfix, S.one ? S.one.getClip().name.replace('_up', '') : S.poseName);
+  bodyMotion(dt);                                           // weight: turn lag, strafe lean, ADS lean, crouch hunch (springs, before the hands lock on)
   lookForward(S.pitch);                                     // lean/look first, then lock the hands onto the gun
   wrist();
   hW = THREE.MathUtils.damp(hW, handTarget(), 30, dt);
@@ -1974,7 +2007,7 @@ function step(dt) {
   // camera
   const FL_ = FEEL.tick(dt, { right: -S.vel.x * Math.cos(S.yaw) + S.vel.z * Math.sin(S.yaw), vy: S.vy, air: S.airborne && !S.climbing && !S.mantle, sliding: S.move === 'slide', flying: !!S.fly, floating: !!(S.fly && S.fly.out), ads: S.fp && fp && fp.state ? fp.state.ads : S.ads ? 1 : 0 });
   if (S.fp && fp) {                                       // first person: steady eye at the body (no head-bone jitter) + recoil kick
-    S.eyeH = THREE.MathUtils.damp(S.eyeH || 1.62, S.move === 'slide' ? 0.95 : S.crouch ? 1.15 : 1.62, 12, dt);
+    S.eyeH = THREE.MathUtils.damp(S.eyeH || 1.62, S.move === 'slide' ? 0.95 : 1.62 - 0.47 * (S.ck || 0), 16, dt);
     const cb = fp.cam || { y: 0, roll: 0 };                 // footstep head bob / sprint roll from the viewmodel (subtle)
     camPos.set(man.position.x, man.position.y + S.eyeH + cb.y + FL_.y, man.position.z); camera.position.copy(camPos);
     SHK.t += dt * 60; SHK.a *= Math.exp(-dt * 18); SHK.f *= Math.exp(-dt * 14);
@@ -1985,7 +2018,7 @@ function step(dt) {
     const dist = (S.ads ? 1.25 : 1.9) + S.tpD, sh = S.ads ? -0.5 : -0.62;   // negative = camera over the RIGHT shoulder (gun side)
     const fw = new THREE.Vector3(Math.sin(S.yaw) * Math.cos(S.pitch), Math.sin(S.pitch), Math.cos(S.yaw) * Math.cos(S.pitch));
     const rt = new THREE.Vector3(-Math.cos(S.yaw), 0, Math.sin(S.yaw));
-    camPos.copy(man.position).add(new THREE.Vector3(0, (S.move === 'slide' ? 1.05 : S.crouch ? 1.2 : 1.66) + S.tpY + FL_.y * 0.8, 0)).addScaledVector(fw, -dist).addScaledVector(rt, -sh);
+    camPos.copy(man.position).add(new THREE.Vector3(0, (S.move === 'slide' ? 1.05 : 1.66 - 0.46 * (S.ck || 0)) + S.tpY + FL_.y * 0.8, 0)).addScaledVector(fw, -dist).addScaledVector(rt, -sh);
     if (CITY) { const hd = _shR.set(man.position.x, man.position.y + 1.6, man.position.z), dv = camPos.clone().sub(hd), L = dv.length(), h = CITY.cast(hd, dv.divideScalar(L), 0, L + 0.25); if (h) camPos.copy(hd).addScaledVector(dv, Math.max(0.35, h.t - 0.25)); }   // camera never goes through a wall
     camera.position.lerp(camPos, 1 - Math.exp(-dt * 18)); camLook.copy(camera.position).add(fw); camera.lookAt(camLook); camera.rotateZ(FL_.roll * 0.5); camera.near = 0.05;
   }
