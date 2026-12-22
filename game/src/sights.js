@@ -5,7 +5,7 @@ import { OPTK, scopeSkin, drawTube, drawWindow } from './scopes.js';
 // Scopes: full-screen scope picture with a soft tube edge, eye-relief scope shadow that slides with sway / ADS-in, chromatic rim,
 // duplex reticle with mil-dots and an illuminated centre.
 const STYLE = {   // reticle per gun (default 'dot' when the gun has an optic, 'irons' when it has none)
-  cga: 'holo', reissue: 'holo', trusted: 'holo', peb: 'holo', pain: 'holo', irbk: 'holo', knm: 'holo', sep: 'holo', pbl: 'holo', msd: 'holo', fwk: 'holo', xrr: 'holo', bdx: 'holo', fbe: 'holo', bnm: 'holo', fsk: 'holo', mxs: 'holo', rifle: 'dot', harrow: 'post', lch: 'irons', cpk: 'own', bps: 'holo', ae9: 'own', src: 'holo', shotgun: 'ring', charge: 'chevron', fam: 'chevron', revolver: 'dot', pistol: 'dot',
+  cga: 'holo', reissue: 'holo', trusted: 'holo', peb: 'holo', pain: 'holo', irbk: 'holo', knm: 'holo', sep: 'holo', pbl: 'holo', msd: 'holo', fwk: 'holo', xrr: 'holo', bdx: 'holo', fbe: 'holo', bnm: 'holo', fsk: 'holo', mxs: 'holo', rifle: 'dot', harrow: 'post', lch: 'irons', hmb: 'holo', cpk: 'own', bps: 'holo', ae9: 'own', src: 'holo', shotgun: 'ring', charge: 'chevron', fam: 'chevron', revolver: 'dot', pistol: 'dot',
 };
 const SCOPE = { wkl: 'screen', ykz: 'mil', gsx: 'os' };   // scope picture per gun: 'scope' duplex (default), 'screen' digital range-finder, 'mil' heavy tactical tube
 // Rocket-launcher screen sights (D2-style side-mounted range-finder units): one skin per launcher. shape: capsule | rect | hex | round |
