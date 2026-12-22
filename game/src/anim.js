@@ -750,7 +750,7 @@ function crosshairPoint(out) {
 function barrel(g) { const r = bones[g + '_root']; r.updateMatrixWorld(true); muzzle(g, _M); return _D.setFromMatrixColumn(r.matrixWorld, 1).negate().normalize(); }
 function aimAtCrosshair(dt) {
   const g = S.gun; const name = S.upperAct && S.upperAct.getClip().name || '';
-  const want = g && !S.busy && !S.sprint && S.move !== 'slide' && !S.dead && !S.fullAct && !NOGRIP.test(name) && !DRAW.test(name) && (aiming() || S.trigger) ? 1 : 0;
+  const want = g && !S.busy && !S.sprint && !S.dead && !S.fullAct && !NOGRIP.test(name) && !DRAW.test(name) && (aiming() || S.trigger || S.move === 'slide') ? 1 : 0;
   aimW = dt == null ? want : THREE.MathUtils.damp(aimW, want, 10, dt);
   S.aimErr = null; if (!g || aimW < 0.01 || !bones[g + '_muzzle']) return;
   crosshairPoint(_T);
@@ -1071,10 +1071,12 @@ function locomotion(dt, f, r) {
 // The leg clip's hips can face off-axis (strafes, diagonals, slide). An upper-body clip authored over forward-facing hips then
 // twists with them. Measure the hips' yaw against the hips the arm clip was authored with and turn the spine back by it.
 const HIPQ = {}, Y_UP = new THREE.Vector3(0, 1, 0);
+let cfDt = 1 / 60;
 function chestFix(amt, ref) {
   if (amt < 0.01 || !clips[ref]) return; const h = bones.mixamorigHips;
   if (!(ref in HIPQ)) { const t = clips[ref].tracks.find((k) => k.name === 'mixamorigHips.quaternion'); HIPQ[ref] = t ? new THREE.Quaternion().fromArray(t.values, 0) : null; }
-  const q0 = HIPQ[ref]; if (!q0) return; man.updateMatrixWorld(true);
+  let q0 = HIPQ[ref]; if (!q0) return; man.updateMatrixWorld(true);
+  if ((S.slW || 0) > 0) { if (!S.cfQ) S.cfQ = q0.clone(); else S.cfQ.slerp(q0, 1 - Math.exp(-8 * cfDt)); q0 = S.cfQ; } else S.cfQ = null;   // slide in / out: the reference crossfades with the arm clips (rate 8), so the chest doesn't pop
   const pw = h.parent.getWorldQuaternion(new THREE.Quaternion()), d = pw.clone().multiply(h.quaternion).multiply(pw.clone().multiply(q0).invert());
   const v = new THREE.Vector3(Math.sin(man.rotation.y), 0, Math.cos(man.rotation.y)).applyQuaternion(d);
   let yaw = Math.atan2(v.x, v.z) - man.rotation.y; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); S.hipYaw = yaw;
@@ -1173,7 +1175,7 @@ function apexMove(dt, wd, ws) {
     if (S.move === 'slide') {
       S.moveT += dt; friction(0.12 + (MV.slideFric - 0.12) * THREE.MathUtils.smoothstep(S.moveT, MV.slideFlat * 0.6, MV.slideFlat + 0.5), dt);   // glides, then bites progressively (no kink)
       if (wd.lengthSq()) accelerate(wd, MV.crouch, MV.slideSteer, dt, 1.0);
-      if (hsp() < MV.crouch * 1.05) { S.move = 'normal'; S.crouch = true; }
+      if (hsp() < MV.crouch * 1.05) { S.move = 'normal'; S.crouch = true; S.ck = 1; }   // already low: settle straight into the crouch, never half-stand first
     } else {
       if (S.gT > 1.5 / 60) friction(MV.friction, dt);
       if (ws > 0) accelerate(wd, ws, MV.accel, dt);
@@ -1569,6 +1571,15 @@ function wrist() {                                          // reload tilt / rol
 // Hands are re-locked to the gun afterwards (applyGrips / aimAtCrosshair), so the model never tears.
 const BM = { yv: 0, lag: 0, lagV: 0, lean: 0, leanV: 0, ads: 0, rk: 0, rkV: 0, py: 0 }, _bq = new THREE.Quaternion(), _bl = new THREE.Vector3(), _bf = new THREE.Vector3();
 function spr(v, vv, tgt, k, z, dt) { const c = 2 * Math.sqrt(k) * z; vv += (k * (tgt - v) - c * vv) * dt; return [v + vv * dt, vv]; }
+// slide: the root faces the aim, the pelvis + legs swing toward the way the body travels. sin() keeps it continuous all the way round:
+// 0 when sliding along or straight against the aim, most when sliding sideways. chestFix then turns the chest back onto the aim.
+const SL_LEG = 0.7, _slQ = new THREE.Quaternion(); let slOn = false;
+function slideUndo() { if (slOn) { bones.mixamorigHips.quaternion.copy(_slQ); slOn = false; } }   // the mixer skips bones whose clip value didn't change: take last frame's turn off first or it piles up
+function slideLegs(dt) {
+  const on = S.move === 'slide' && !S.airborne, h = bones.mixamorigHips; S.slW = THREE.MathUtils.damp(S.slW || 0, on ? 1 : 0, on ? 14 : 10, dt); if (S.slW < 0.002) { S.slW = S.slOff = 0; return; }
+  if (on && hsp() > 0.3) { const k = Math.sin(Math.atan2(S.vel.x, S.vel.z) - man.rotation.y); S.slOff = THREE.MathUtils.damp(S.slOff || 0, SL_LEG * k * (k < 0 ? 0.7 : 1), 14, dt); }   // the slide pose already sits turned to one side: less that way keeps the waist under ~40 deg
+  if (h && Math.abs(S.slOff) > 1e-3) { _slQ.copy(h.quaternion); slOn = true; man.updateMatrixWorld(true); rotWorld(h, _bq.setFromAxisAngle(Y_UP, S.slOff * S.slW)); }
+}
 function bodyMotion(dt) {
   if (!dt || S.dead || !bones.mixamorigSpine) return; dt = Math.min(dt, 1 / 30);
   let dy = S.yaw - (BM.py ?? S.yaw); dy = Math.atan2(Math.sin(dy), Math.cos(dy)); BM.py = S.yaw; BM.yv = THREE.MathUtils.damp(BM.yv, dy / dt, 14, dt);
@@ -1956,25 +1967,20 @@ function step(dt) {
   if (INS.on) { inspectorFrame(dt); renderer.render(scene, camera); return; }
   S.time += dt; for (let i = S.timers.length - 1; i >= 0; i--) if (S.time >= S.timers[i][0]) { const res = S.timers[i][1]; S.timers.splice(i, 1); res(); }
   const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
-  if (S.dead || S.fullAct) { S.vel.multiplyScalar(Math.exp(-dt * 8)); locomotion(dt, 0, 0); blend(dt); mixer.update(dt); placeHolstered(); enforceGun(); renderer.render(scene, camera); return; }
+  if (S.dead || S.fullAct) { slideUndo(); S.vel.multiplyScalar(Math.exp(-dt * 8)); locomotion(dt, 0, 0); blend(dt); mixer.update(dt); placeHolstered(); enforceGun(); renderer.render(scene, camera); return; }
   const moving = f || r;
   const sprint = S.move === 'normal' && !S.fly && keys.ShiftLeft && f > 0 && !S.ads && !S.crouch && !(S.trigger && S.gun) && !(performance.now() / 1000 < (S.noSprint || 0));
   S.sprintFwd = f > 0 && !r;
   if (sprint !== S.sprint) { S.sprint = sprint; if (sprint) S.ads = false; }
   const fw = new THREE.Vector3(Math.sin(S.yaw), 0, Math.cos(S.yaw)), rt = new THREE.Vector3(-Math.cos(S.yaw), 0, Math.sin(S.yaw));
   const dir = fw.clone().multiplyScalar(f).addScaledVector(rt, r); if (moving) dir.normalize();
-  let face = S.yaw;
-  if (S.move === 'slide' && hsp() > 0.3) face = Math.atan2(S.vel.x, S.vel.z);   // slide: body turns into the travel direction
-  { let d = face - (S.faceY ?? face); d = Math.atan2(Math.sin(d), Math.cos(d)); S.faceOff = S.move === 'slide' || S.wasSlide ? d : 0;   // slide in / out: the body swings round, it doesn't snap
-    if (S.move === 'slide') { S.wasSlide = 1; } else if (Math.abs(d) < 0.02) S.wasSlide = 0;
-    S.faceY = S.faceOff ? face - d * Math.exp(-dt * 14) : face; }
-  man.rotation.y = S.faceY;
+  man.rotation.y = S.yaw;                                   // the body always faces the aim, slides included; slideLegs() leans the legs into the travel direction
   S.ck = THREE.MathUtils.damp(S.ck || 0, S.crouch && S.move === 'normal' ? 1 : 0, 9, dt); if (Math.abs(S.ck - (S.crouch ? 1 : 0)) < 0.004) S.ck = S.crouch ? 1 : 0;
   const speed = locomotion(dt, f, r);                       // ground speed the leg clips are playing at (= Apex wish speed)
   apexMove(dt, dir, moving ? speed : 0);
   if (S.time - (S.bloomT || 0) > 0.12) S.bloom = Math.max(0, (S.bloom || 0) - dt * 2.5);
   if (S.trigger && S.gun && GUNS[S.gun].auto) fire();
-  climbUndo(); flyUndo();
+  climbUndo(); flyUndo(); slideUndo();
   blend(dt);
   mixer.update(dt);
   if (S.airborne) {                                         // physics owns the height: keep the clip's hips from adding its own rise
@@ -1983,8 +1989,8 @@ function step(dt) {
   }
   if (!S.fp || FP_.w > 0.01) flyPose(dt);
   procFrame();
-  S.cfix = THREE.MathUtils.damp(S.cfix, S.cfixT, 10, dt);
-  chestFix(S.cfix, S.one ? S.one.getClip().name.replace('_up', '') : S.poseName);
+  S.cfix = THREE.MathUtils.damp(S.cfix, S.cfixT, 10, dt); cfDt = dt; slideLegs(dt);
+  chestFix(Math.max(S.cfix, S.slW || 0), S.one ? S.one.getClip().name.replace('_up', '') : S.poseName);
   bodyMotion(dt);                                           // weight: turn lag, strafe lean, ADS lean, crouch hunch (springs, before the hands lock on)
   lookForward(S.pitch);                                     // lean/look first, then lock the hands onto the gun
   wrist();
