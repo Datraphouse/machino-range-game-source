@@ -364,6 +364,7 @@ def worn(name, base, base2=None, metal=0.0, rough=0.55, wear='#a09f98', wear_met
     scr = nt.mul(nt.mx(nt.mx(s1, s2), nt.mul(s3, cl)), scratch)
     wm = nt.sat(nt.add(nt.mx(ew, pw), nt.mul(scr, 0.85)))
     if 'wearmul' in c: wm = nt.mul(wm, c['wearmul'])
+    if 'wearadd' in c: wm = nt.sat(nt.add(wm, c['wearadd']))
     # colour
     bc = c.get('base') or nt.mixc(nt.mr(n_med, 0.3, 0.7), lin(base), lin(base2) if base2 else tuple(v * 0.72 for v in lin(base)[:3]) + (1,))
     dm = nt.sat(nt.add(nt.mul(nt.sub(1.0, nt.mr(aof, 0.25, 0.95)), dirt), nt.mul(nt.mr(nt.noise(Ps, 0.11, 5, 0.7), 0.55, 0.8), dirt * 0.35)))

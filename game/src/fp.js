@@ -114,6 +114,7 @@ for (const g of RLS_GUNS) if (FPG[g]) Object.assign(FPG[g], { hip: SHOULDER_HIP.
 if (FPG.ryu) FPG.ryu.rlAds = [0.25, -0.15, -0.16];   // short tube: pull it forward so it still shows beside the screen sight
 // D2 sidearms / hand cannons: one-handed at hip (support hand drops out of view), two hands for ADS and reloads
 for (const g of ['pistol', 'revolver', 'response', 'hvr', 'cba', 'ae9', 'utr', 'hxr']) if (FPG[g]) Object.assign(FPG[g], { oneHand: 1, draw: 'flip' });
+if (FPG.bps) Object.assign(FPG.bps, { adsZ: 0.17, zoom: 1.45 });   // Blue Steel: holo sits far forward on the receiver - bring the gun in so the window reads
 if (FPG.bzg) Object.assign(FPG.bzg, { hip: [0.39, -0.52, -0.54], adsZ: 0.38, mass: 1.7, draw: 'heavy' });   // Blazing Gatler: fat drum, sits lower and further out
 // D2 hand-cannon recoil: big muzzle flip + roll that snaps back with one small overshoot
 for (const g of ['revolver', 'hvr', 'utr', 'hxr', 'response']) if (FPG[g]) FPG[g].rec = [0.055, 0.36, 0.11, 0.03, 0.022, 170, 15, 0.035];   // D2 sidearm draw: comes up from below, muzzle rolling up
@@ -609,7 +610,7 @@ export function createFP(C) {
           for (let i = 0; i < 8; i++) { q.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(mm.matrixWorld).project(vmCam);
             if (q.z < 1) m = Math.max(m, Math.hypot((q.x * 0.5 + 0.5) * innerWidth - cx, (0.5 - q.y * 0.5) * innerHeight - cy)); } }
         tR = Math.min(0.3 * innerHeight, Math.max(tR, m * 1.06)); window.__TUNM = m / innerHeight; }
-      const tr = out.scoped() || P.rsight || g === 'cpk' || g === 'cga' ? 0 : Math.max(0, Math.min(1, (F.ads - 0.6) / 0.3)) * tR, pr = renderer.getPixelRatio();
+      const tr = out.scoped() || P.rsight || g === 'cpk' || g === 'cga' || g === 'bps' ? 0 : Math.max(0, Math.min(1, (F.ads - 0.6) / 0.3)) * tR, pr = renderer.getPixelRatio();
       TUN.uTunR.value = tr * pr; TUN.uTunC.value.set((sp.x * 0.5 + 0.5) * innerWidth * pr, (sp.y * 0.5 + 0.5) * innerHeight * pr);
       if (tr > 0 && !(TUNG = TUNG || new Set()).has(g)) { TUNG.add(g); [vm, ...sock[g]].forEach((s) => s && s.traverse((m) => { if (m.isMesh) for (const mt of [].concat(m.material)) tunPatch(mt); })); }   // once per gun, not the whole 187-gun scene every frame
       SIGHTS.update({ g, cls: (LEG[g] && LEG[g][1]) || '', zoom: P.zoom, ammo: S.ammo[g], mag: C.GUNS[g].mag, label: C.GUNS[g].label, gcol: C.GUNS[g].gcol, gcol2: C.GUNS[g].gcol2, rs: !!P.rsight, style: o.style, ads: F.ads, col: o.col, lenses: o.lenses, cam: vmCam, scoped: out.scoped(), off: [sp.x * innerWidth / 2, -sp.y * innerHeight / 2], tun: tr, tc: [(sp.x * 0.5 + 0.5) * innerWidth, (0.5 - sp.y * 0.5) * innerHeight] }); }
