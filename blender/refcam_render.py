@@ -15,6 +15,14 @@ if bg: [s.world.node_tree.links.remove(l) for l in list(bg.inputs[0].links)]; bg
 if bg:   # studio gradient
     N_ = s.world.node_tree; tc = N_.nodes.new('ShaderNodeTexCoord'); sp = N_.nodes.new('ShaderNodeSeparateXYZ'); cr = N_.nodes.new('ShaderNodeValToRGB'); mr = N_.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value = -1
     N_.links.new(tc.outputs['Generated'], sp.inputs[0]); N_.links.new(sp.outputs[2], mr.inputs[0]); N_.links.new(mr.outputs[0], cr.inputs[0]); N_.links.new(cr.outputs[0], bg.inputs[0]); e = cr.color_ramp.elements; e[0].color = (.12, .12, .12, 1); e[1].color = (1, 1, 1, 1); e[0].position = .3; e[1].position = .85; q = e.new(.52); q.color = (.3, .3, .3, 1); bg.inputs[1].default_value = 1.0
+for m_ in bpy.data.materials:                                                               # frosted shells: see-through in the photo render, plain in the bake
+    if not m_.use_nodes or not any(k in m_.name for k in ('_frs', '_fre')): continue
+    nt = m_.node_tree; pb = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None); ou = next((n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'), None)
+    if not pb or not ou: continue
+    mx_ = nt.nodes.new('ShaderNodeMixShader'); tr = nt.nodes.new('ShaderNodeBsdfTransparent'); lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs[0].default_value = .35; mr_ = nt.nodes.new('ShaderNodeMapRange'); mr_.inputs[3].default_value = .3; mr_.inputs[4].default_value = .92
+    nt.links.new(lw.outputs['Facing'], mr_.inputs[0]); nt.links.new(mr_.outputs[0], mx_.inputs[0]); nt.links.new(tr.outputs[0], mx_.inputs[1]); nt.links.new(pb.outputs[0], mx_.inputs[2]); nt.links.new(mx_.outputs[0], ou.inputs[0])
+if g == 'icx' and bg:   # white studio: bright all round, like the photo
+    e[0].color = (.3, .3, .31, 1); q.color = (.2, .2, .21, 1); q.position = .5; bg.inputs[1].default_value = 1.35
 s.camera = c; s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = W, H, 100; s.render.film_transparent = True; s.render.filepath = bpy.path.abspath('//') + f'refcam/{g}_r.png'
 s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGBA'
 if s.render.engine == 'CYCLES': s.cycles.samples = 24
