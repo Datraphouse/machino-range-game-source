@@ -1,5 +1,7 @@
 # Machino Range — Armor Wars test game (source)
 
+**▶ Play it in your browser: [datraphouse.github.io/machino-range](https://datraphouse.github.io/machino-range/)**
+
 Source for the Machino Range test game: a three.js third/first-person shooting range with procedurally modelled guns.
 
 - `game/src/` — game code (three.js): `anim.js` (entry; guns, movement, animation), first-person viewmodel, sounds, map.
