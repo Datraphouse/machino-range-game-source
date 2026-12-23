@@ -124,7 +124,7 @@ _grab('anx_parts.py', 'crown', 'pill')
 
 PLR, PLT = [], []
 def SU(e=0): return hs([(8 + e * .4, 55.6 + e), (14 + e * .7, 54.8 + e), (18.6 + e, 50), (22.8 + e, 33.2), (24.8 + e, 25), (25.4 + e, 8), (25.2 + e, -34), (23.4 + e, -46), (19.6 + e * .8, -57 - e * .5), (15 + e * .5, -61 - e)])        # receiver and handguard: leaning roof wall, fold, broad waist, tucked belly
-def ST(e=0): return hs([(6 + e * .4, 37.2 + e), (11 + e * .7, 36.0 + e * .8), (15.4 + e, 31), (18.2 + e, 24), (18.2 + e, -34), (14.4 + e, -124), (10 + e * .6, -128 - e)])               # stock and magazine well
+def ST(e=0): return hs([(6 + e * .4, 37.2 + e), (11 + e * .7, 36.0 + e * .8), (18.2 + e, 27), (18.2 + e, -34), (14.4 + e, -124), (10 + e * .6, -128 - e)])               # stock and magazine well
 def SK(e=0): return hs([(15.6 + e, -26), (12.4 + e, -163), (8.6 + e * .6, -169.8 - e)])                                                                 # black skeleton frame
 def spl_(P, n=6):                                                                          # smooth curve through traced points
     P = [(P[0][0] * 2 - P[1][0], P[0][1] * 2 - P[1][1])] + list(P) + [(P[-1][0] * 2 - P[-2][0], P[-1][1] * 2 - P[-2][1])]; o = []
@@ -132,6 +132,31 @@ def spl_(P, n=6):                                                               
     return o + [P[-2]]
 def skin_(sec, P, Y, m, x0=20, x1=-900): return cut(xprism(sec() if callable(sec) else sec, x0, x1, m), yprism(tri(mx(P, Y)), -80, 80, m), op='INTERSECT')      # layer that follows the section, cut to a traced side outline
 def groove(o, sec, P, Y, dep, m): c = cut(xprism(sec(5), 30, -900, m), xprism(sec(-dep), 40, -910, m)); return cut(o, cut(c, yprism(tri(mx(P, Y)), -80, 80, m), op='INTERSECT'))
+def flare(o, L, Y, d, w, m, k=6, A=50):                                                    # rounded scoop round an opening that meets the wall in a crisp crease, so big flat walls shade cleanly
+    P = [Vector((a, b)) for a, b in mx(cr(L, 2, .22), Y)]; n = len(P); ar = sum(P[i].x * P[(i + 1) % n].y - P[(i + 1) % n].x * P[i].y for i in range(n)); g = 1 if ar > 0 else -1
+    N = [Vector((q.y, -q.x)) * g for q in [(P[(i + 1) % n] - P[i - 1]).normalized() for i in range(n)]]; N = [(N[i - 1] + N[i] * 2 + N[(i + 1) % n]).normalized() for i in range(n)]; A = math.radians(A); lv = [(w * (1 - math.cos(A * j / k)) / (1 - math.cos(A)), Y - d + d * math.sin(A * j / k) / math.sin(A)) for j in range(k + 1)]; lv.append((lv[-1][0] + 6 * (lv[-1][0] - lv[-2][0]) / (lv[-1][1] - lv[-2][1]) * .5, Y + 3))
+    for s in (1, -1):
+        V = [tuple(at3((P[i] + N[i] * e).x, s * y, (P[i] + N[i] * e).y)) for e, y in lv for i in range(n)]; F = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(lv) - 1) for i in range(n)] + [tuple(range(n))[::-1], tuple(range((len(lv) - 1) * n, len(lv) * n))]
+        b = fix_(mat(_mesh('flr', V, F, m), m)); bm = bmesh.new(); bm.from_mesh(b.data); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], ngon_method='EAR_CLIP'); bm.to_mesh(b.data); bm.free(); cut(o, b)
+    return o
+def slope(T0, T1, L, w, m, k=5):                                                           # sloped shoulder of a pressed recess: from the skin down to the floor, w photo px wide
+    P = []; 
+    for a, b in zip(L, L[1:] + L[:1]): n = max(1, int(math.dist(a, b) / k)); P += [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n)]
+    n = len(P); ar = sum(P[i][0] * P[(i + 1) % n][1] - P[(i + 1) % n][0] * P[i][1] for i in range(n)); g = 1 if ar > 0 else -1; A, B = [], []; kk = (at3(1, 0, 0) - at3(0, 0, 0)).length
+    for i in range(n):
+        a, b = P[i - 2], P[(i + 2) % n]; d = Vector((b[0] - a[0], b[1] - a[1])).normalized(); N = Vector((d.y, -d.x)) * g; h0 = hit(T0, P[i][0] + N.x * .6, P[i][1] + N.y * .6); h1 = hit(T1, P[i][0] - N.x * w, P[i][1] - N.y * w); A.append(None if h0[0] is None else h0[0] + h0[1] * .06 * kk); B.append(None if h1[0] is None else h1[0] + h1[1] * .06 * kk)
+    out = []
+    for s in (1, -1):
+        V, F, ix = [], [], {}
+        def vi(k_, i, x):
+            if (k_, i) not in ix: ix[(k_, i)] = len(V); V.append(tuple(mir(x, s)))
+            return ix[(k_, i)]
+        for i in range(n):
+            j = (i + 1) % n; q = [A[i], A[j], B[j], B[i]]
+            if any(x is None for x in q) or max((q[0] - q[2]).length, (q[1] - q[3]).length) > (w * .5 + 8) * kk: continue
+            F.append((vi(0, i, A[i]), vi(0, j, A[j]), vi(1, j, B[j]), vi(1, i, B[i]))[::s * g])
+        out.append(mat(_mesh('slp', V, F, m), m))
+    return out
 def patch(o, L, sd, Y, m, k=1.0, r=5):                                                     # chipped paint: ragged flakes laid on the real skin along a photo line
     R = random.Random(sd); T = tree(o); out = []; kk = (at3(1, 0, 0) - at3(0, 0, 0)).length
     for a, b in zip(L, L[1:]):
@@ -181,16 +206,16 @@ def build_shell():                                                              
         Q = [(985.6, 239), (985.6, 352)]; bolt(184, 226.6, 23.4, 2.4, s, p); bolt(957, 271, 24.9, 2.2, s, p, G); bolt(957, 334.4, 25.3, 2.2, s, p, G)
         txs2 = txs('FR-08 / LOT-12', (741, 303), (942, 303), 25.45, s, M['wht'], 11.4, 1.5); p.append(txs2); p.append(txs('PROPERTY OF FIELD LOGISTICS', (741, 318.4), (942, 318.4), 25.5, s, M['wht'], 5.4, 1.4))
         for u0, v0, v1, u1 in ((163, 205, 262, 176), (164, 366, 409, 176)): pass
-        for a, b, d in ((236, 298, 0), (318.6, 382, 0), (400.6, 466, 0)): p.append(rim(pill((a + 4.6, 220), (b - 4.6, 220), 5.1) + pill((a + 4.6, 220), (b - 4.6, 220), 5.1)[:1], 21.9, s, M['bed'], .16))
+        for a, b, d in ((236, 298, 0), (318.6, 382, 0), (400.6, 466, 0)): p.append(rim(pill((a + 4.6, 220), (b - 4.6, 220), 5.1) + pill((a + 4.6, 220), (b - 4.6, 220), 5.1)[:1], 20.45, s, M['bed'], .16))
     # dark steel lower beam of the window and the nose pads
     o = skin_(SU(.35), [(171, 352), (199, 349.6), (212, 362), (230.6, 377.6), (469, 378.6), (508, 388.4), (512, 392), (500, 392), (171, 386.6)], Y, M['gu3']); p.append(bevel(tidy(o), .5, 2, 26))
     for v0, v1 in ((205, 262), (366, 409)): q = cq(cr([(163, v0 + 3), (166, v0), (178, v0), (178, v1), (166, v1), (163, v1 - 4)], 1, .2), 15, 15, 3.4, K, r=1.0); p.append(bevel(q, .8, 2, 26))
-    p += patch(o, [(172, 380), (172, 356)], 31, Y, M['bed'], .6, 5)
+    p += patch(p[0], [(560, 206), (680, 208)], 38, 20, M['bed'], .8, 4) + patch(p[0], [(174, 250), (178, 330)], 39, 25, M['bed'], .6, 4) + patch(o, [(172, 380), (172, 356)], 31, Y, M['bed'], .6, 5)
     q0 = p[0]; p += patch(q0, [(176, 208), (240, 206)], 32, 20, M['chd'], 1.8, 8) + patch(q0, [(700, 210), (745, 222)], 33, 20, M['bed'], 1.2, 7) + patch(q0, [(740, 262), (790, 268)], 34, 25, M['chd'], 1.0, 7) + patch(q0, [(978, 312), (962, 330)], 35, 25, M['chd'], 1.2, 8) + patch(q0, [(740, 344), (735, 330)], 36, 25, M['chd'], 1.0, 8) + patch(q0, [(845, 262), (950, 262)], 37, 25, M['chp'], 1.0, 4)
     return J('Shell', p)
 def build_leg():                                                                           # blue lower beam, front leg, bottom bar and black foot
     B, K, H, G, D = M['blu'], M['blk'], M['drk'], M['gun'], M['gyd']; p = []; Y = 18
-    P = [(171.5, 388), (507, 387.6), (521, 403), (562.6, 403), (571.4, 395.6), (655, 395.6), (684, 384.6), (704, 367.6), (715, 350), (985, 350), (985, 377), (762, 377), (734, 404), (632, 405), (612, 418), (597, 440), (595, 455), (603, 490), (660, 591), (603, 616), (543, 480), (525, 449), (512, 432), (494, 418), (472, 409.6), (262, 409.6), (260, 429), (203, 429), (197, 437), (190, 452), (186, 454), (178, 454), (174.6, 449), (171.5, 425)]
+    P = [(171.5, 388), (507, 387.6), (521, 403), (562.6, 403), (571.4, 395.6), (655, 395.6), (684, 384.6), (704, 367.6), (715, 350), (985, 350), (985, 377), (762, 377), (734, 404)] + spl_([(632, 405), (612, 418), (597, 440), (595, 455), (603, 490)]) + [ (660, 591), (603, 616), (543, 480), (525, 449), (512, 432), (494, 418), (472, 409.6), (262, 409.6), (260, 429), (203, 429), (197, 437), (190, 452), (186, 454), (178, 454), (174.6, 449), (171.5, 425)]
     sec = lambda e=0: hs([(24.8 + e, 0), (24.6 + e, -42), (18.2 + e, -49.5), (14.4 + e, -152), (10.6 + e, -161)])
     o = skin_(sec, P, 20, B); o = tidy(o); p.append(bevel(o, .9, 2, 26)); T = tree(p[-1])
     for s in (1, -1):
@@ -201,16 +226,16 @@ def build_leg():                                                                
     for i in range(4): a = Xp(205.4 + i * 19.0, 430, 0); o = cut(o, xprism([(-14, -58.6), (14, -58.6), (14, -70), (-14, -70)], a, a - 4.6, K))
     p.append(bevel(tidy(o), .3, 1, 28))
     # bottom bar
-    o = skin_(lambda e=0: SK(e + 1.0), [(637, 603), (661, 591.4), (672, 611), (687, 627), (702, 634.4), (842, 634.4), (936, 590.4), (945, 605), (851, 648), (838, 652), (660, 652)], 13, B); p.append(bevel(tidy(o), .8, 2, 26)); T2 = tree(p[-1])
+    o = skin_(lambda e=0: SK(e + 1.0), [(637, 603)] + spl_([(661, 591.4), (672, 611), (687, 627), (702, 634.4)]) + [ (842, 634.4), (936, 590.4), (945, 605), (851, 648), (838, 652), (660, 652)], 13, B); p.append(bevel(tidy(o), .8, 2, 26)); T2 = tree(p[-1])
     o = skin_(lambda e=0: SK(e + 1.8), [(562, 636), (603, 616.6), (636.6, 603.4), (659.4, 652), (576, 652), (570, 649.4)], 13.6, M['gu3']); p.append(bevel(tidy(o), 1.0, 2, 26)); T3 = tree(p[-1])
     for s in (1, -1): addp(p, lnC(T2, [(662, 593), (673, 612), (688, 628), (702, 635.6), (842, 635.6), (934, 592.6)], s, M['bed'], .3, .0, 4), lnC(T3, [(566, 635), (603, 618), (636, 604.6)], s, M['bed'], .34, .0, 4), lnC(T2, [(640, 606), (658, 650)], s, K, .36, .0, 4))
-    p += patch(o, [(580, 640), (600, 645)], 41, 13, M['bed'], .8, 7) + patch(p[0], [(612, 575), (640, 590), (612, 606)], 42, 15, M['chd'], 2.2, 10) + patch(p[0], [(600, 470), (603, 495)], 43, 17, M['chd'], 1.2, 7) + patch(p[0], [(176, 392), (210, 394)], 44, 22, M['chd'], 1.4, 7) + patch(p[0], [(556, 420), (560, 470)], 45, 18, M['chd'], .7, 5)
+    p += patch(p[2], [(662, 640), (760, 645), (840, 645)], 47, 13, M['chd'], 1.2, 8) + patch(o, [(605, 628), (645, 640)], 48, 13, M['chp'], 1.2, 9) + patch(o, [(580, 640), (600, 645)], 41, 13, M['bed'], .8, 7) + patch(p[0], [(612, 575), (640, 590), (612, 606)], 42, 15, M['chd'], 2.2, 10) + patch(p[0], [(600, 470), (603, 495)], 43, 17, M['chd'], 1.2, 7) + patch(p[0], [(176, 392), (210, 394)], 44, 22, M['chd'], 1.4, 7) + patch(p[0], [(556, 420), (560, 470)], 45, 18, M['chd'], .7, 5)
     for q in p[1:]:
         pass
     p += patch(p[0], [(706, 380), (724, 392)], 46, 22, M['chd'], .8, 5); return J('Leg', p)
 def build_frame():                                                                         # black skeleton frame: trigger window, hand hole, pistol grip, rear loop
     K, H, G, D, PB, R_ = M['blk'], M['drk'], M['gun'], M['gyd'], M['ply'], M['rub']; p = []; Y = 14.6
-    P = [(632, 406), (612, 419), (598.6, 440), (596.6, 455), (604.4, 490), (662, 590), (675, 614), (690, 627), (704, 633.4), (842, 633.4), (937, 589.4), (947, 605), (1038, 561), (1030, 539), (1046, 492), (1043, 478), (1012, 405), (1003, 389), (986, 378), (965, 372), (762, 372), (735, 404)]
+    P = spl_([(632, 406), (612, 419), (598.6, 440), (596.6, 455), (604.4, 490)]) + spl_([(662, 590), (675, 614), (690, 627), (704, 633.4)]) + [ (842, 633.4), (937, 589.4), (947, 605), (1038, 561), (1030, 539), (1046, 492), (1043, 478), (1012, 405), (1003, 389), (986, 378), (965, 372), (762, 372), (735, 404)]
     o = skin_(SK, P, Y, PB); 
     H1 = [(655, 422.6), (646, 425), (638, 432), (636, 440), (640, 455), (647, 468), (653, 474), (661, 476.4), (738, 476.4), (748, 474), (755, 465), (757, 452), (752, 433), (745, 424.6), (737, 422.6)]; H2 = [(674, 486), (663, 488), (655, 497), (653, 508), (700, 603), (712, 616), (728, 622.4), (800, 622.4), (811, 617), (815, 606), (811, 598), (789, 547), (782, 535.6), (773, 528), (773, 517), (775, 508), (771, 498), (764, 489), (752, 486)]; H3 = [(871, 408.6), (958, 408.6), (969, 411.6), (979, 421), (986, 434), (1009, 490), (1012, 498), (1007, 511), (997, 535), (985, 547), (937, 570), (922, 573.4), (910, 571), (901, 562), (897, 550), (880, 510), (858, 474), (847.6, 457), (845, 445), (846, 432), (852, 420), (861, 411.6)]
     for Q, w in ((H1, 2.4), (H2, 4.2), (H3, 4.6)): o = cut(o, yprism(tri(mx(cr(Q, 1, .2), Y)), -40, 40, PB)); o = flare(o, Q, 14.4, 6.5, w, PB)
@@ -299,6 +324,13 @@ def build_core():                                                               
         L = []
         for c in C3: d = Vector((0, c.y - cc.y, c.z - cc.z)).normalized(); a = math.radians(off * 18); L.append(c + (d * math.cos(a) + (at3(1, 0, 0) - at3(0, 0, 0)).normalized() * math.sin(a)) * 4.2 * k)
         PLT.append(mat(tube_path('hh', L, r, m, 6), m))
+    RN = random.Random(8)
+    for i in range(46):
+        j = RN.randint(4, N - 8); l = RN.randint(2, 6); f = math.radians(RN.uniform(-70, 70)); m = M[RN.choice(('pdk', 'pdk', 'pwh', 'pw2'))]; L = []
+        for c in C3[j:j + l]: d = Vector((0, c.y - cc.y, c.z - cc.z)).normalized(); L.append(c + (d * math.cos(f) + (at3(1, 0, 0) - at3(0, 0, 0)).normalized() * math.sin(f)) * 4.25 * k)
+        PLT.append(mat(tube_path('fl', L, RN.uniform(.4, 1.0), m, 6), m))
+    for y, z in R6:
+        for i in range(9): a = RN.uniform(302, 425); f = math.radians(RN.choice((1, -1)) * RN.uniform(0, 45) + RN.choice((0, 180))); m = M[RN.choice(('pdk', 'pdk', 'pw2'))]; b = a + RN.uniform(6, 26); PLT.append(mat(tube_path('fl', [at3(u(q), y + 4.95 * math.cos(f), z + 4.95 * math.sin(f)) for q in (a, (a + b) / 2, b)], RN.uniform(.5, 1.1), m, 6), m))
     for (a, b, z) in ((276, 298, -25), (452, 474, -23.6)): p.append(lx(0, z, [(u(a), 0), (u(a), 4.4), (u(a + 3), 5.6), (u(b - 3), 5.6), (u(b), 4.6), (u(b), 0)], K, 32))
     p.append(yprism(tri(mx([(496, 252), (592, 252), (592, 370), (496, 370)], 0)), -4, 4, H))
     # flange and bobbin
@@ -312,9 +344,11 @@ def build_core():                                                               
 def build_stock():                                                                         # blue stock and well, black panels, bolt slide, cheek rest, loop, butt pad
     B, B2, K, G, H, PB, S = M['blu'], M['bl2'], M['blk'], M['gun'], M['drk'], M['ply'], M['stl']; p = []; Y = 18
     o = skin_(ST, [(980, 239), (988, 238), (1314, 238), (1320, 246), (1320, 533), (1302, 533), (1302, 385), (1298, 372), (1289, 364), (1254, 366), (1150, 366), (1190, 451), (1092, 505), (1100, 526), (1092, 535), (1037, 560), (1028.6, 539), (1046, 492), (1043, 478), (1012, 405), (1002, 387), (988, 376), (980, 376)], Y, B); o = tidy(o)
+    T0 = tree(o)
     MP = [(988, 283), (1160, 283), (1176, 286.6), (1196, 300), (1255, 338), (1256.6, 366), (1150, 366), (1140, 357), (992, 356), (988, 350)]; o = groove(o, ST, MP, Y, 3.4, PB)
     TP = [(1196, 285), (1251, 285), (1256, 290), (1257, 321), (1252.6, 326), (1246, 324.6)]; o = groove(o, ST, TP, Y, 3.0, B)
     WP = [(1031, 379), (1121, 379), (1132, 385), (1165.6, 451), (1162, 457), (1076, 500), (1070, 496), (1031, 400)]; o = groove(o, ST, WP, Y, 2.8, B); o = tidy(o); p.append(bevel(o, .8, 2, 26)); T = tree(p[-1])
+    p += slope(T0, T, WP, 7, B) + slope(T0, T, TP, 5, B) + slope(T0, T, MP, 3.4, PB)
     CK = [(1003, 230), (1279, 230), (1279, 244), (1257, 270), (1251, 272), (1030, 272), (1022, 268.6), (1003.6, 250)]; o = skin_(lambda e=0: ST(e + .9), CK, Y - 2, M['gu3']); p.append(bevel(tidy(o), 1.0, 3, 26)); T2 = tree(p[-1])
     LP = [(1150, 364), (1290, 364), (1299, 372), (1303, 385), (1303.6, 533), (1247, 533), (1238, 529.6), (1230, 520), (1196, 452), (1184, 430)]; o = skin_(lambda e=0: hs([(15.6, -20), (15.8, -40), (14.4, -80), (12.4, -106), (9.4, -110.6)]), LP, 15, PB); LH = [(1216, 386), (1270, 386), (1280, 390), (1284, 399), (1284, 478), (1280, 486), (1270, 489), (1257, 488), (1248, 481), (1204, 408), (1201.6, 399), (1206, 389)]
     o = cut(o, yprism(tri(mx(cr(LH, 1, .2), 15)), -40, 40, PB)); o = flare(o, LH, 14.6, 5, 3.4, PB); o = cut(o, yprism(tri(mx(pill((1244.6, 516), (1279, 516), 6), 13)), -40, 40, PB)); p.append(bevel(tidy(o), .8, 2, 28)); T3 = tree(p[-1])
@@ -326,7 +360,7 @@ def build_stock():                                                              
         p.append(st(cr([(1002, 301), (1096, 300.6), (1096, 330.6), (1002, 330)], 1, .1), 17.05, s, K, .1)); p.append(st(pill((1012, 315.6), (1056, 315.6), 2.6), 17.2, s, H, .1)); p.append(rim(pill((1012, 315.6), (1056, 315.6), 3.0), 17.25, s, M['gyd'], .2))
         q = pl(cr([(1097, 296), (1131, 295.4), (1131, 337), (1097, 337)], 1, .08), 19.4, 5, .8, G, s, .7); p.append(bevel(q, .5, 2, 28)); q = pl(cr([(1130, 295.4), (1150, 295.4), (1154.6, 299.6), (1154.6, 333), (1150, 337), (1130, 337)], 1, .1), 20.8, 6, 1.2, S, s, 1.0); p.append(bevel(q, .7, 2, 28)); q = pl(cr([(1101, 301), (1115, 301), (1115, 329.6), (1101, 329.6)], 1, .08), 22.2, 5, .8, G, s, .7); p.append(bevel(q, .5, 2, 28)); pass
         q = pl(cr([(1156, 345), (1250, 345.6), (1252, 366), (1194, 367), (1162, 366), (1150, 364)], 1, .1), 17.0, 3, .5, PB, s, .6); p.append(bevel(q, .5, 2, 28)); p.append(rim([(1156, 345.4), (1249, 346)], 17.05, s, M['bed'], .22)); p.append(st([(1156, 346.4), (1174, 346.6), (1171, 350), (1157, 349.6)], 17.05, s, H, .1))
-        bolt(1304.6, 273.6, 17.4, 3.6, s, p, H); p.append(rim(pc((1304.6, 273.6), 9.4, 0, 360, 36), 17.8, s, M['bed'], .22)); p.append(txs('SN: DGX-734', (1034, 404), (1130, 404), 13.9, s, M['wht'], 8.6, 1.4))
+        bolt(1304.6, 273.6, 18.4, 3.6, s, p, H); p.append(rim(pc((1304.6, 273.6), 9.4, 0, 360, 36), 18.7, s, M['bed'], .22)); p.append(txs('SN: DGX-734', (1041, 404), (1128, 404), 15.1, s, M['wht'], 8.6, 1.4))
         # catch sleeve round the magazine
     q = cq([(1089.6, 508), (1209, 444.6), (1212, 446), (1232.6, 483), (1230, 486.6), (1122, 541), (1112, 541.4), (1102, 533)], 18.6, 18.6, 2.6, G, r=1.4); p.append(bevel(q, .9, 2, 26)); T5 = tree(p[-1]); q = cq([(1185, 457), (1209, 444.2), (1213, 445.6), (1233, 483), (1230.6, 487), (1207, 498.6)], 19.2, 19.2, 2.6, S, r=1.4); p.append(bevel(q, .9, 2, 26))
     for s in (1, -1): addp(p, lnC(T5, [(1092, 508.6), (1184, 459.4)], s, M['bed'], .36, .0, 4), lnC(T5, [(1091, 510), (1103, 532), (1112, 539.6), (1122, 539.6)], s, M['bed'], .26, .0, 4))
@@ -359,10 +393,10 @@ def build_all():
     materials(); global normals
     W_ = lambda n, a, b, sd, **k: wornH('dgx_' + n, a, b, **{**dict(metal=.8, rough=.42, wear='#b8b6ae', edge=1.0, scratch=.35, dirt=.4, patch=.06, pits=.12, rust=0), **k}, seed=sd)
     for i, (n, a, b, k) in enumerate([('blu', '#50626f', '#445562', {'metal': 0.18, 'rough': 0.48, 'wear': '#a3b0ba', 'edge': 2.2, 'scratch': 0.6, 'dirt': 0.8, 'patch': 0.07}), ('bl2', '#33434f', '#2a3843', {'metal': 0.15, 'rough': 0.52, 'wear': '#7f8d98', 'edge': 1.2}), ('stl', '#8b8a84', '#777670', {'metal': 0.85, 'rough': 0.36, 'wear': '#cac7be', 'edge': 1.3, 'dirt': 0.7, 'patch': 0.1}), ('stl2', '#a2a19c', '#8f8e89', {'metal': 0.92, 'rough': 0.32, 'wear': '#e2e0d8'}), ('gun', '#3e4142', '#323536', {'metal': 0.65, 'rough': 0.44, 'wear': '#a5a39b', 'edge': 1.4}), ('gyd', '#45484a', '#3a3d3f', {'wear': '#96958e', 'edge': 1.2}), ('gu3', '#55585a', '#46494b', {'metal': 0.55, 'rough': 0.46, 'wear': '#a5a6a2', 'edge': 1.5, 'scratch': 0.5}), ('blk', '#1a1b1c', '#141516', {'metal': 0.4, 'rough': 0.6, 'wear': '#4a4b4b'}), ('drk', '#101112', '#0c0d0e', {'metal': 0, 'rough': 0.9, 'wear': '#2a2b2b', 'edge': 0.3}), ('fin', '#202122', '#18191a', {'metal': 0.6, 'rough': 0.42, 'wear': '#6d6e6e', 'edge': 1.0}), ('ply', '#292c2e', '#212426', {'metal': 0.1, 'rough': 0.58, 'wear': '#666a6c', 'edge': 1.0}), ('rub', '#1e2022', '#18191b', {'metal': 0.02, 'rough': 0.78, 'wear': '#44474a', 'edge': 0.7}), ('rb2', '#292c2e', '#222527', {'metal': 0.02, 'rough': 0.72, 'wear': '#44474a', 'edge': 0.4}), ('cop', '#a8653c', '#8a4e2c', {'metal': 0.92, 'rough': 0.3, 'wear': '#eab58a', 'edge': 1.0}), ('bob', '#5a5a58', '#494947', {'metal': 0.7, 'rough': 0.42, 'wear': '#a8a69e'}), ('tel', '#5c7a7c', '#4c6668', {'metal': 0.2, 'rough': 0.35, 'wear': '#a0b8b8'}), ('cap', '#46403d', '#3b3532', {'metal': 0.55, 'rough': 0.46, 'wear': '#9a8c80', 'edge': 1.0}), ('bur', '#5a2408', '#451a06', {'metal': 0.2, 'rough': 0.6, 'wear': '#a04c18'}), ('wht', '#c9ced0', '#b9bec0', {'metal': 0, 'rough': 0.6, 'wear': '#8b9396', 'edge': 0.2, 'dirt': 0.35}), ('chp', '#8d8f8d', '#6c6d6a', {'metal': 0.6, 'rough': 0.5, 'wear': '#b9b8b0'}), ('chd', '#2a2d2f', '#1f2224', {'metal': 0.4, 'rough': 0.6, 'wear': '#6c6f70'}), ('bed', '#b6b9b7', '#a3a6a4', {'metal': 0.6, 'rough': 0.42, 'dirt': 0.15}), ('sup', '#4b4c4d', '#3e3f40', {})]): M[n] = W_(n, a, b, 99500 + i, **k)
-    energy('ora', '#ff9410', 1.15); energy('pbl', '#144a8c', .5); energy('pwh', '#7ccff6', .95); energy('pdk', '#0a2850', .35)
+    energy('ora', '#ffa01a', 1.2); energy('pbl', '#154f92', .5); energy('pw2', '#d6f6ff', 1.1); energy('pwh', '#7ccff6', .95); energy('pdk', '#0a2850', .35)
     energy('cyn', '#35f2ea', 1.0); M['lens'] = simple('dgx_frs_gls', '#8fb4cc', rough=.05); M['pin'] = M['dk'] = M['gyd']; M['gy2'] = M['gyd']; O = {}; [L.clear() for L in (GLW, GPN, GDR, PLR, PLT)]
     for n, f in (('Brake', build_brake), ('Shell', build_shell), ('Leg', build_leg), ('Frame', build_frame), ('Trigger', build_trigger), ('Fore', build_fore), ('Trim', build_trim), ('Core', build_core), ('Stock', build_stock), ('Mag', build_mag), ('Optic', build_optic)): O[n] = tryf(f, n); O[n].name = n; print('PART', n, len(O[n].data.polygons))
-    for n, k in (('GlowAltRing', PLR), ('PlasmaRods', PLT), ('OpticGlass', GPN)):
+    for n, k in (('PlasmaRing', PLR), ('PlasmaRods', PLT), ('OpticGlass', GPN)):
         if k: O[n] = join(n, [q for q in k if q]); O[n].name = n
     for o in O.values():
         b_ = bmesh.new(); b_.from_mesh(o.data); ng = [f for f in b_.faces if len(f.verts) > 4]
