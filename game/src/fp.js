@@ -351,6 +351,7 @@ export function createFP(C) {
   scopeEl.innerHTML = '<div style="position:absolute;left:50%;top:19vmin;bottom:19vmin;width:1px;background:#000"></div><div style="position:absolute;top:50%;left:calc(50% - 31vmin);right:calc(50% - 31vmin);height:1px;background:#000"></div><div style="position:absolute;left:calc(50% - 2px);top:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#e22"></div>';
   document.body.appendChild(scopeEl);
   // ADS reticles: per gun lens meshes (clip window), dot meshes (hidden while the overlay reticle is up), style + colour
+  const NOTUN = new Set(['spz', 'wkb', 'bfb', 'ddn', 'tkd', 'tim', 'wdc', 'mag', 'six', 'cpk', 'cga', 'bps', 'src', 'odr', 'cdb', 'hmb', 'bal', 'ped']);   // open modelled sights: nothing is cut out of the view, the reticle floats in the real window
   const SIGHTS = createSights(THREE), OPT = {};
   const TUN = { uTunR: { value: 0 }, uTunC: { value: new THREE.Vector2() } }, TUN_R = 0.11;   // sight window radius (fraction of screen height)
   let TUNG = null; const tunPatch = (mt) => { if (!mt || mt.userData.tun) return; mt.userData.tun = 1; const prev = mt.onBeforeCompile;
@@ -360,7 +361,7 @@ export function createFP(C) {
   for (const g of ORDER) { const lenses = [], dots = [], om = []; let opt = false;
     sock[g].forEach((s) => s && s.traverse((o) => { if (!o.isMesh) return; if (/^(Optic|Scope|Sight)(?!s)/.test(o.name) && !/Dot/.test(o.name)) om.push(o); if (/^OpticLens/.test(o.name)) lenses.push(o); if (o.name === 'OpticDot') dots.push(o); if (/^(Optic|OpticLens|OpticDot|Scope)$/.test(o.name)) opt = true; }));
     const cf = C.GUNS[g] || {}, col = cf.rcol ? cf.rcol : g === 'harrow' ? 0xffa818 : g === 'src' ? 0x30e0c0 : cf.purple ? 0xb070ff : cf.energy && cf.fcol ? cf.fcol : 0xff3a28;
-    OPT[g] = { lenses, dots, om, style: sightStyle(g, opt, !!FPG[g].scope), col }; }
+    const sty = sightStyle(g, opt, !!FPG[g].scope); OPT[g] = { lenses, dots, om, style: sty === 'win' && NOTUN.has(g) ? 'holo' : sty, col }; }
 
   function eul(p, y, r) { return new THREE.Quaternion().setFromEuler(new THREE.Euler(p, y, r, 'YXZ')); }
   function track(keys, t) {                                // keyframes [t, px,py,pz, rp,ry,rr], smooth between keys
@@ -610,7 +611,7 @@ export function createFP(C) {
           for (let i = 0; i < 8; i++) { q.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(mm.matrixWorld).project(vmCam);
             if (q.z < 1) m = Math.max(m, Math.hypot((q.x * 0.5 + 0.5) * innerWidth - cx, (0.5 - q.y * 0.5) * innerHeight - cy)); } }
         tR = Math.min(0.3 * innerHeight, Math.max(tR, m * 1.06)); window.__TUNM = m / innerHeight; }
-      const tr = out.scoped() || P.rsight || g === 'wkb' || g === 'bfb' || g === 'ddn' || g === 'tkd' || g === 'tim' || g === 'wdc' || g === 'mag' || g === 'six' || g === 'cpk' || g === 'cga' || g === 'bps' || g === 'src' || g === 'odr' || g === 'cdb' || g === 'hmb' || g === 'bal' || g === 'ped' ? 0 : Math.max(0, Math.min(1, (F.ads - 0.6) / 0.3)) * tR, pr = renderer.getPixelRatio();
+      const tr = out.scoped() || P.rsight || NOTUN.has(g) ? 0 : Math.max(0, Math.min(1, (F.ads - 0.6) / 0.3)) * tR, pr = renderer.getPixelRatio();
       TUN.uTunR.value = tr * pr; TUN.uTunC.value.set((sp.x * 0.5 + 0.5) * innerWidth * pr, (sp.y * 0.5 + 0.5) * innerHeight * pr);
       if (tr > 0 && !(TUNG = TUNG || new Set()).has(g)) { TUNG.add(g); [vm, ...sock[g]].forEach((s) => s && s.traverse((m) => { if (m.isMesh) for (const mt of [].concat(m.material)) tunPatch(mt); })); }   // once per gun, not the whole 187-gun scene every frame
       SIGHTS.update({ g, cls: (LEG[g] && LEG[g][1]) || '', zoom: P.zoom, ammo: S.ammo[g], mag: C.GUNS[g].mag, label: C.GUNS[g].label, gcol: C.GUNS[g].gcol, gcol2: C.GUNS[g].gcol2, rs: !!P.rsight, style: o.style, ads: F.ads, col: o.col, lenses: o.lenses, cam: vmCam, scoped: out.scoped(), off: [sp.x * innerWidth / 2, -sp.y * innerHeight / 2], tun: tr, tc: [(sp.x * 0.5 + 0.5) * innerWidth, (0.5 - sp.y * 0.5) * innerHeight] }); }
