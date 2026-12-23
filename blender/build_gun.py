@@ -861,6 +861,38 @@ def render_shots(quick):
 GROUPS = {'upper': ['Slide', 'Barrel'], 'lower': ['Frame', 'Trigger', 'SlideStop', 'MagRelease', 'Magazine'],
           'attach': ['Suppressor', 'BayoModule', 'Blade']}
 
+def tiny_faces(objs):
+    """{object name: set(face index)} of small shells made of small faces; leaves every other face selected for the unwrap"""
+    out = {}; n = 0; tot = 0
+    for o in objs:
+        b = bmesh.new(); b.from_mesh(o.data); b.faces.ensure_lookup_table(); seen = set(); S = set()
+        for f in b.faces:
+            if f.index in seen: continue
+            st = [f]; seen.add(f.index); L = []
+            while st:
+                q = st.pop(); L.append(q)
+                for e in q.edges:
+                    for k in e.link_faces:
+                        if k.index not in seen: seen.add(k.index); st.append(k)
+            ar = sum(q.calc_area() for q in L)
+            if ar < 4e-4 and ar / len(L) < 1e-6: S |= {q.index for q in L}
+        for f in b.faces: f.select_set(f.index not in S)
+        b.select_flush_mode(); b.to_mesh(o.data); b.free(); out[o.name] = S; n += len(S); tot += len(o.data.polygons)
+    log('tiny faces', n, 'of', tot)
+    return out if n and n < tot else {}
+def tiny_uv(objs, tiny):
+    if not tiny: return
+    mats = []
+    for o in objs:
+        uv = o.data.uv_layers.active.data; S = tiny.get(o.name, set())
+        for p in o.data.polygons:
+            if p.index not in S:
+                for l in p.loop_indices: uv[l].uv = (uv[l].uv[0] * .978, uv[l].uv[1] * .978)
+                continue
+            m = o.data.materials[p.material_index].name if o.data.materials else ''
+            if m not in mats: mats.append(m)
+            i = mats.index(m); u0, v0 = .012 + (i % 45) * .0215, .989; k = len(p.loop_indices)
+            for j, l in enumerate(p.loop_indices): a = 2 * pi * j / k; uv[l].uv = (u0 + .0045 * cos(a), v0 + .0045 * sin(a))
 def bake_all(O, res):
     import numpy as np
     setup_cycles(6)
@@ -888,11 +920,13 @@ def bake_all(O, res):
         bpy.ops.object.select_all(action='DESELECT')
         for o in objs: o.select_set(True)
         bpy.context.view_layer.objects.active = objs[0]
-        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+        tiny = tiny_faces(objs)                                                    # wires, dots and lettering share one swatch per material, so the big panels get the texture
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.context.tool_settings.mesh_select_mode = (False, False, True)
+        if not tiny: bpy.ops.mesh.select_all(action='SELECT')
         bpy.ops.uv.smart_project(angle_limit=radians(62), island_margin=0.0015, area_weight=0.0)
         try: bpy.ops.uv.pack_islands(margin=0.0025, rotate=True)
         except Exception as e: log('pack', e)
-        bpy.ops.object.mode_set(mode='OBJECT'); log('uv', g)
+        bpy.ops.object.mode_set(mode='OBJECT'); tiny_uv(objs, tiny); log('uv', g)
         if os.environ.get('BAKE_ONLY') and g not in os.environ['BAKE_ONLY'].split(','):
             for o in objs:
                 am = bpy.data.materials.get('ATLAS_' + g) or simple('ATLAS_' + g, '#808080', 0.5, 0.5)
