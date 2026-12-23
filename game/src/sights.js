@@ -4,7 +4,7 @@ import { OPTK, scopeSkin, drawTube, drawWindow } from './scopes.js';
 // gun has a lens mesh. Emissive core + soft bloom halo, slight lens tint and glint. Irons get nothing drawn (the front post is the sight).
 // Scopes: full-screen scope picture with a soft tube edge, eye-relief scope shadow that slides with sway / ADS-in, chromatic rim,
 // duplex reticle with mil-dots and an illuminated centre.
-const STYLE = { hol: 'dot',   // reticle per gun (default 'dot' when the gun has an optic, 'irons' when it has none)
+const STYLE = { bmx: 'skull', hol: 'dot',   // reticle per gun (default 'dot' when the gun has an optic, 'irons' when it has none)
   cga: 'holo', reissue: 'holo', trusted: 'holo', peb: 'holo', pain: 'holo', irbk: 'holo', knm: 'holo', sep: 'holo', pbl: 'holo', msd: 'holo', fwk: 'holo', xrr: 'holo', bdx: 'holo', fbe: 'holo', bnm: 'holo', fsk: 'holo', mxs: 'holo', rifle: 'dot', harrow: 'post', lch: 'irons', hmb: 'holo', tkd: 'holo', tim: 'holo', ped: 'dot', cpk: 'own', bps: 'holo', ae9: 'own', src: 'holo', shotgun: 'ring', charge: 'chevron', fam: 'chevron', revolver: 'dot', pistol: 'dot',
 };
 const SCOPE = { wkl: 'screen', ykz: 'mil', gsx: 'os' };   // scope picture per gun: 'scope' duplex (default), 'screen' digital range-finder, 'mil' heavy tactical tube
@@ -61,6 +61,11 @@ export function createSights(THREE) {
       const dot = (r) => { circ(cx, cy, r * (halo ? 2.2 : 1)); x.fill(); };
       if (style === 'dot') dot(2.4 * s);
       else if (style === 'holo') { circ(cx, cy, 34 * s); x.stroke(); dot(1.8 * s); for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0]]) L(cx + dx * 34 * s, cy + dy * 34 * s, cx + dx * 40 * s, cy + dy * 40 * s); }
+      else if (style === 'skull') {   // Bloody Massacre: own skull mark between two bars, aim point between the eyes
+        const k = 13 * s, P = (l) => { x.beginPath(); l.forEach(([a, b], i) => (i ? x.lineTo(cx + a * k, cy + b * k) : x.moveTo(cx + a * k, cy + b * k))); x.closePath(); x.stroke(); };
+        P([[-.55, -1.05], [0, -1.25], [.55, -1.05], [.9, -.5], [.85, .25], [.5, .5], [.42, .95], [-.42, .95], [-.5, .5], [-.85, .25], [-.9, -.5]]);
+        for (const q of [-1, 1]) { circ(cx + q * .4 * k, cy + .05 * k, .2 * k); x.fill(); L(cx + q * 1.5 * k, cy, cx + q * 2.9 * k, cy); }
+        L(cx - .15 * k, cy + .62 * k, cx - .15 * k, cy + .92 * k); L(cx + .15 * k, cy + .62 * k, cx + .15 * k, cy + .92 * k); circ(cx, cy, 1.5 * s); x.fill(); }
       else if (style === 'post') { dot(2.2 * s); L(cx, cy + 7 * s, cx, cy + 15 * s); L(cx - 9 * s, cy + 10 * s, cx - 5 * s, cy + 7 * s); L(cx + 9 * s, cy + 10 * s, cx + 5 * s, cy + 7 * s); }
       else if (style === 'ring') { circ(cx, cy, 22 * s); x.stroke(); circ(cx, cy, 44 * s); x.setLineDash([6 * s, 8 * s]); x.stroke(); x.setLineDash([]); dot(1.8 * s); }
       else if (style === 'chevron') { x.beginPath(); x.moveTo(cx - 10 * s, cy + 9 * s); x.lineTo(cx, cy); x.lineTo(cx + 10 * s, cy + 9 * s); x.stroke(); }
