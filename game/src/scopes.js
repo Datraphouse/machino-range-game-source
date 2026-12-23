@@ -117,7 +117,7 @@ export function drawTube(x, w, h, off, a, sk, st, t) {
   x.save(); x.globalAlpha = a;
   x.fillStyle = '#000'; x.beginPath(); x.rect(0, 0, w, h); x.arc(ox, oy, R + rw * 1.2, 0, Math.PI * 2, true); x.fill('evenodd');
   const rg = x.createRadialGradient(ox, oy, R, ox, oy, R + rw * 1.2); rg.addColorStop(0, sk.rim); rg.addColorStop(0.5, sk.rim); rg.addColorStop(0.85, rgba(sk.trim, 0.55)); rg.addColorStop(1, '#000');
-  x.fillStyle = rg; x.beginPath(); x.arc(ox, oy, R + rw * 1.2, 0, 7); x.arc(ox, oy, R, 0, 7, true); x.fill('evenodd');
+  x.fillStyle = rg; x.beginPath(); x.arc(ox, oy, R + rw * 1.2, 0, 7); x.arc(ox, oy, R, 0, -7, true); x.fill('evenodd');
   ornament(x, sk, ox, oy, R, rw);
   x.save(); x.beginPath(); x.arc(ox, oy, R, 0, 7); x.clip();
   const [tr, tg, tb, ta] = sk.tint, tn = x.createRadialGradient(ox - R * 0.3, oy - R * 0.35, 0, ox, oy, R); tn.addColorStop(0, `rgba(${tr},${tg},${tb},${ta * 0.5})`); tn.addColorStop(0.8, `rgba(${tr},${tg},${tb},${ta})`); tn.addColorStop(1, 'rgba(0,0,0,0.75)');
@@ -149,7 +149,7 @@ export function drawWindow(x, w, h, tc, R, sk, a) {
   const [tx, ty] = tc, lr = R * 0.86; x.save(); x.globalAlpha = a;
   if (BOXY[sk.g] === 'rrect') return drawBox(x, w, h, tx, ty, R, sk);
   x.fillStyle = sk.rim; x.beginPath(); x.arc(tx, ty, R, 0, 7); shapePath(x, sk.shape, tx, ty, lr, 1); x.fill('evenodd');   // housing between cut circle and lens
-  x.beginPath(); x.arc(tx, ty, R, 0, 7); x.moveTo(tx + R * 0.93, ty); x.arc(tx, ty, R * 0.93, 0, 7, true); const eg = x.createLinearGradient(tx - R, ty - R, tx + R, ty + R); eg.addColorStop(0, rgba(sk.trim, 0.9)); eg.addColorStop(1, rgba(sk.trim, 0.35)); x.fillStyle = eg; x.fill('evenodd');
+  x.beginPath(); x.arc(tx, ty, R, 0, 7); x.moveTo(tx + R * 0.93, ty); x.arc(tx, ty, R * 0.93, 0, -7, true); const eg = x.createLinearGradient(tx - R, ty - R, tx + R, ty + R); eg.addColorStop(0, rgba(sk.trim, 0.9)); eg.addColorStop(1, rgba(sk.trim, 0.35)); x.fillStyle = eg; x.fill('evenodd');
   ornament(x, { ...sk, ticks: Math.max(12, sk.ticks / 2) }, tx, ty, lr * 1.0, R - lr);
   x.strokeStyle = rgba(sk.trim, 0.95); x.lineWidth = Math.max(2, R * 0.025); shapePath(x, sk.shape, tx, ty, lr); x.stroke();
   x.save(); shapePath(x, sk.shape, tx, ty, lr); x.clip();
