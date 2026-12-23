@@ -11,6 +11,7 @@ if not s.world: s.world = bpy.data.worlds.new('w')
 s.world.use_nodes = True; bg = next((n for n in s.world.node_tree.nodes if n.type == 'BACKGROUND'), None)
 if bg: [s.world.node_tree.links.remove(l) for l in list(bg.inputs[0].links)]; bg.inputs[0].default_value = (.75, .8, .85, 1); bg.inputs[1].default_value = .9
 [setattr(o, 'hide_render', False) for o in bpy.data.objects if o.type == 'MESH' and o.name not in ('Shell', 'Grenade', 'Floor', 'floor')]
+[setattr(o, 'hide_render', True) for o in bpy.data.objects if 'OpticGlassCore' in bpy.data.objects and o.name.startswith('OpticGlass')]
 if bg:   # studio gradient
     N_ = s.world.node_tree; tc = N_.nodes.new('ShaderNodeTexCoord'); sp = N_.nodes.new('ShaderNodeSeparateXYZ'); cr = N_.nodes.new('ShaderNodeValToRGB'); mr = N_.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value = -1
     N_.links.new(tc.outputs['Generated'], sp.inputs[0]); N_.links.new(sp.outputs[2], mr.inputs[0]); N_.links.new(mr.outputs[0], cr.inputs[0]); N_.links.new(cr.outputs[0], bg.inputs[0]); e = cr.color_ramp.elements; e[0].color = (.12, .12, .12, 1); e[1].color = (1, 1, 1, 1); e[0].position = .3; e[1].position = .85; q = e.new(.52); q.color = (.3, .3, .3, 1); bg.inputs[1].default_value = 1.0
