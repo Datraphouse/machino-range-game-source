@@ -876,6 +876,9 @@ def bake_all(O, res):
             if mode in ('color', 'metal', 'rough'):
                 t.links.new(b[mode], emis[name].inputs[0]); t.links.new(emis[name].outputs[0], b['out'].inputs[0])
             else: t.links.new(b['bsdf'].outputs[0], b['out'].inputs[0])
+    bpy.context.view_layer.update()
+    for n, o in O.items():
+        if max(o.dimensions) > 2.0: raise RuntimeError('PART TOO WIDE (stray geometry): %s %.1f m' % (n, max(o.dimensions)))   # the export below drops anything over 2 m without a word
     skip = [o for n, o in O.items() if n.startswith('Decal') or (n.startswith('Optic') and n != 'Optic')]
     for o in skip: o.hide_render = True
     for g, names in GROUPS.items():
