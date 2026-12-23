@@ -4,7 +4,7 @@
 import json, gzip, os, sys, zipfile, hashlib
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor as T
-os.chdir(os.path.dirname(os.path.abspath(__file__))); CAP = 1073741824; BOOT = [10, 11]; MAX = 29_000_000
+os.chdir(os.path.dirname(os.path.abspath(__file__))); CAP = 1073741824; BOOT = [10, 11]; MAX = 20_000_000
 def used(I): return sum(os.path.getsize(f'pack{i}.zip') for i in live_packs(I))
 def live_packs(I): return sorted({n for s in I['files'].values() for n, _, _ in s})
 def reader(I, where=lambda n: f'pack{n}.zip'):
