@@ -352,7 +352,7 @@ export function createFP(C) {
   scopeEl.innerHTML = '<div style="position:absolute;left:50%;top:19vmin;bottom:19vmin;width:1px;background:#000"></div><div style="position:absolute;top:50%;left:calc(50% - 31vmin);right:calc(50% - 31vmin);height:1px;background:#000"></div><div style="position:absolute;left:calc(50% - 2px);top:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#e22"></div>';
   document.body.appendChild(scopeEl);
   // ADS reticles: per gun lens meshes (clip window), dot meshes (hidden while the overlay reticle is up), style + colour
-  const NOTUN = new Set(['hns', 'fng', 'fal', 'dom', 'dog', 'cyc', 'cob', 'bdg', 'bby', 'atm', 'anr', 'lot', 'ltm', 'icn', 'dyb', 'pat', 'pain', 'vgd', 'crs', 'bhn', 'jir', 'bmx', 'hol', 'spz', 'wkb', 'bfb', 'ddn', 'tkd', 'tim', 'wdc', 'mag', 'six', 'cpk', 'cga', 'bps', 'src', 'odr', 'cdb', 'hmb', 'bal', 'ped']);   // open modelled sights: nothing is cut out of the view, the reticle floats in the real window
+  const NOTUN = new Set(['hgl', 'hns', 'fng', 'fal', 'dom', 'dog', 'cyc', 'cob', 'bdg', 'bby', 'atm', 'anr', 'lot', 'ltm', 'icn', 'dyb', 'pat', 'pain', 'vgd', 'crs', 'bhn', 'jir', 'bmx', 'hol', 'spz', 'wkb', 'bfb', 'ddn', 'tkd', 'tim', 'wdc', 'mag', 'six', 'cpk', 'cga', 'bps', 'src', 'odr', 'cdb', 'hmb', 'bal', 'ped']);   // open modelled sights: nothing is cut out of the view, the reticle floats in the real window
   const SIGHTS = createSights(THREE), OPT = {};
   const TUN = { uTunR: { value: 0 }, uTunC: { value: new THREE.Vector2() } }, TUN_R = 0.11;   // sight window radius (fraction of screen height)
   let TUNG = null; const tunPatch = (mt) => { if (!mt || mt.userData.tun) return; mt.userData.tun = 1; const prev = mt.onBeforeCompile;
@@ -723,7 +723,7 @@ export function createFP(C) {
   // speedloader (hand cannons): six rounds on a hub, carried in the fingers and pushed into the open cylinder
   const LOADER = new THREE.Group(); { const dark = new THREE.MeshStandardMaterial({ color: 0x2a2c30, metalness: 0.6, roughness: 0.45 }), brass = new THREE.MeshStandardMaterial({ color: 0xc8a050, metalness: 1, roughness: 0.3 });
     LOADER.add(new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.012, 16), dark));
-    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, r = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.034, 10), brass); r.position.set(Math.cos(a) * 0.011, 0.023, Math.sin(a) * 0.011); LOADER.add(r); }
+    LOADER.userData.r = []; for (let i = 0; i < 8; i++) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.034, 10), brass); LOADER.userData.r.push(r); LOADER.add(r); }
     const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.018, 12), dark); knob.position.y = -0.014; LOADER.add(knob); LOADER.visible = false; vmScene.add(LOADER); }
   const homeArc = (p, home, t) => arc(p, home, t, V(-0.02, -0.05, 0.03));
 
@@ -928,7 +928,7 @@ export function createFP(C) {
     R0.after = () => { const c = cylPt(g), bk = axis(g, 0, 1, 0);
       if (x > 0.3 && x < 0.9) steer(g + ':c1', c, [0.22, -0.1]); if (x > 1.12 && x < 1.38) steer(g + ':c2', c, [0.05, -0.42]);
       if (x > 0.6 && x < 1.5) { const hp = wrist().lerp(vb.mixamorigLeftHandMiddle1.getWorldPosition(V()), 0.8), seat = c.clone().addScaledVector(bk, 0.03);
-        LOADER.position.copy(hp.lerp(seat, win(x, 0.86, 0.95, 1.22, 1.32))); LOADER.quaternion.setFromUnitVectors(V(0, 1, 0), bk.clone().negate()); LOADER.visible = true; } };
+        LOADER.position.copy(hp.lerp(seat, win(x, 0.86, 0.95, 1.22, 1.32))); LOADER.quaternion.setFromUnitVectors(V(0, 1, 0), bk.clone().negate()); LOADER.visible = true; const nC = (GUNS[g] || {}).chambers || 6; if (LOADER.userData.n !== nC) { LOADER.userData.n = nC; LOADER.userData.r.forEach((r, i) => { r.visible = i < nC; const a = i * 2 * Math.PI / nC, q = nC > 6 ? 0.0135 : 0.011; r.position.set(Math.cos(a) * q, 0.023, Math.sin(a) * q); }); } } };
     return R0;
   }
 
