@@ -103,6 +103,7 @@ for (const g of SHOULDER) if (FPG[g]) Object.assign(FPG[g], { hip: SHOULDER_HIP.
 // every shoulder-fired ROCKET launcher (D2 style, user's photos 2026-12-10): tube on the right shoulder at hip; ADS keeps the tube on the
 // shoulder (pushed to the right edge) and brings its own side-mounted screen sight in front of the eye - a unique skinned sight per gun
 export const RLS_GUNS = ['sep', 'pbl', 'msd', 'xrr', 'bdx', 'fbe', 'fsk', 'lch', 'ryu', 'wkl', 'mse', 'ops', 'pnk', 'ran', 'ttr', 'tok', 'skm', 'rk3', 'pru', 'bdl', 'bab', 'knm', 'bnm'];
+if (FPG.asm) FPG.asm.pip = { r: 0.0132, zoom: 5.5, col: 0x7cff7a };   // Asmodeus: 28 mm round eyepiece
 if (FPG.abd) FPG.abd.pip = { r: 0.0112, zoom: 5.5, col: 0xcf6cff };   // Abbadon: square sight window, 22 mm tall
 if (FPG.gsx) Object.assign(FPG.gsx, { scope: true, fov: 18, vfov: 40, zoom: 5.5, avf: 30, adsZ: 0.32, mass: 1.6, pip: { r: 0.034, zoom: 6, col: 0x5ef0ff } });   // Godslayer GX: OS scope + PiP lens
 for (const g of RLS_GUNS) if (FPG[g]) Object.assign(FPG[g], { hip: SHOULDER_HIP.slice(), shoulder: 1, draw: 'heavy', scope: true, rsight: 1, rads: [0.7, 0.02, -0.2], zoom: 2.2, avf: 54, fov: 34 });
@@ -356,7 +357,7 @@ export function createFP(C) {
   scopeEl.innerHTML = '<div style="position:absolute;left:50%;top:19vmin;bottom:19vmin;width:1px;background:#000"></div><div style="position:absolute;top:50%;left:calc(50% - 31vmin);right:calc(50% - 31vmin);height:1px;background:#000"></div><div style="position:absolute;left:calc(50% - 2px);top:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#e22"></div>';
   document.body.appendChild(scopeEl);
   // ADS reticles: per gun lens meshes (clip window), dot meshes (hidden while the overlay reticle is up), style + colour
-  const NOTUN = new Set(['art', 'ana', 'abd', 'asr', 'wdm', 'wke', 'vsp', 'thc', 'tmk', 'shi', 'rbz', 'rwb', 'pnk', 'ops', 'mna', 'mse', 'mam', 'lzb', 'kbl', 'hyl', 'hgl', 'hns', 'fng', 'fal', 'dom', 'dog', 'cyc', 'cob', 'bdg', 'bby', 'atm', 'anr', 'lot', 'ltm', 'icn', 'dyb', 'pat', 'pain', 'vgd', 'crs', 'bhn', 'jir', 'bmx', 'hol', 'spz', 'wkb', 'bfb', 'ddn', 'tkd', 'tim', 'wdc', 'mag', 'six', 'cpk', 'cga', 'bps', 'src', 'odr', 'cdb', 'hmb', 'bal', 'ped']);   // open modelled sights: nothing is cut out of the view, the reticle floats in the real window
+  const NOTUN = new Set(['asm', 'art', 'ana', 'abd', 'asr', 'wdm', 'wke', 'vsp', 'thc', 'tmk', 'shi', 'rbz', 'rwb', 'pnk', 'ops', 'mna', 'mse', 'mam', 'lzb', 'kbl', 'hyl', 'hgl', 'hns', 'fng', 'fal', 'dom', 'dog', 'cyc', 'cob', 'bdg', 'bby', 'atm', 'anr', 'lot', 'ltm', 'icn', 'dyb', 'pat', 'pain', 'vgd', 'crs', 'bhn', 'jir', 'bmx', 'hol', 'spz', 'wkb', 'bfb', 'ddn', 'tkd', 'tim', 'wdc', 'mag', 'six', 'cpk', 'cga', 'bps', 'src', 'odr', 'cdb', 'hmb', 'bal', 'ped']);   // open modelled sights: nothing is cut out of the view, the reticle floats in the real window
   const SIGHTS = createSights(THREE), OPT = {};
   const TUN = { uTunR: { value: 0 }, uTunC: { value: new THREE.Vector2() } }, TUN_R = 0.11;   // sight window radius (fraction of screen height)
   let TUNG = null; const tunPatch = (mt) => { if (!mt || mt.userData.tun) return; mt.userData.tun = 1; const prev = mt.onBeforeCompile;
