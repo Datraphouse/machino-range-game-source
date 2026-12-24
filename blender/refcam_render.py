@@ -19,7 +19,7 @@ for m_ in bpy.data.materials:                                                   
     if not m_.use_nodes or not any(k in m_.name for k in ('_frs', '_fre')): continue
     nt = m_.node_tree; pb = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None); ou = next((n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'), None)
     if not pb or not ou: continue
-    mx_ = nt.nodes.new('ShaderNodeMixShader'); tr = nt.nodes.new('ShaderNodeBsdfTransparent'); lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs[0].default_value = .35; mr_ = nt.nodes.new('ShaderNodeMapRange'); mr_.inputs[3].default_value = .3; mr_.inputs[4].default_value = .92
+    mx_ = nt.nodes.new('ShaderNodeMixShader'); tr = nt.nodes.new('ShaderNodeBsdfTransparent'); lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs[0].default_value = .35; mr_ = nt.nodes.new('ShaderNodeMapRange'); mr_.inputs[3].default_value = .13 if g == 'nox' else .3; mr_.inputs[4].default_value = .92
     nt.links.new(lw.outputs['Facing'], mr_.inputs[0]); nt.links.new(mr_.outputs[0], mx_.inputs[0]); nt.links.new(tr.outputs[0], mx_.inputs[1]); nt.links.new(pb.outputs[0], mx_.inputs[2]); nt.links.new(mx_.outputs[0], ou.inputs[0])
 if g == 'icx' and bg:   # white studio: bright all round, like the photo
     e[0].color = (.3, .3, .31, 1); q.color = (.2, .2, .21, 1); q.position = .5; bg.inputs[1].default_value = 1.35
