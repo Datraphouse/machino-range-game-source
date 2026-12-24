@@ -31,7 +31,7 @@ for n in os.listdir(OUT+'/p'):
 json.dump(X,open(OUT+'/vfs_index.json','w'),separators=(',',':'))
 for n in ('index.html','anim.js','vfs.js'): open(f'{OUT}/{n}','wb').write(open(n,'rb').read())
 open(OUT+'/.nojekyll','w').close()
-open(OUT+'/README.md','w').write('# Machino Range\n\nPlayable build: https://datraphouse.github.io/machino-range/\n\nBrowser shooting range. This repo only holds the built game; the source is in machino-range-game-source.\n\nSound credits: Free Firearm Sound Library (CC0), Kenney (CC0), OpenGameArt CC0 packs, Sonniss GDC game audio bundles. Character animations: Adobe Mixamo. Assets are part of the game and are not offered for separate reuse.\n')
+open(OUT+'/README.md','w').write('# Machino Range\n\nPlayable build: https://datraphouse.github.io/machino-range/\n\nBrowser shooting range. Developers: press F2 in the game (or add ?debug to the link) for wireframe, texture and lighting views, collision boxes, free camera, slow motion and performance numbers. This repo only holds the built game; the source is in machino-range-game-source.\n\nSound credits: Free Firearm Sound Library (CC0), Kenney (CC0), OpenGameArt CC0 packs, Sonniss GDC game audio bundles. Character animations: Adobe Mixamo. Assets are part of the game and are not offered for separate reuse.\n')
 # verify every file byte for byte against its source, and against the local game
 bad=stale=0; miss=[]
 for k,[[i,o,l]] in X['files'].items():

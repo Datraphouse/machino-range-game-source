@@ -9,6 +9,7 @@ import { createCrosshair, archOf } from './crosshair.js';
 import { createGunFX } from './gunfx.js';
 import { createFlightFX } from './flightfx.js';
 import { createMoveFeel } from './movefeel.js';
+import { createDebug } from './debug.js';
 let fp = null;
 const BUILD = typeof __BUILD__ !== 'undefined' ? __BUILD__ : (document.currentScript && (/v=(\w+)/.exec(document.currentScript.src) || [])[1]) || Date.now();   // same version = browser cache is reused
 // Machino weapon-animation test range. Plays the Blender-baked clips (machino.glb, NLA tracks, 60 fps)
@@ -1970,16 +1971,19 @@ function toast(t) { if (!toastEl) { toastEl = document.createElement('div'); toa
 window.__music = music;
 function hud() {
   if (!S.gun) return; const c = GUNS[S.gun];
-  hudEl.innerHTML = `<b>${c.label}</b><span>${S.ammo[S.gun]} / ${c.mag}${S.loadWant ? ' · loading ' + GUNS[S.loadWant].label.split(' — ')[0] : ''}</span><div class=k>M: music on/off · , . music volume · I: animation inspector · 1-9 0 - / Q E / wheel: weapon · LMB fire${c.auto ? ' (hold)' : ''} · RMB aim · R reload · WASD move · Shift sprint (any direction) · C crouch / slide while sprinting · Space jump · Space again in the air: FLY (hold = fly while held, tap = on / off, floats when empty, lands = refill) · Space while climbing: wall bounce · new direction right after a jump: lurch · jump at the top of a mantle: superglide · jump into a ledge + W: mantle · W into a wall in the air: climb · H hit · K die/get up · V first/third person · F inspect (first person) · G graphics: ${QUAL}</div><div class=k>arms: ${S.upperAct ? S.upperAct.getClip().name.replace('_up', '') : ''} | ${S.vel.length().toFixed(1)} m/s</div>`;
+  hudEl.innerHTML = `<b>${c.label}</b><span>${S.ammo[S.gun]} / ${c.mag}${S.loadWant ? ' · loading ' + GUNS[S.loadWant].label.split(' — ')[0] : ''}</span><div class=k>M: music on/off · , . music volume · I: animation inspector · 1-9 0 - / Q E / wheel: weapon · LMB fire${c.auto ? ' (hold)' : ''} · RMB aim · R reload · WASD move · Shift sprint (any direction) · C crouch / slide while sprinting · Space jump · Space again in the air: FLY (hold = fly while held, tap = on / off, floats when empty, lands = refill) · Space while climbing: wall bounce · new direction right after a jump: lurch · jump at the top of a mantle: superglide · jump into a ledge + W: mantle · W into a wall in the air: climb · H hit · K die/get up · V first/third person · F inspect (first person) · F2 developer tools · G graphics: ${QUAL}</div><div class=k>arms: ${S.upperAct ? S.upperAct.getClip().name.replace('_up', '') : ''} | ${S.vel.length().toFixed(1)} m/s</div>`;
 }
 
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Clock(); let hudT = 0;
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+const draw = () => (DBG.on ? DBG.draw() : renderer.render(scene, camera));
 function frame() {
   requestAnimationFrame(frame);
   if (window.__hold || window.__pause) { clock.getDelta(); return; }        // test harness drives step() instead (__pause keeps the per-gun hold, __hold overrides it)
-  const dt = clock.getDelta(), t0 = performance.now(); step(Math.min(dt, 0.05)); lfxTick(performance.now() / 1000, Math.min(dt, 0.05)); tfxTick(performance.now() / 1000, Math.min(dt, 0.05)); fireTick(performance.now() / 1000, Math.min(dt, 0.05)); movTick(performance.now() / 1000, Math.min(dt, 0.05)); slotTick();
+  const dt = clock.getDelta(), t0 = performance.now();
+  if (DBG.on && !INS.on) { const d = DBG.time(dt); if (d >= 0) { step(d); lfxTick(t0 / 1000, d); tfxTick(t0 / 1000, d); fireTick(t0 / 1000, d); movTick(t0 / 1000, d); slotTick(); } else { if (CITY && DBG.cam) CITY.tick(DBG.cam, S.time); draw(); if (S.fp && window.__fp) DBG.drawFP(); } DBG.tick(performance.now() - t0); return; }   // developer tools: slow motion, pause, free camera
+  step(Math.min(dt, 0.05)); lfxTick(performance.now() / 1000, Math.min(dt, 0.05)); tfxTick(performance.now() / 1000, Math.min(dt, 0.05)); fireTick(performance.now() / 1000, Math.min(dt, 0.05)); movTick(performance.now() / 1000, Math.min(dt, 0.05)); slotTick();
   // dynamic resolution: if frames run long, drop the render scale (down to 0.7) and creep back up when there is headroom
   DYN.cpu = DYN.cpu * 0.95 + (performance.now() - t0) * 0.05;
   if (!HQ && dt < 0.25 && !STREAM && performance.now() > DYN.skip) { DYN.ft = DYN.ft * 0.95 + dt * 1000 * 0.05; if (++DYN.n > 30) { const pr = renderer.getPixelRatio();
@@ -1987,6 +1991,7 @@ function frame() {
     if (DYN.ft > 19 && DYN.cpu < DYN.ft * 0.75 && pr > lo + 0.01) { renderer.setPixelRatio(Math.max(lo, pr - 0.1)); DYN.n = 0; if (now - DYN.up < 6000) { DYN.wait = Math.min(120000, DYN.wait * 2); } DYN.dn = now; }
     else if (DYN.ft < 17.4 && pr < 1 && DYN.n > 90 && now - DYN.dn > DYN.wait) { renderer.setPixelRatio(Math.min(1, pr + 0.1)); DYN.n = 0; DYN.up = now; } } }
 }
+const DBG = window.__dbg = createDebug({ S, GUNS, ORDER, TIER, DMG, MV, scene, camera, renderer, targets, tracers, sun, keys, HQ, build: BUILD, hud: hudEl, toast, fire, reload, equip, man: () => man, fp: () => window.__fp, near: colsNear, ground: groundAt, muzzle: beamStart, cls: gunCls, dmg: dmgAt, ready: gunReady, root: (g) => gunRoots[g] && gunRoots[g].root, qual: () => QUAL, inspecting: () => INS.on, inspector: () => insToggle(true), get DYN() { return DYN; } });
 const DYN = { ft: 16, n: 0, cpu: 5, skip: 0, up: -1e9, dn: -1e9, wait: 4000 }; window.__DYN = DYN;
 let XH = null; { const el = document.getElementById('x'); if (el && el.getContext) XH = createCrosshair(el); }
 const _xhRay = new THREE.Raycaster(), _xhC = new THREE.Vector2(0, 0); let _xhN = 0, _xhOver = false;
@@ -2005,7 +2010,7 @@ function step(dt) {
   if (INS.on) { inspectorFrame(dt); renderer.render(scene, camera); return; }
   S.time += dt; for (let i = S.timers.length - 1; i >= 0; i--) if (S.time >= S.timers[i][0]) { const res = S.timers[i][1]; S.timers.splice(i, 1); res(); }
   const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
-  if (S.dead || S.fullAct) { slideUndo(); S.vel.multiplyScalar(Math.exp(-dt * 8)); locomotion(dt, 0, 0); blend(dt); mixer.update(dt); placeHolstered(); enforceGun(); renderer.render(scene, camera); return; }
+  if (S.dead || S.fullAct) { slideUndo(); S.vel.multiplyScalar(Math.exp(-dt * 8)); locomotion(dt, 0, 0); blend(dt); mixer.update(dt); placeHolstered(); enforceGun(); draw(); return; }
   const moving = f || r;
   const sprint = S.move === 'normal' && !S.fly && keys.ShiftLeft && f > 0 && !S.ads && !S.crouch && !(S.trigger && S.gun) && !(performance.now() / 1000 < (S.noSprint || 0));
   S.sprintFwd = f > 0 && !r;
@@ -2082,7 +2087,7 @@ function step(dt) {
   { const v = Math.hypot(S.vel.x, S.vel.z, S.fly ? S.vy : 0), aw = S.fp && fp && fp.state ? fp.state.ads : (S.ads ? 1 : 0); S.fovK = THREE.MathUtils.damp(S.fovK || 0, (1 - 0.85 * aw) * (THREE.MathUtils.clamp((v - MV.sprint) / 5, 0, 1) * 7 + (S.fly ? 3 : 0) + 7 * (S.flyKick || 0)), 7, dt); }
   camera.fov = THREE.MathUtils.lerp(camera.fov, (S.fp && fp ? fp.fov() : S.ads ? (S.gun === 'sniper' ? 25 : 40) : 55) + S.fovK, 1 - Math.exp(-dt * 12)) + SHK.f * (S.ads ? 0.4 : 1) * 0.35; camera.updateProjectionMatrix();   // shot punch widens the view for a beat
   sun.position.set(man.position.x + 4, 8, man.position.z - 3); sun.target.position.copy(man.position);
-  if (CITY) { sun.position.y = man.position.y + 8; const g = groundAt(man.position.x, man.position.z, man.position.y); shadowCatch.position.set(man.position.x, g + 0.03, man.position.z); CITY.lod = HQ ? 1 : THREE.MathUtils.damp(CITY.lod, THREE.MathUtils.clamp(0.55 + 0.45 * (renderer.getPixelRatio() - 0.6) / 0.4, 0.55, 1), 1, dt); CITY.tick(camera, S.time);   // slow machine: the resolution scaler also pulls the small-detail distance in
+  if (CITY) { sun.position.y = man.position.y + 8; const g = groundAt(man.position.x, man.position.z, man.position.y); shadowCatch.position.set(man.position.x, g + 0.03, man.position.z); CITY.lod = HQ ? 1 : THREE.MathUtils.damp(CITY.lod, THREE.MathUtils.clamp(0.55 + 0.45 * (renderer.getPixelRatio() - 0.6) / 0.4, 0.55, 1), 1, dt); CITY.tick(DBG.on && DBG.cam || camera, S.time);   // slow machine: the resolution scaler also pulls the small-detail distance in
     if ((S.shN = (S.shN || 0) + 1) % 6 === 0 && CITY.ready) S.shade = CITY.cast(_shR.set(man.position.x, man.position.y + 1.5, man.position.z), SUN_DIR, 0.3, 120) ? 1 : 0;                       // in a building's shadow or indoors: the character and gun lose the sun too
     S.shK = THREE.MathUtils.damp(S.shK || 0, S.shade || 0, 5, dt); sun.intensity = 2.4 - 1.9 * S.shK; shadowCatch.material.opacity = 0.42 * (1 - 0.6 * S.shK); if (fp && fp.sunK) fp.sunK(S.shK); }
   if (window.__cam) { const [x, y, z, tx, ty, tz] = window.__cam; camera.position.set(x, y, z).add(man.position); camera.lookAt(man.position.x + tx, ty, man.position.z + tz); camera.fov = 35; if (window.__cam[6]) { camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); camera.fov = window.__cam[6]; man.visible = false; } camera.updateProjectionMatrix(); }   // 7th value = world-space camera with that field of view
@@ -2091,9 +2096,9 @@ function step(dt) {
   if (fp && fp.tpsSight) fp.tpsSight(S.gun);   // rocket launchers: physical side sight on the third-person gun too
   if (fp && !S.fp && window.__fpWas) fp.hide(); window.__fpWas = S.fp;   // leaving first person by ANY path (not just the V key) clears the scope/sight overlay
   if (S.fp && fp && !window.__cam) { camera.updateMatrixWorld(); fp.update(dt, camera); }
-  renderer.render(scene, camera);
+  draw();
   fireVis();   // fp.update re-hides non-mesh gun children: set the vent-fire copies right before drawing
-  if (S.fp && fp && !window.__cam) fp.render();
+  if (S.fp && fp && !window.__cam) DBG.on ? DBG.drawFP() : fp.render();
   if (XH) XH.update(dt, S, GUNS, S.sprint || S.dead || !!window.__cam || INS.on, xhExtra());
 }
 // ---------------------------------------------------------------- Animation Inspector (press I, or open with ?inspect)
@@ -2196,7 +2201,7 @@ init().then(async () => { fixMuzzles(); fp = createFP({ studio: STUDIO, lux: LUX
     window.__skShared = shared; }
   window.__fp = fp; window.__renderer = renderer; window.__scene = scene; try { const bad = fp.reloadAudit(); for (const g of Object.keys(fp.sock)) { const a = reloadSpec(g, gunCls(g), true, GUNS[g] || {}, (p) => meshIn(bones[g + "_" + p])).st, b = fp.styleOf(g); if (a !== b) bad.push([g, b, "gameplay reload style " + a + " != hands " + b]); } if (bad.length) console.error("RELOAD GATE FAIL", JSON.stringify(bad)); window.__reloadAudit = bad; } catch (e) { console.error("reload gate", e); } if (location.search.includes('fp')) S.fp = true; await Promise.all(['pistol', 'rifle'].map(ensureGun));
   loadEl.textContent = 'WARMING UP'; try { setGunVisible('rifle', true); await Promise.race([Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(fp.vmScene, fp.vmCam)]), new Promise((r) => setTimeout(r, 6000))]); } catch (e) {}   // compile shaders now, not on the first frame of first person
-  loadEl.style.display = 'none'; holsterTo('pistol', 'H'); equip('rifle'); frame(); if (location.search.includes('inspect')) setTimeout(() => insToggle(true), 50); window.__S = S; window.__man = man; window.__mixer = mixer; window.__equip = equip; window.__fire = fire; window.__reload = reload; window.__clips = clips; window.__bones = bones; window.__GRIP = GRIP; window.__jump = jump; window.__startSlide = startSlide; window.__W = W; window.__slotOf = slotOf; window.__camera = camera; window.__step = step; window.__keys = keys; })
+  loadEl.style.display = 'none'; holsterTo('pistol', 'H'); equip('rifle'); frame(); if (location.search.includes('inspect')) setTimeout(() => insToggle(true), 50); DBG.start(); window.__S = S; window.__man = man; window.__mixer = mixer; window.__equip = equip; window.__fire = fire; window.__reload = reload; window.__clips = clips; window.__bones = bones; window.__GRIP = GRIP; window.__jump = jump; window.__startSlide = startSlide; window.__W = W; window.__slotOf = slotOf; window.__camera = camera; window.__step = step; window.__keys = keys; })
   .catch((e) => { loadEl.textContent = 'LOAD ERROR: ' + e.message; console.error(e); });
 // weapon archetype for sounds / tracers: Rare `cls`, Uncommon class from fp.js, else the base-gun table
 const SHAKE = { ar: [0.0045, 0.9], carbine: [0.004, 0.8], pulse: [0.004, 0.8], battle: [0.007, 1.4], smg: [0.003, 0.6], lmg: [0.0055, 1.1], marksman: [0.009, 1.8],
