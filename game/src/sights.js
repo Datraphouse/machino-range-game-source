@@ -24,7 +24,7 @@ export const RLS = {
   rk3: { shape: 'oct', frame: '#6a6890', trim: '#1a1830', glow: '#a050ff', ret: 'star', brand: 'CELESTIAL FORGE III', hud: 'lcd', pod: 'long', extra: 'antenna' },
   pru: { shape: 'shield', frame: '#5a3a2a', trim: '#b8905a', glow: '#b060ff', ret: 'brackets', brand: 'VULCAN IV', hud: 'lock', pod: 'top', extra: 'battery' },
   bdl: { shape: 'eye', frame: '#4a5a2a', trim: '#2a2014', glow: '#ff7a20', ret: 'teeth', brand: 'BOOMDILE', hud: 'analog', pod: 'side', extra: 'teeth' },
-  bab: { shape: 'capsule', frame: '#7a1820', trim: '#d8b048', glow: '#ff9a30', ret: 'chevron', brand: 'BIG AZZ BUSTA!', hud: 'lock', pod: 'top', extra: 'knob' },
+  bab: { shape: 'capsule', frame: '#0a2284', trim: '#d8aa50', glow: '#ff9a30', ret: 'chevron', brand: 'BIG AZZ BUSTA!', hud: 'lock', pod: 'top', extra: 'knob' },
   fsk: { shape: 'shield', frame: '#d6d0c2', trim: '#b8934a', glow: '#ffa030', ret: 'halo', brand: 'SKYWARD AERIE MK-VII', hud: 'lock', pod: 'twin', extra: 'fins' },
   fbe: { shape: 'shield', frame: '#9a1a16', trim: '#c4c6ca', glow: '#ff7a20', ret: 'halo', brand: 'FLAMEBURST FB-7', hud: 'lock', pod: 'twin', extra: 'fins' },
   bdx: { shape: 'shield', frame: '#1c1c20', trim: '#5a3c8a', glow: '#9a3cff', ret: 'halo', brand: 'REAPER BD-13', hud: 'lock', pod: 'twin', extra: 'fins' },
