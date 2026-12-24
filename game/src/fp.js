@@ -186,7 +186,7 @@ const SPRINT = {
 
 // Studio-style reflection environment for the viewmodel: dark surroundings with bright softbox strips and a warm floor bounce,
 // so metal shows crisp light/dark reflection bands instead of mirroring a flat grey room.
-export function studioEnv(renderer) {
+export function studioEnv(renderer, lux = false) {   // lux = showroom for the Legendary tier: brighter walls and light panels all the way round, so every flat face catches a gleam
   const sc = new THREE.Scene(), box = new THREE.BoxGeometry(1, 1, 1);
   const room = new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: {},
     vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
@@ -198,7 +198,10 @@ export function studioEnv(renderer) {
   strip(7, 3, 2, 0.5, 5, 2, 3, 0xdce8ff);      // cool fill panel
   strip(0, 2, 9, 6, 2, 0.5, 2.2);              // behind-camera panel: highlights on the receiver top
   strip(0, -6, 0, 20, 0.5, 20, 0.7, 0x6a5a48); // floor bounce
-  const t = new THREE.PMREMGenerator(renderer).fromScene(sc, 0.02).texture; return t;
+  if (lux) { room.material.fragmentShader = 'varying vec3 p; void main(){ float h = normalize(p).y; vec3 c = mix(vec3(0.10,0.08,0.06), vec3(0.24,0.23,0.22), smoothstep(-0.35,0.02,h)); c = mix(c, vec3(0.07,0.08,0.10), smoothstep(0.02,0.3,h)); c = mix(c, vec3(0.34,0.38,0.46), smoothstep(0.45,1.0,h)); gl_FragColor = vec4(c,1.0); }'; room.material.needsUpdate = true;
+    for (let i = 0; i < 10; i++) { const a = (i + 0.5) / 10 * Math.PI * 2; strip(9 * Math.cos(a), 1.6, 9 * Math.sin(a), i % 2 ? 0.7 : 1.5, 7.5, 0.3, i % 2 ? 4.2 : 2.4, i % 2 ? 0xfff4e2 : 0xe8f0ff); }
+    strip(3.4, 8.6, 0, 0.4, 0.4, 16, 5); strip(-3.4, 8.6, 0, 0.4, 0.4, 16, 5, 0xfff2dc); }
+  const t = new THREE.PMREMGenerator(renderer).fromScene(sc, lux ? 0.008 : 0.02).texture; return t;
 }
 
 export function createFP(C) {
@@ -595,7 +598,7 @@ export function createFP(C) {
     if (flashT > 0) { flashT -= dt; vb[g + '_muzzle'].getWorldPosition(flash.position); flash.scale.setScalar(C.GUNS[g].flash * (C.GUNS[g].pistolClass ? 0.45 : 0.9)); flash.visible = false; } else flash.visible = false;   // layered flash now drawn by gunfx.js
     if (S.charging) { vb[g + '_muzzle'].getWorldPosition(flash.position); flash.visible = true; flash.material.color.set(0x9050ff); flash.scale.setScalar(0.05 + Math.random() * 0.08); }
     const sd = V().subVectors(sun.position, sun.target.position).normalize().applyQuaternion(mainCam.quaternion.clone().invert()); key.position.copy(sd.multiplyScalar(5));
-    vmScene.environmentRotation.setFromQuaternion(mainCam.quaternion, 'YXZ'); vmScene.environmentRotation.z = 0;   // reflections slide across the metal as you look around
+    vmScene.environmentRotation.setFromQuaternion(mainCam.quaternion, 'YXZ'); vmScene.environmentRotation.z = 0; if (C.lux) C.lux.rot.copy(vmScene.environmentRotation);   // reflections slide across the metal as you look around
     vmCam.fov = lerp(54, P.avf, F.ads);   // Destiny-style ADS: viewmodel zooms around the sight so the optic fills the centre and arms push off-screen
     vmCam.near = lerp(0.05, P.near || 0.11, F.ads); vmCam.updateProjectionMatrix();   // ADS: stock butt clips at the cheek instead of filling the screen
     scopeEl.style.display = 'none'; vm.visible = !out.scoped() || !!P.rsight;

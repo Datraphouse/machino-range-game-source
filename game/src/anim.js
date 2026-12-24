@@ -25,6 +25,7 @@ function frontOnly(g) {
   for (let i = 0; i < ix.length; i += 3) { A.fromBufferAttribute(p, ix[i]); B.fromBufferAttribute(p, ix[i + 1]).sub(A); C.fromBufferAttribute(p, ix[i + 2]).sub(A); const n = B.cross(C).clone(); N.push(n); sum.add(n); }
   sum.normalize(); const keep = []; N.forEach((n, k) => { if (n.lengthSq() && n.normalize().dot(sum) > 0.9) keep.push(ix[k * 3], ix[k * 3 + 1], ix[k * 3 + 2]); }); g.setIndex(keep);
 }
+const LUX = { map: null, rot: new THREE.Euler() }, SHINE = { value: 1 }; window.__shine = SHINE;   // Legendary polish amount (0 = old paint)
 const GUNS = {
   rifle:    { label: 'MILITARY — assault rifle', auto: 0.095, additiveFire: true, flash: 0.35, reload: ['rifle_reload_tactical', 'rifle_reload_empty'], mag: 20, groups: { Receiver: 'upper', Handguard: 'upper', Stock: 'lower', Grip: 'lower', Magazine: 'lower', Trigger: 'lower', Selector: 'lower' }, hide: ['Case'] },
   shotgun:  { label: "KNOCK 'EM DEAD — pump shotgun", auto: 0, flash: 0.55, reload: 'shells', mag: 5, groups: { Receiver: 'upper', Safety: 'upper', Stock: 'lower', Riser: 'lower', Forend: 'lower', Trigger: 'lower' }, hide: ['Shell'] },
@@ -818,6 +819,13 @@ t.userData = { u: 'm2_' + f + '.webp?v=' + BUILD };
       mats[part].onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <metalnessmap_fragment>',
         '#include <metalnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, clamp(roughnessFactor * 0.55, 0.12, 1.0), smoothstep(0.35, 0.9, metalnessFactor));'); };
       mats[part].customProgramCacheKey = () => 'gunmetal';
+      // Legendary tier (user rule): polished metal. Matte non-metal areas (rubber, cloth, wood, stone: rough and not metallic) keep their own look.
+      if (cfg.leg && !/Mythic/.test(cfg.label)) { mats[part].envMapIntensity = 1.35; mats[part].envMap = LUX.map || (LUX.map = studioEnv(renderer, true)); mats[part].envMapRotation = LUX.rot;
+        mats[part].onBeforeCompile = (sh) => { sh.uniforms.uShine = SHINE; sh.fragmentShader = 'uniform float uShine;\n' + sh.fragmentShader.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+  { float m0 = metalnessFactor, r0 = roughnessFactor, soft = smoothstep(0.62, 0.8, r0) * (1.0 - smoothstep(0.1, 0.3, m0));
+    float mS = mix(max(m0, 0.74 + 0.26 * m0), m0, soft), rS = mix(clamp(r0 * 0.42, 0.08, 0.26), r0, soft);
+    roughnessFactor = mix(r0, rS, uShine); metalnessFactor = mix(m0, mS, uShine); diffuseColor.rgb = mix(diffuseColor.rgb, min(diffuseColor.rgb * 1.3 + 0.01, vec3(1.0)), uShine * (1.0 - soft)); }`); };
+        mats[part].customProgramCacheKey = () => 'legshine'; }
     }
     gg.scene.traverse((o) => {
       if (cfg.hide.includes(o.name)) o.visible = false;
@@ -2176,7 +2184,7 @@ function fixMuzzles() { man.updateMatrixWorld(true);
   for (const [g, mm] of Object.entries(MUZF)) { const mz = bones[g + '_muzzle'], rt = bones[g + '_root']; if (!mz || !rt) continue; rt.updateMatrixWorld(true);
     const p = rt.worldToLocal(mz.getWorldPosition(new THREE.Vector3())); p.y -= mm / 1000;
     const tip = new THREE.Bone(); tip.name = g + '_muzzle'; tip.position.copy(mz.worldToLocal(rt.localToWorld(p))); mz.add(tip); tip.updateMatrixWorld(true); bones[g + '_muzzle'] = tip; } }
-init().then(async () => { fixMuzzles(); fp = createFP({ studio: STUDIO, man, mainBones: bones, GRIP, S, renderer, scene, sun, clips, ORDER, K, sfx, GUNS, flashTex }); setTimeout(() => { PARKON = true; for (const n of ORDER) if (gunRoots[n] && !gunRoots[n].root.visible) parkGun(n, true); }, 0);   /* after start-up has read every gun's pose */ fp.resize(innerWidth, innerHeight); if (!HQ) for (const sc of [scene, fp.vmScene]) sc.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.transmission > 0) {   // transmission glass re-renders the whole scene into a second pass: swap for plain see-through glass
+init().then(async () => { fixMuzzles(); fp = createFP({ studio: STUDIO, lux: LUX, man, mainBones: bones, GRIP, S, renderer, scene, sun, clips, ORDER, K, sfx, GUNS, flashTex }); setTimeout(() => { PARKON = true; for (const n of ORDER) if (gunRoots[n] && !gunRoots[n].root.visible) parkGun(n, true); }, 0);   /* after start-up has read every gun's pose */ fp.resize(innerWidth, innerHeight); if (!HQ) for (const sc of [scene, fp.vmScene]) sc.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.transmission > 0) {   // transmission glass re-renders the whole scene into a second pass: swap for plain see-through glass
       m.transmission = 0; m.transparent = true; m.opacity = Math.min(m.opacity, 0.35); m.depthWrite = false; m.needsUpdate = true; } });
   { // share one Skeleton between skinned meshes bound to the same bones with the same bind matrices (the outfit is ~200 pieces:
     // separate skeletons recomputed + re-uploaded 134 bone matrices per piece per frame)
