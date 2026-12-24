@@ -5,7 +5,7 @@ import { RLS } from './sights.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 // Blender-baked version of each unit (build_rls_<g>.py): rls_<g>.glb + rls_<g>_<upper|lower|attach>_<color|normal|orm>.webp.
 // When it loads, the runtime housing/mount/pod meshes are hidden and the baked ones take their place; glow, glass, LEDs stay live.
-const BK = {}, NO_BAKE = new Set(['mse', 'sep', 'pbl', 'msd', 'xrr', 'bdx', 'fbe', 'fsk']);
+const BK = {}, NO_BAKE = new Set(['ops', 'mse', 'sep', 'pbl', 'msd', 'xrr', 'bdx', 'fbe', 'fsk']);
 export function loadBakedRls(THREE, g) {
   if (g in BK) return BK[g];
   if (NO_BAKE.has(g)) return (BK[g] = Promise.resolve(null));      // these never got a baked sight: the live-built one is used, no pointless 404s
