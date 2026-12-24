@@ -1,4 +1,4 @@
-# HERE COMES THE PAIN (game id pain, build id pnx): photo-camera rebuild. Parts in pnx_parts.py.
+# PORTABLE NUKABOOM cage launcher (game id pnk, build id pnx): photo-camera rebuild. Parts in pnx_parts.py. Ref: Rare Grade/Portable Nukaboom.jpg
 import os, math, random
 import bpy, bmesh
 from mathutils import Vector, Matrix
@@ -6,21 +6,21 @@ GID, ASSETS, GLB = 'pnx', 'assets_uc_pnx', 'pnx.glb'
 _d = os.path.dirname(os.path.abspath(__file__))
 exec(open(os.path.join(_d, 'leg_common.py'), encoding='utf8').read())
 PX0, PY0, MMPX = 682, 384, 0.5
-C0 = (-0.21, 0, -0.02)
-def rel(dx, dy, dz): return (C0[0] + dx * 0.3, C0[1] + dy * 0.3, C0[2] + dz * 0.3)
+C0 = (-0.34, 0, -0.06)
+def rel(dx, dy, dz): return (C0[0] + dx * 0.42, C0[1] + dy * 0.42, C0[2] + dz * 0.42)
 SHOTS = {'side': (rel(0.0, 2.0, 0.0), C0), 'hero': (rel(1.0, 1.1, 0.3), C0),
          'q_front_hi': (rel(1.1, 0.9, 0.7), C0), 'q_rear_hi': (rel(-1.1, 0.9, 0.7), C0),
          'q_front_low': (rel(1.1, -1.0, -0.38), C0), 'q_rear_right': (rel(-1.1, -1.1, 0.38), C0),
          'front': (rel(2.0, 0.0, 0.0), C0), 'rear': (rel(-2.0, 0.0, 0.0), C0),
          'top': (rel(0.0, 0.001, 2.0), C0), 'under': (rel(0.0, 0.001, -2.0), C0),
          'zmid': ((-0.14, 0.25, 0.0), (-0.14, 0, -0.02)), 'zfront': ((0.0, 0.2, 0.0), (-0.05, 0, 0.0)), 'zrear': ((-0.25, 0.2, -0.05), (-0.25, 0, -0.06))}
-GROUPS = {'upper': ['Body', 'Optic', 'OpticGlass', 'GlowRed', 'GlowBlue'], 'lower': ['Lower', 'Grip', 'Trigger', 'Stock'], 'attach': ['Barrel', 'Mag']}
+GROUPS = {'upper': ['Cage', 'Housing', 'Bay', 'Optic', 'GlowCyan', 'OpticGlass'], 'lower': ['Tube', 'Frame', 'Foregrip'], 'attach': ['Grip', 'Stock', 'Trigger']}
 exec(open(os.path.join(_d, 'fcb_helpers.txt'), encoding='utf8').read())
 exec(open(os.path.join(_d, 'leg_detail.py'), encoding='utf8').read())
 _src = open(os.path.join(_d, 'form3d.py'), encoding='utf8').read()
 _i = _src.index('def pocket'); _j = _src.index('def gear_badge')
 exec(_src[_i:_j].replace('for k in range(8):', 'for k in range(2):').replace('t = k / 8', 't = k / 2'))
-random.seed(9899)
+random.seed(9926)
 
 def materials():
     base_materials()
@@ -175,7 +175,7 @@ def scrolls(box, sgn, y, seed, n=10, r=10):
         for i in range(4, 60, 12):
             cu, cv = pts[i]; up = 1 if (i // 7) % 2 else -1
             cr = r * random.uniform(0.55, 0.8); cv2 = min(max(cv + up * cr, v0 + cr), v1 - cr)
-            out.append(spiral(cu + cr * 0.3, cv2, cr, 1.5, sgn, y, M['gld'], 0.5, up))
+            out.append(spiral(cu + cr * 0.42, cv2, cr, 1.5, sgn, y, M['gld'], 0.5, up))
             out.append(mat(tube_path('lf', [V3(cu, cv, y), V3(cu + cr * 0.6, (cv + cv2) / 2 - up * 2, y), V3(cu + cr * 1.2, cv2 + up * cr * 0.6, y)], 0.45, M['gld'], 5), M['gld']))
     return out
 

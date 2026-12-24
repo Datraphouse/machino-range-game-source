@@ -1,304 +1,676 @@
-# HERE COMES THE PAIN vented bullpup (game id pain, build id pnx). Traced through the solved photo camera (refcam/pnx_vp.py) on Legendary Grade/Here Comes The Pain.jpg + widths from its turnaround sheet. Maker marks, lion and scrollwork are our own drawing.
-# Moving: Mag, Trigger.
-_v = open(os.path.join(_d, 'vgx_parts.py'), encoding='utf8').read().split('\ndef build_barrel()')[0]; _v = _v[_v.index('_c = open('):]
-exec(_v.replace("replace(\"'crx_vp.py'\", \"'vgx_vp.py'\")", "replace(\"'crx_vp.py'\", \"'pnx_vp.py'\")"))
-YG = 15.0; GLR = []; GLB_ = []; GPN = []; JR = 23.4
-SEC = [(52.6, 8.6), (50.2, 11.4), (40, 16.0), (30, 20.0), (21, 23.0), (12, 25.0), (3, 25.8), (-6, 26.0), (-39, 26.0), (-45, 25.2), (-50, 22.8), (-53.6, 19.2), (-55.2, 15.0)]                                       # receiver cross-section (z, half width): leaning shoulders, upright flanks, chamfered belly
-def Wz(z): return float(_np.interp(z, [q[0] for q in SEC[::-1]], [q[1] for q in SEC[::-1]]))
-def sp(u, v):                                                                              # photo px -> (x, z) where the ray meets the leaning skin
-    y = 20.
-    for _ in range(40): x, z = CAM.at_y(u, v, y); y = .5 * y + .5 * Wz(z)
-    return x, z
-def SP(P): return tri([sp(*q[:2]) for q in P])
-def secp(e=0.0, top=52.6, bot=-55.2): return hs([(Wz(z) + e, z + (e * .6 if z > 50 else -e * .6 if z < -45 else 0)) for z in sorted({top, bot} | {q[0] for q in SEC if bot < q[0] < top}, reverse=True)])
-def skin(P, e, m, xz=None): return cut(yprism(xz or SP(P), -60, 60, m), xprism(secp(e), 40, -1000, m), op='INTERSECT')       # solid whose sides are the receiver skin, offset by e
-def skinf(P, e, m, bot=-58):                                                                  # same skin but the flank runs straight down (no belly chamfer)
-    global SEC
-    k = SEC; SEC = [q for q in SEC if q[0] > -30] + [(-37, 26.0), (bot, 26.0)]
-    try: return cut(yprism(SP(P), -60, 60, m), xprism(secp(e, bot=bot), 40, -1000, m), op='INTERSECT')
-    finally: SEC = k
-def thru(o, P, m, depth=None):                                                             # window cut through both walls (hollow in between is filled by the core)
-    return cut(o, yprism(SP(P), -90, 90, m))
-def dots(T, L, r, s, m, h=.05, n=8):                                                       # small painted discs lying on the skin
-    V = []; F = []
-    for u, v in L:
-        a = hit(T, u, v)
-        if a[0] is None: continue
-        k = a[1].normalized(); t = k.orthogonal().normalized(); b = k.cross(t); q = len(V); V += [tuple(mir(a[0] + k * h + (t * math.cos(2 * math.pi * i / n) + b * math.sin(2 * math.pi * i / n)) * r, s)) for i in range(n)]; F.append(tuple(range(q, q + n))[::1 if s > 0 else -1])
-    return _mesh('dt', V, F, m) if F else None
-def grid(P, du, dv, sl=-.13):                                                              # staggered points inside an outline, rows following the slope
-    us, vs = [q[0] for q in P], [q[1] for q in P]; out = []; j = 0; v = min(vs) - 10
-    while v < max(vs) + 14:
-        u = min(us) + (du / 2 if j % 2 else 0)
-        while u < max(us):
-            w = v + sl * (u - min(us))
-            if inside(P, u, w) and all(inside(P, u + a, w + b) for a, b in ((1.2, 0), (-1.2, 0), (0, 1.2), (0, -1.2))): out.append((u, w))
-            u += du
-        v += dv; j += 1
+# PORTABLE NUKABOOM cage launcher (game id pnk, build id pnx). Shares camera and chassis with Opp Stoppa, on Rare Grade/Portable Nukaboom.jpg. Maker words and marks are our own.
+# Moving: Trigger. Glow: GlowCyan (reticles); glass: OpticGlass.
+_v = open(os.path.join(_d, 'vgx_parts.py'), encoding='utf8').read().split('\ndef build_barrel()')[0]
+exec(_v.replace("\"'vgx_vp.py'\"", "\"'pnx_vp.py'\""))
+def _grab(fn, *names):
+    t = open(os.path.join(_d, fn), encoding='utf8').read().split('\n')
+    for n in names:
+        i = next(k for k, l in enumerate(t) if l.startswith('def ' + n + '(')); j = i + 1
+        while j < len(t) and t[j].startswith((' ', '\t')): j += 1
+        exec('\n'.join(t[i:j]), globals())
+_grab('ptx_parts.py', 'st', 'solid', 'soft', 'ibox'); _grab('vgx_parts.py', 'tryf'); _grab('dbx_parts.py', 'brush'); _grab('ltx_parts.py', 'mv', 'plan', 'seam', 'rings', 'dome_', 'xinv', 'braid'); _grab('lox_parts.py', 'solid', 'txs', 'wedge', 'sc', 'gear', 'spl', 'drum_', 'ins2', 'smoothp', 'ball_'); _grab('ptx_parts.py', '_dup2')
+XF, XB, XR = -277.0, -307.6, -442.8                                                        # chamber box: front plane, end of the grey band, rear plane
+CZ = 0.0; GLW = []; GPN = []; PLH = []; PLC = []; GLB_ = []; GDR = []; OPX = {}
+def decal(o, P, Y, m, e=.12):                                                              # paint that follows the surface: slice of the body pushed out a hair
+    q = _dup2(o); q = cut(q, yprism(tri(mx(P, Y)), -70, 70, m), op='INTERSECT'); me = q.data; me.update(); k = (at3(1, 0, 0) - at3(0, 0, 0)).length
+    n = [v.normal.copy() for v in me.vertices]
+    for v, a in zip(me.vertices, n): v.co += a * e * k
+    me.materials.clear(); me.materials.append(m)
+    for f in me.polygons: f.material_index = 0
+    return q
+def crown(o, LV, sh=.42):                                                                  # narrows a finished part with height: LV = [(z, width factor)], facets split at every level so plates and screws stay on the surface
+    O0, Xa, Ya, Za = at3(0, 0, 0), at3(1, 0, 0), at3(0, 1, 0), at3(0, 0, 1); ex, ey, ez = Xa - O0, Ya - O0, Za - O0; k2 = ez.length_squared; bm = bmesh.new(); bm.from_mesh(o.data)
+    for z, _ in LV[:-1]: bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=O0 + ez * z, plane_no=ez.normalized(), dist=1e-7)
+    for v in bm.verts:
+        d = v.co - O0; y, z = d.dot(ey) / k2, d.dot(ez) / k2
+        if z <= LV[0][0]: continue
+        for (a, fa), (b, fb) in zip(LV, LV[1:]):
+            if z <= b or b == LV[-1][0]: g = fa + (fb - fa) * min(1.0, (z - a) / (b - a)); break
+        dy = y * (g - 1); v.co += ey * dy - ex * abs(dy) * sh * 0
+    bm.normal_update(); bm.to_mesh(o.data); bm.free(); return o
+def pill(a, b, w):                                                                         # stadium outline (px) from centre a to centre b, half height w
+    t = math.atan2(b[1] - a[1], b[0] - a[0]); return [(a[0] + w * math.cos(t + math.pi / 2 + math.pi * i / 6), a[1] + w * math.sin(t + math.pi / 2 + math.pi * i / 6)) for i in range(7)] + [(b[0] + w * math.cos(t - math.pi / 2 + math.pi * i / 6), b[1] + w * math.sin(t - math.pi / 2 + math.pi * i / 6)) for i in range(7)]
+def wing(u, v, k, Y, s, m):                                                                # our own mark: split shield with three stepped feathers a side
+    out = [pl([(u - .16 * k, v - .1 * k), (u, v - .42 * k), (u + .16 * k, v - .1 * k), (u + .1 * k, v + .36 * k), (u, v + .55 * k), (u - .1 * k, v + .36 * k)], Y, .25, .02, m, s, .1)]
+    for g in (1, -1):
+        for i, (a, b) in enumerate(((1.0, -.62), (.8, -.3), (.55, .02))): out.append(pl([(u + g * .22 * k, v + (.02 + i * .16) * k), (u + g * a * k, v + b * k), (u + g * (a - .06) * k, v + (b + .22) * k), (u + g * .22 * k, v + (.13 + i * .16) * k)], Y, .25, .02, m, s, .1))
     return out
-def off(L, d):                                                                             # px polyline moved sideways
+def Q3(u, v, y): q = CAM.at_y(u, v, y); return at3(q[0], y, q[1])
+def yl(u, v, Y, prof, m, s=1, n=64):                                                        # lathe about a cross axis; prof = [(y mm, r)], centre read on plane Y
+    q = CAM.at_y(u, v, Y); y0, y1 = prof[0][0], prof[-1][0]
+    if y1 == y0: y1 = y0 + 1e-3
+    return lathe3(at3(q[0], s * y0, q[1]), at3(q[0], s * y1, q[1]), [((y - y0) / (y1 - y0), r) for y, r in prof], m, n)
+def limb(L, r, m, n=40):                                                                   # rounded strut through (u, v, y[, r]) points with a blended radius, both sides
     out = []
-    for i, q in enumerate(L):
-        a, b = L[max(i - 1, 0)], L[min(i + 1, len(L) - 1)]; k = math.dist(a, b) or 1; out.append((q[0] - (b[1] - a[1]) / k * d, q[1] + (b[0] - a[0]) / k * d))
+    for s in (1, -1):
+        C = smoothp([mir(Q3(*q[:3]), s) for q in L], 8); k = (at3(1, 0, 0) - at3(0, 0, 0)).length; R_ = [(q[3] if len(q) > 3 else r) for q in L]; V = []; F = []; N = None; K_ = len(C)
+        for i, p in enumerate(C):
+            T = (C[min(i + 1, K_ - 1)] - C[max(i - 1, 0)]).normalized(); N = (N - T * N.dot(T)).normalized() if N else T.orthogonal().normalized(); B_ = T.cross(N); t = i / (K_ - 1) * (len(R_) - 1); j = min(int(t), len(R_) - 2); r_ = (R_[j] + (R_[j + 1] - R_[j]) * (t - j)) * k
+            V += [tuple(p + (N * math.cos(2 * math.pi * g / n) + B_ * math.sin(2 * math.pi * g / n)) * r_) for g in range(n)]
+        for i in range(K_ - 1): F += [(i * n + g, i * n + (g + 1) % n, (i + 1) * n + (g + 1) % n, (i + 1) * n + g) for g in range(n)]
+        F += [tuple(range(n))[::-1], tuple(range((K_ - 1) * n, K_ * n))]; out.append(fix_(mat(_mesh('limb', V, F, m), m)))
     return out
-def ridge(H, r, s, m):                                                                     # raised wire lying on the skin: left foot, crest, right foot
-    V = []; F = []
-    for i, (q, n) in enumerate(H):
-        d = (H[min(i + 1, len(H) - 1)][0] - H[max(i - 1, 0)][0]); b = n.cross(d); b = b.normalized() if b.length > 1e-9 else n.orthogonal().normalized(); V += [tuple(mir(q - b * r - n * .03, s)), tuple(mir(q + n * r * .9, s)), tuple(mir(q + b * r - n * .03, s))]
-    for i in range(len(H) - 1):
-        for k in (0, 1): e = [3 * i + k, 3 * i + k + 1, 3 * i + k + 4, 3 * i + k + 3]; F.append(e if s < 0 else e[::-1])
-    return _mesh('rd', V, F, m)
-def braid(T, L, w, s, m, per=11.0, r=.22):                                                  # engraved border: two rails and a two-strand plait between them
-    L = cmo(L, .9); D = [0.0]
-    for a, b in zip(L, L[1:]): D.append(D[-1] + math.dist(a, b))
-    o = [lnC(T, off(L, w), s, m, r * 1.15, .04, 3), lnC(T, off(L, -w), s, m, r * 1.15, .04, 3)]
-    for ph in (0, math.pi):
-        Q = [(q[0] + (e[0] - q[0]) * math.sin(2 * math.pi * d / per + ph), q[1] + (e[1] - q[1]) * math.sin(2 * math.pi * d / per + ph)) for q, e, d in zip(L, off(L, w * .76), D)]; H = [hit(T, *q) for q in Q]; o.append(ridge([h for h in H if h[0] is not None], r, s, m))
+def drape(o, T, s, h=.45):                                                                 # lay a thin sticker on a leaning wall
+    k = (at3(0, 1, 0) - at3(0, 0, 0)).length; ys = [abs(v.co.y) for v in o.data.vertices]; mid = (min(ys) + max(ys)) / 2
+    for v in o.data.vertices:
+        h_ = T.ray_cast(Vector((v.co.x, s * 200 * k, v.co.z)), Vector((0, -s, 0)))
+        if h_[0] is not None: v.co.y = h_[0].y + s * k * (h if abs(v.co.y) > mid else -.35)
     return o
-def curl(T, u, v, r, s, m, f=1, a0=0.0, turns=1.2, w=.26): return lnC(T, [(u + r * (1 - .8 * i / 16) * math.cos(a0 + f * turns * 2 * math.pi * i / 16), v + r * (1 - .8 * i / 16) * math.sin(a0 + f * turns * 2 * math.pi * i / 16)) for i in range(17)], s, m, w, .05, 1.2)
-def cap_(u, v, Y, r, s, m, m2=None): return [disc(u, v, Y + .12, r * 1.25, 1.2, s, M['blk'], 24), disc(u, v, Y + .3, r, 1.4, s, m, 24), disc(u, v, Y + .34, r * .5, 1.2, s, m2 or M['blk'], 6)]
+def flare(o, L, Y, d, w, m, k=5):                                                          # rounded scoop round a through opening: outline L grows by w over the last d mm of depth
+    P = [Vector((a, b)) for a, b in mx(cr(L, 2, .22), Y)]; n = len(P); ar = sum(P[i].x * P[(i + 1) % n].y - P[(i + 1) % n].x * P[i].y for i in range(n)); g = 1 if ar > 0 else -1; N = []
+    for i in range(n): t = (P[(i + 1) % n] - P[i - 1]).normalized(); N.append(Vector((t.y, -t.x)) * g)
+    N = [(N[i - 1] + N[i] * 2 + N[(i + 1) % n]).normalized() for i in range(n)]; lv = [(w * (1 - math.cos(math.pi / 2 * j / k)), Y - d + d * math.sin(math.pi / 2 * j / k)) for j in range(k + 1)] + [(w, Y + 6)]
+    for s in (1, -1):
+        V = [tuple(at3((P[i] + N[i] * e).x, s * y, (P[i] + N[i] * e).y)) for e, y in lv for i in range(n)]; F = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(lv) - 1) for i in range(n)] + [tuple(range(n))[::-1], tuple(range((len(lv) - 1) * n, len(lv) * n))]
+        b = fix_(mat(_mesh('flr', V, F, m), m)); bm = bmesh.new(); bm.from_mesh(b.data); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], ngon_method='EAR_CLIP'); bm.to_mesh(b.data); bm.free(); cut(o, b)
+    return o
+def strip(L, R_): return [[L[i], R_[i], R_[i + 1], L[i + 1]] for i in range(len(L) - 1)]
+def bolt(u, v, Y, r, s, p, m=None): p += [disc(u, v, Y + .1, r * 1.28, 1.2, s, M['blk'], 36), disc(u, v, Y + .7, r, 1.8, s, m or M['stl2'], 36), disc(u, v, Y + .85, r * .5, 1.4, s, M['blk'], 6)]
+def _ax(): O0 = at3(0, 0, 0); return O0, at3(1, 0, 0) - O0, at3(0, 1, 0) - O0, at3(0, 0, 1) - O0
+def sl(u, v):                                                                              # photo px on the leaning face y + z = 73 -> (x, -t), t = mm down the lean
+    r = CAM.ray(u, v); A = np.array([CAM.X, CAM.Z - CAM.Y, -r]).T; q = np.linalg.solve(A, -(CAM.T + CAM.Y * 73.0)); return float(q[0]), -(28.0 - float(q[1])) * math.sqrt(2)
+def lean(o, s=1):                                                                          # stand a flat piece (x, height, -t) up on the leaning face
+    O0, ex, ey, ez = _ax(); k2 = ez.length_squared; c = math.sqrt(.5)
+    for v in o.data.vertices: d = v.co - O0; h, t = d.dot(ey) / k2, -d.dot(ez) / k2; v.co = O0 + ex * (d.dot(ex) / k2) + ey * s * (45 + c * (h + t)) + ez * (28 + c * (h - t))
+    return fix_(o)
+def slp(P, h0, h1, m, s=1): return lean(yprism(tri([sl(*q) for q in P]), h0, h1, m), s)
+def slt(st_, a, b, m, h, s=1): A, B = sl(*a), sl(*b); return lean(txm(st_, A, B, .1, m, h), s)
+def txm(st_, A, B, Y, m, h):                                                               # lettering straight in mm on the side plane
+    pa, pb = CAM.proj(A[0], Y, A[1]), CAM.proj(B[0], Y, B[1]); return txr(st_, tuple(pa[:2]), tuple(pb[:2]), Y, 1, m, h)
+def fx(P, x=None): return [CAM.at_x(u, v, XF if x is None else x) for u, v in P]
+def xp2(P, x0, x1, m): return [xprism(P, x0, x1, m), xprism([(-y, z) for y, z in P][::-1], x0, x1, m)]    # both halves
+def cylx(y, z, x0, x1, r, m, c=1.0, n=48): return lathe3(at3(x0, y, z), at3(x1, y, z), [(0, 0), (0, r - c), (c / abs(x1 - x0), r), (1 - c / abs(x1 - x0), r), (1, r - c), (1, 0)], m, n)
+def tread(P, Y, s, m, st=3.2, r=.75):                                                      # raised pip grid inside an outline: rubber and mesh pads
+    Q = mx(P, Y); X_ = [q[0] for q in Q]; Z_ = [q[1] for q in Q]; V, F = [], []
+    ins = lambda x, z: sum(((Q[i][1] > z) != (Q[i - 1][1] > z)) and x < (Q[i - 1][0] - Q[i][0]) * (z - Q[i][1]) / (Q[i - 1][1] - Q[i][1]) + Q[i][0] for i in range(len(Q))) % 2
+    z, k = min(Z_), 0
+    while z < max(Z_):
+        x = min(X_) + (k % 2) * st / 2
+        while x < max(X_):
+            if all(ins(x + a, z + b) for a, b in ((r * 1.3, 0), (-r * 1.3, 0), (0, r * 1.3), (0, -r * 1.3))):
+                n = len(V); V += [tuple(at3(x + r * f * math.cos(j * math.pi / 3), s * (Y + e), z + r * f * math.sin(j * math.pi / 3))) for f, e in ((1, -.3), (.62, .5)) for j in range(6)]; F += [(n + j, n + (j + 1) % 6, n + 6 + (j + 1) % 6, n + 6 + j) for j in range(6)] + [tuple(range(n + 6, n + 12))]
+            x += st
+        z += st * .87; k += 1
+    return fix_(mat(_mesh('trd', V, F, m), m))
+GDR = []
+OC = [(8.3, 25.7), (22.0, 4.6), (22.0, -4.7), (8.3, -25.7)]                                # barrel: half of its eight-sided section
+def ohw(z):
+    if z > 25.7 or z < -25.7: return 0
+    return float(_np.interp(z, [-25.7, -4.7, 4.6, 25.7], [8.3, 22.0, 22.0, 8.3]))
+def osf(u, v):                                                                             # photo px -> (x, z) on the near skin of the barrel
+    y = 22.0
+    while y > 0:
+        x, z = CAM.at_y(u, v, y)
+        if y <= ohw(z): return x, z
+        y -= .2
+    return CAM.at_y(u, v, 8.3)
+def ocut(o, P, y0, m): Q = tri([osf(*q) for q in P]); return cut(cut(o, yprism(Q, y0, 60, m)), yprism(Q, -60, -y0, m))
+def onb(P, h, m, s, r=.35): return mat(tube_path('onb', [(lambda q: at3(q[0], s * (ohw(q[1]) + h), q[1]))(osf(*q)) for q in P], r, m, 6), m)
+def cab(L, r, m, dk, both=True):                                                           # braided copper hose on both sides
+    p = []
+    for s in ((1, -1) if both else (1,)): q = braid(L, r, m, dk); q2 = flipy(braid([(*CAM.proj(CAM.at_y(u, v, y)[0], -y, CAM.at_y(u, v, y)[1]), -y) for u, v, y in L], r, m, dk)); p += [q] if s > 0 else [flipy(q)]; bpy.data.objects.remove(q2)
+    return p
+def flipy(o):
+    for v in o.data.vertices: v.co.y = -v.co.y
+    o.data.flip_normals(); return o
+def pipe(L, r, m, s, n=12):
+    C = smoothp([mir(Q3(*q), s) for q in L], 8); return mat(tube_path('pip', C, r, m, n), m)
+def fit(A, B, r, prof, m, s, n=40): return lathe3(mir(Q3(*A), s), mir(Q3(*B), s), [(t, r * k) for t, k in prof], m, n)
+_grab('hmr_parts.py', 'zprism')
+zpr = zprism
 
-def build_barrel():
-    D, K, G = M['jkt'], M['blk'], M['gold']; p = []; xs = Xp(166, 415, 0)
-    p.append(lx(0, 0, [(0, 11.2), (0, 12.6), (-.9, 13.7), (xs, 13.7), (xs - .3, 13.1), (xs - 1.3, 13.1), (xs - 1.6, 13.6), (xs - 8, 13.2), (xs - 16, 12.4), (-130, 12.2), (-130, 10.6), (-1, 10.6)], M['bar'], 72)); facemat(p[-1], lambda n, c: math.hypot(c.y, c.z) < 11 and c.x < -.95, M['blk']); p.append(lx(0, 0, [(-26, .3), (-26, 10.8), (-128, 10.8), (-128, .3)], K, 24)); p.append(lx(0, 0, [(.05, 11.3), (.05, 12.5), (-1, 12.5), (-1, 11.3)], M['cop'], 72))
-    x0, x1 = -89.6, -268
-    j = lx(0, 0, [(x0 - 1.4, 18.4), (x0, 19.4), (x0, 22.2), (x0 - 1.4, JR), (x1, JR), (x1, 18.2)], D, 144)
-    C = []
-    for k in range(12):
-        a = math.radians(-32 + 30 * k + 29.6 * 0)
-        for i in range(6):
-            x = -118.6 - 24.45 * i - (12.2 if k % 2 else 0)
-            if x < -243 or (k == 1 and i == 0 and 0): continue
-            C.append((x, a))
-    for x, a in C:
-        c, s_ = math.cos(a), math.sin(a); cut(j, lathe3(at3(x, 14 * c, 14 * s_), at3(x, 40 * c, 40 * s_), [(0, 0), (0, 5.3), (1, 5.3), (1, 0)], K, 24))
-        p.append(mat(tube_path('hr', [at3(x + 5.45 * math.cos(q), JR * math.cos(a + 5.45 * math.sin(q) / JR) * .997, JR * math.sin(a + 5.45 * math.sin(q) / JR) * .997) for q in [2 * math.pi * i / 24 for i in range(25)]], .32, M['jk2'], 5), M['jk2']))
-    # arched badge recess on both sides of the front collar
-    for s in (1, -1):
-        A = [(212, 400), (240, 397), (252, 399), (259, 405), (262, 414), (259, 424), (250, 431), (214, 438)]; E = [onc(u, v, JR) for u, v in cr(A, 2, .22)]; E = [(max(x, x0 - 40) if 0 else x, a) for x, a in E]; E = [(x + (3 if i in () else 0), a if s > 0 else math.pi - a) for i, (x, a) in enumerate(E)]
-        cut(j, rcut(E, JR - 1.3, JR + 6, M['jk3']))
-    facemat(j, lambda n, c: math.hypot(c.y, c.z) < JR - .7 and c.x > x1 + 1 and abs(n.x) < .9999 and c.x < x0 - 3, M['blk']); p.append(j); T = tree(j); p.append(lx(0, 0, [(-94, .3), (-94, 17.6), (-262, 17.6), (-262, .3)], K, 40)); p.append(lx(0, 0, [(x1 + 5, JR - 1), (x1 + 5, 24.2), (x1 + 1, 24.6), (x1 - 4, 24.6), (x1 - 4, JR - 1)], K, 96)); p.append(lx(0, 0, [(x0 + .06, 19.5), (x0 + .06, 22.1), (x0 - 1, 22.1), (x0 - 1, 19.5)], M['jk2'], 96))
-    for s in (1, -1):
-        for L in ([(217, 404), (218, 418), (219, 431)], [(217, 405), (228, 412), (236, 403), (244, 408), (254, 413.6), (244, 418), (236, 424), (228, 416), (219, 430)], [(222, 404), (232, 416), (240, 428), (247, 419)], [(222, 431), (232, 418), (240, 405), (247, 412)], [(218, 418), (226, 421), (235, 420), (246, 414)]): addp(p, lnC(T, cmo(L, 2), s, G, .28, .02, 2))
-        for u, v, r, f in ((225, 409, 3.4, 1), (226, 425, 3.4, -1), (237, 410, 3, 1), (238, 421, 3, -1)): addp(p, curl(T, u, v, r, s, G, f))
-        # rear collar scrollwork: border line and a leaf spearhead
-        ar = lambda a0, a1, x: mat(tube_path('ga', [at3(x, s * (JR + .05) * math.cos(math.radians(a0 + (a1 - a0) * i / 24)), (JR + .05) * math.sin(math.radians(a0 + (a1 - a0) * i / 24))) for i in range(25)], .3, G, 6), G)
-        p += [ar(-60, 84, -259.4), ar(-34, 38, -256.6)]
-        for L in ([(493, 381.6), (502, 377), (509, 368), (514, 354)], [(493, 382), (503, 388), (510, 396), (516, 408)], [(500, 380), (508, 384), (516, 380), (520, 372)], [(504, 375), (511, 378), (517, 390), (518, 400)]): addp(p, lnC(T, cmo(L, 2), s, G, .28, .05, 2))
-        for u, v, r, f in ((513, 369, 5, 1), (509, 381, 3.6, -1), (514, 389, 4.4, 1), (515, 401, 3, -1), (515, 358, 3, 1), (505, 336, 3, 1), (500, 329, 2.4, -1)): addp(p, curl(T, u, v, r, s, G, f, .6))
-    return J('Barrel', p)
+_grab('anx_parts.py', 'crown', 'pill')
 
-US = [(493, 274.6), (500, 289), (510, 300), (524, 313), (531, 329), (536, 350), (537, 387.6), (556, 385.4), (572, 380.6), (583, 372), (589, 362), (592, 356.6), (790, 330.6), (798, 332.6), (813, 340.4), (820, 341.4), (881, 332.4), (881, 302), (848, 306.4), (841, 302), (835, 291), (829, 262), (824, 246), (819, 238)]
-MR = [(537, 388), (556, 385.8), (572, 381), (583, 372.4), (589, 362.4), (592, 357), (790, 331), (798, 333), (813, 340.8), (820, 341.8), (881, 332.8), (881.6, 364.4), (850, 370), (841, 375), (834.6, 387), (800, 391.4), (577, 427), (568, 426.4), (558, 421), (548, 411), (541, 400)]
-RB = [(820, 238), (825, 246), (830, 262), (836, 291), (842, 301.6), (848, 306), (966, 290.6), (982, 284), (992, 274), (997, 258), (998, 236), (994, 215.6), (992, 205), (815, 226)]
-CO = [(882, 302.4), (966, 291.2), (983, 285), (993, 275), (998.4, 258), (999.4, 236), (995, 215), (1012, 212.6), (1020, 218), (1025, 235), (1031, 263), (1036, 280), (1043, 289.4), (1050, 291), (1050, 299), (904, 318.4), (892, 322), (885, 331), (882, 333)]
-CV = [(1013, 213), (1078, 208), (1153, 213), (1158, 234), (1167, 251), (1178, 261), (1191, 267.6), (1050, 290.6), (1043, 288.6), (1037, 279.6), (1032, 262.6), (1026, 235), (1020.6, 217)]
-MP = [(882.4, 334), (886, 330), (893, 322.6), (905, 319), (1050, 299.4), (1050, 291.4), (1223, 266.6), (1223, 274), (1181, 281), (1166, 288), (1157, 301), (1153, 317), (1156, 329), (1164, 336), (1174, 338), (1325, 313.4), (1326, 322), (1319, 335), (1307, 346.4), (1290, 351), (1226.6, 363.6), (1226, 354), (1210, 356.6), (1210, 366.6), (1172, 373), (1166, 367), (1159, 353), (1150, 350), (1068, 366.6), (1060, 363), (1052, 352), (1044, 349), (916, 374.4), (909, 374), (901, 366), (890, 363.4), (882.4, 364.4)]
-DK = [(537, 388), (541, 400), (548, 411), (558, 421), (568, 426.4), (577, 427), (800, 391.4), (834.6, 387), (841, 375), (850, 370), (882, 364.4), (890, 363.4), (904, 369), (904, 398), (897, 409), (531, 473.4), (536, 458)]
-W1, W2 = [(607, 324), (612, 320), (690, 310), (698, 311), (701, 317), (699, 324), (694, 327), (616, 338), (611, 337), (607, 331)], [(712, 312), (717, 308), (790, 298), (798, 299), (801, 304), (799, 311), (794, 314), (720, 325), (715, 323)]
-WR = [[(834, 258), (838, 254.6), (880, 250), (886, 251.6), (885.6, 259), (879, 283), (873, 288.6), (843, 294), (838, 291)], [(912, 251), (916.6, 246), (928, 244.4), (931.4, 248), (926, 278), (920, 283.4), (912, 284.6), (909, 281)], [(947, 248), (951.6, 243), (962, 241.6), (966, 245), (961, 275), (955, 280), (947, 281), (944, 277.6)]]
-SL = [[(900, 233), (907.6, 232), (909.6, 246), (904.6, 280), (900.4, 284), (897, 281), (901.6, 250)], [(931.6, 229), (940.6, 228), (943.6, 242), (939, 274), (935, 279), (931, 276), (935.4, 246)], [(967, 226), (976, 225), (978.4, 239), (973, 270), (969, 274.6), (965.6, 271), (970, 242)]]
-GB = [(541, 380), (556, 377.6), (569, 372), (577, 362), (580, 346), (582, 330), (589, 316), (600, 308), (612, 305.4), (700, 294), (795, 282.4), (806, 285), (813, 292), (818, 306), (823, 322), (832, 331), (844, 331.6), (876, 327)]
-def build_body():
-    S1, S2, R_1, K, G, D, A = M['ste'], M['stw'], M['mar'], M['blk'], M['gold'], M['dks'], M['brz']; p = []
-    core = xprism(secp(-3.0, 49.5, -28), -269, Xp(1062, 240, 20), M['msh']); p.append(core); p.append(xprism(secp(-3.0, -20, -48), -269, Xp(880, 380, 24), M['blk'])); p.append(xprism(secp(-3.0, 49.0, -40), Xp(1062, 240, 20) + .5, Xp(1140, 230, 20), M['brz'])); p.append(xprism(secp(-3.0, 8, -40), Xp(1138, 230, 20), Xp(1170, 300, 20), M['brz'])); Tm = tree(core)
-    o = skin(US, 0, S1); fr = xprism(secp(-3.4, 46, -60), 60, -268.6, A); cut(o, fr)
-    for W in (W1, W2): thru(o, cr(W, 1, .2), S1)
-    tl = xprism([(4.2, 40), (4.2, 90), (-4.2, 90), (-4.2, 40)], Xp(664, 249, 0), Xp(776, 239, 0), K); cut(o, tl); p.append(xprism([(4.6, 50), (4.6, 51), (-4.6, 51), (-4.6, 50)], Xp(662, 249, 0), Xp(778, 239, 0), K))
-    o = tidy(bevel(tidy(o), .45, 2, 30)); p.append(o); Tu = tree(o); p.append(lathe3(at3(Xp(792, 235, 0), 0, 50), at3(Xp(792, 235, 0), 0, 55.4), [(0, .3), (0, 5.4), (.7, 5.4), (1, 4.4), (1, .3)], S1, 32)); p.append(lathe3(at3(Xp(792, 235, 0), 0, 54), at3(Xp(792, 235, 0), 0, 55.6), [(0, .3), (0, 3), (1, 3), (1, .3)], M['gy2'], 24))
-    o = skinf(MR, -.5, R_1); cut(o, xprism(secp(-3.4, 46, -60), 60, -268.6, A)); p.append(tidy(bevel(tidy(o), .35, 1, 30))); Tr = tree(p[-1])
-    o = skin(DK, -.9, D); cut(o, xprism(secp(-3.4, 46, -47), 60, -268.6, A)); p.append(tidy(bevel(tidy(o), .6, 2, 30))); Td = tree(p[-1])
-    # front plate inside the rim
-    p.append(xprism(secp(-3.2, 45, -46.6), -266.4, -272, A)); bz = lambda y0, y1, z0, z1, x, m: p.append(xprism(hs([(y1, z1), (y1, z0)]), x, x - 3, m)); bz(0, 13.2, -43, -34.4, -265.9, M['bz2']); bz(0, 12.4, -42.3, -35.1, -265.7, M['bz3'])
-    for a in (1, -1): p.append(mat(tube_path('sc', [at3(-265.6, a * 3.2 * math.sin(t * 1.9) * (1 - t / 4), 29 + 9 * t / 3) for t in [i / 6 for i in range(19)]], .35, G, 6), G))
-    # rib housing over the feed
-    o = skin(RB, -1.1, M['rib'])
-    for W in WR: thru(o, cr(W, 1, .22), M['rib'])
-    for W in SL: thru(o, cr(W, 1, .2), K)
-    o = tidy(bevel(tidy(o), .4, 1, 30)); p.append(o); Tb = tree(o)
-    o = skin(CO, .1, S2); o = tidy(bevel(tidy(o), .45, 2, 30)); p.append(o); Tc = tree(o)
-    o = skin(CV, .7, S2); LS = [(1050, 200), (1055.6, 214), (1061, 234), (1070.6, 261.6), (1060.6, 263), (1053, 236), (1047, 214), (1043, 200)]; cut(o, cut(yprism(SP(LS), -90, 90, K), xprism(secp(-2.6, 49), 40, -1000, K))); o = tidy(bevel(tidy(o), .5, 2, 30)); p.append(o); Tv = tree(o)
-    SM = [(1048, 306), (1054, 301.6), (1100, 291), (1108, 291), (1112, 296), (1110, 304), (1104, 310), (1054, 320), (1048, 318)]
-    o = skinf(MP, 1.1, R_1); cut(o, cut(yprism(SP(cr(SM, 1, .2)), -90, 90, K), xprism(secp(-2.4), 40, -1000, K))); o = tidy(bevel(tidy(o), .5, 2, 30)); p.append(o); Tp = tree(o)
-    # top deck: rail, prow of the cover, bridge strip
-    zr = 57.6; r_ = xprism(hs([(7.4, zr), (10.4, zr - 2.4), (10.4, zr - 4.2), (8.4, zr - 6), (8.4, 48)]), Xp(815, 226, 8), Xp(992, 206, 8), M['ral']); u = 834.0
-    for i in range(9): xx = Xp(u, 224, 9); cut(r_, xprism([(20, zr - 2.8), (20, 80), (-20, 80), (-20, zr - 2.8)], xx + 2.9, xx - 2.9, M['fro'])); u += 18.4
-    p.append(bevel(r_, .35, 1, 30)); p.append(xprism(hs([(9.6, 52.4), (9.6, 50)]), Xp(812, 230, 8), Xp(1000, 206, 8), M['ral'])); o = cq([(1034, 212), (1040, 207.6), (1062, 205.6), (1070, 207), (1090, 220), (1040, 224)], 7.6, 7.6, 1.6, S2, r=1); p.append(bevel(o, .4, 1, 30)); p.append(cq([(1066, 211), (1119, 206), (1119.6, 212.6), (1086, 219), (1070, 219)], 6.4, 6.4, 1, A, r=1)); p.append(disc(1040, 214, 8.6, 2.6, 17, 1, M['gy3'], 24))
-    for s in (1, -1):
-        for W, q in ((W1, 3.7), (W2, 3.7), *((w, 3.7) for w in WR)):
-            W = cr(W, 1, .2); addp(p, dots(Tm, grid([(a + 1.6 if 0 else a, b) for a, b in W], q, 3.0), .62, s, K, .06, 6)); addp(p, *[lnC(t, W + W[:1], s, M['edg'], .24, .0, 4) for t in ((Tu,) if W[0][1] > 296 else (Tb,))])
-        for W in SL:
-            W = cr(W, 1, .2); k = off(W + W[:1], 0); GLR.append(cut(cut(yprism(tri([sp(*q) for q in W]), 0, 60 if s > 0 else -60, M['rgl']) if 0 else (yprism(SP([((a - c0[0]) * .8 + c0[0], (b - c0[1]) * .93 + c0[1]) for c0 in [(sum(x[0] for x in W) / len(W), sum(x[1] for x in W) / len(W))] for a, b in W]), *((2, 60) if s > 0 else (-60, -2)), M['rgl'])), xprism(secp(-2.9), 40, -1000, M['rgl']), op='INTERSECT'), xprism(secp(-6), 41, -1001, M['rgl']))); addp(p, lnC(Tb, W + W[:1], s, K, .3, .0, 4))
-        p += [q for q in braid(Tu, GB, 3.7, s, G) if q]
-        addp(p, lnC(Tu, cmo([(597, 354), (594, 344), (594, 330), (599, 318), (608, 313.6), (700, 302), (795, 290), (804, 293), (809, 301), (811.6, 318), (812.6, 338)], 3), s, K, .42, .0, 4), lnC(Tu, cmo([(598.6, 354), (595.6, 344), (595.6, 331), (600.4, 319.6), (609, 315), (700, 303.4), (795, 291.4), (803, 294.4), (807.6, 302), (810.2, 318), (811.2, 338)], 3), s, M['edg'], .16, .0, 4))
-        for u, v, r, f in ((570, 346, 4.4, 1), (576, 352, 4, -1), (572, 364, 3.6, 1), (824, 304, 3.4, -1), (823, 318, 3.6, 1), (828, 324, 3, -1)): addp(p, curl(Tu, u, v, r, s, G, f, 1.0))
-        addp(p, lnC(Tu, [(880, 303), (880, 331)], s, K, .4, .0, 4), lnC(Tu, [(495, 279), (501, 290), (511, 301.6), (524, 315), (530, 330), (534.6, 351), (535.6, 386)], s, M['cop'], .5, .0, 4), lnC(Tr, [(813.4, 342), (814, 388)], s, M['mr2'], .3, .0, 4), lnC(Tr, cmo([(575, 425), (575, 410), (580, 399), (590, 391), (600, 388), (622, 385)], 3), s, M['mr2'], .32, .0, 4), lnC(Tr, [(539, 389), (557, 386.8), (573, 382), (584, 373.4), (590, 363.4), (593, 358), (790, 332), (798, 334), (813, 341.8), (820, 342.8), (880, 333.8)], s, M['mr2'], .3, .0, 5), lnC(Tr, [(541.6, 400), (549, 411), (559, 420.6), (568, 425.6), (577, 426), (800, 390.4), (834, 386), (840, 374.6), (850, 369), (881, 363.4)], s, M['mr2'], .22, .0, 5))
-        for u, v in ((556, 441), (852, 393)): p += cap_(u, v, 25.1, 1.5, s, M['gy2'])
-        addp(p, lnC(Td, [(535.8, 392), (535.8, 455)], s, M['cop'], .4, .0, 5), lnC(Td, [(541, 466), (640, 448), (896, 404)], s, M['edg'], .16, .0, 8))
-        # housing trim, collar border, club badge
-        addp(p, lnC(Tb, [(822, 240), (828, 252), (833, 270), (838, 291), (844, 301), (850, 304), (966, 288.6), (980, 282.6), (990, 273), (995, 258), (996, 238), (993, 218)], s, K, .5, .0, 4), lnC(Tb, [(832, 246), (900, 238), (985, 227)], s, M['edg'], .24, .0, 6)); p += [q for u, v in ((874.6, 297.4), (945.4, 288.4), (978.6, 284)) for q in [skp(Tb, [(u - 4.6, v - 1), (u + 4.6, v - 2.4), (u + 4.6, v + 1.2), (u - 4.6, v + 2.4)], -.3, .12, s, K)] if q]
-        addp(p, lnC(Tc, cmo([(884, 329), (893, 321), (905, 317), (980, 307), (1041, 298.4)], 4), s, G, .24, .05, 5), lnC(Tc, cmo([(1000, 217), (1004, 230), (1003.6, 258), (999, 275), (990, 286), (972, 293), (884, 304)], 3), s, G, .2, .05, 4), lnC(Tc, cmo([(1003, 216), (1012, 215), (1019, 222)], 3), s, G, .22, .05, 3), lnC(Tc, [(882.8, 304), (882.8, 332)], s, K, .4, .0, 4))
-        BD = cr([(1016, 254), (1026, 264), (1023, 276), (1015, 282), (1007, 272), (1008, 260)], 2, .22); addp(p, lnC(Tc, BD + BD[:1], s, M['bz2'], .34, .05, 3))
-        for a, b in ((1012.6, 262.6), (1019.6, 263), (1013, 271.6), (1019.4, 272)): q = skp(Tc, [(a, b - 4.6), (a + 3.2, b), (a, b + 4.6), (a - 3.2, b)], -.3, .1, s, K); addp(p, q)
-        # cover border and window light
-        p += [q for q in braid(Tv, [(1029, 219), (1034, 236), (1038, 256), (1043, 272), (1050, 280), (1060, 281), (1110, 273.4), (1181, 263.6)], 3.0, s, G, 9.0, .2) if q]; addp(p, lnC(Tv, [(1058.6, 290.4), (1120, 281), (1188, 270)], s, K, .3, .0, 6), lnC(Tv, LS[1:4] , s, M['edg'], .24, .0, 4), lnC(Tv, LS[4:7], s, M['edg'], .24, .0, 4))
-        GLB_.append(cut(yprism(SP([(1057.6, 235), (1061.6, 234.6), (1063.6, 249.6), (1059.6, 250.4)]), *((4, 60) if s > 0 else (-60, -4)), M['bgl']), xprism(secp(-1.6), 40, -1000, M['bgl']), op='INTERSECT')); q = [lnC(Tv, L, s, M['bgl'], .22, .06, 3) for L in ([(1066, 239), (1067, 246)], [(1066, 239), (1068, 242.6), (1069.4, 238.4), (1070.4, 245.4)], [(1073.4, 238), (1074.4, 245)])]; GLB_.extend([k for k in q if k])
-        # maroon plate border, slot handle, name, marks
-        B1 = [(886.6, 361), (886.6, 338), (890, 329), (898, 323.6), (1040, 303.6), (1046, 303), (1042, 309), (1042, 317), (1047, 321.6), (1056, 321.4), (1104, 312), (1112, 306), (1115, 297), (1117, 290), (1124, 285), (1170, 277.6), (1221, 270)]; B2 = [(886.6, 361), (896, 362), (904, 365), (913, 371), (1048, 346), (1056, 350), (1065, 361), (1152, 346.6), (1161, 349), (1170, 365.6), (1174, 368.6), (1206, 363), (1207, 353.6), (1229, 350.6), (1230, 360), (1290, 348), (1305, 343.6), (1316, 333), (1322.6, 317), (1174, 341), (1163, 339), (1154, 331), (1150.6, 317), (1155, 300), (1165, 286), (1181, 278.6), (1222, 272.4)]
-        for L in (B1, B2): addp(p, lnC(Tp, L, s, G, .26, .06, 4))
-        for u, v, r, f in ((890, 354, 3.4, 1), (893, 358, 2.6, -1), (1064, 356, 2.6, 1), (1158, 285, 3.6, 1), (1165, 282, 3, -1), (1153, 288, 2.4, 1), (1166, 352, 3, 1), (1172, 362, 3.4, -1), (1178, 366, 2.4, 1), (1197, 360, 3, 1), (1203, 354, 3.6, -1), (1209, 349, 3.6, 1), (1217, 346.6, 3.8, -1), (1225, 346, 3.6, 1), (1232, 349, 3.4, -1), (1238, 354, 2.8, 1), (1316, 322, 2.8, 1), (1312, 330, 3.2, -1), (1306, 336.6, 3, 1), (1299, 341, 2.8, -1), (1292, 345, 2.4, 1)): addp(p, curl(Tp, u, v, r, s, G, f, .8))
-        addp(p, lnC(Tp, cmo([(1186, 366), (1194, 362), (1200, 354), (1208, 345.6), (1218, 343), (1228, 344), (1236, 351), (1247, 356)], 2.4), s, G, .24, .06, 3), rim(SM + SM[:1], 25.0, s, K, .4)); p.append(cq([(1052, 303), (1069, 300.6), (1073, 305), (1072, 315), (1068, 318.6), (1054, 320), (1050, 314)], 30.6, 4.6, 1.2, M['gy2'], r=1, y=s * 26.4)); p.append(cq([(1066, 302), (1072, 302), (1072, 316), (1066, 317.6)], 31.4, 1.6, .5, M['gy3'], r=.8, y=s * 29.8))
-        HX = [(928.4, 319), (943, 327), (943, 345.6), (926.6, 358.4), (914, 348), (914, 330.6)]; h2 = [((a - 928.4) * .74 + 928.4, (b - 338.6) * .74 + 338.6) for a, b in HX]
-        for L, r in ((HX + HX[:1], .62), (h2 + h2[:1], .3), ([(921, 347), (921.6, 332), (928.6, 341), (936, 330), (936, 344)], .62)): addp(p, lnC(Tp, L, s, M['slv2'], r, .06, 4))
-        p.append(txr('HERE COMES THE PAIN', (949, 337), (1035, 323.4), 27.15, s, M['gl2'], 8.0))
-        # own lion mask: swept mane strokes round a plain face
-        for ring, (n, k0, k1, w) in enumerate(((24, .0, .62, .40), (28, .3, .84, .36), (30, .5, 1.0, .30))):
-            for i in range(n):
-                a = 2 * math.pi * (i + .5 * (ring % 2)) / n; ca, sa = math.cos(a), math.sin(a); st = (1133.4 + 7.6 * ca, 315 + (13 if sa < 0 else 15) * sa); en = (1133.6 + 16.4 * ca * (1 - .35 * max(0, sa)), 314.6 + (22 if sa < 0 else 27) * sa + 7 * abs(ca)); g = lambda q, b: (st[0] + (en[0] - st[0]) * q + b * ca * 2.4, st[1] + (en[1] - st[1]) * q - b * 2.6 * abs(ca))
-                addp(p, lnC(Tp, cmo([g(k0, .4 * k0), g((k0 + k1) / 2, 1), g(k1, .25)], 2.0), s, M['gl2'], w * 1.15, .07, 2.0))
-        fc = [(1126.4, 307), (1128, 303.6), (1131, 305), (1136, 304.4), (1138.4, 302.6), (1140.4, 305.6), (1140.6, 313), (1139.4, 319), (1138, 325), (1136, 330), (1133.4, 332), (1130.6, 330.4), (1128.6, 325.6), (1126.8, 319.6), (1125.8, 313)]; addp(p, skp(Tp, fc, -.4, .22, s, M['gl2'])); Tf = tree(p[-1])
-        for L, w in (([(1126.8, 310.6), (1129.4, 309.4), (1131.6, 311.4)], .34), ([(1140, 309.4), (1137.6, 308.6), (1135.6, 310.8)], .34), ([(1128.4, 312.2), (1131, 312.6)], .42), ([(1138.8, 311), (1136.2, 311.8)], .42), ([(1131.6, 311.4), (1132, 319.4)], .2), ([(1135.6, 310.8), (1135.2, 319)], .2), ([(1131, 319.6), (1133.4, 321.6), (1136, 319)], .5), ([(1133.4, 321.6), (1133.4, 324.4)], .24), ([(1129.8, 326), (1133.4, 324.4), (1137, 325.2)], .28), ([(1131.6, 328.4), (1135, 328)], .3), ([(1133.4, 304.6), (1133.4, 308.6)], .2)): addp(p, lnC(Tf, L, s, K, w, .03, 1.6))
-    return J('Body', p)
 
-def pod(st, s, m, n=40):                                                                   # tapered round pod along the bore: stations (u, v top, v bottom, y centre)
-    V = []; F = []
-    for u, a, b, y in st:
-        x = Xp(u, (a + b) / 2, y); z0, z1 = CAM.at_y(u, b, y)[1], CAM.at_y(u, a, y)[1]; r = max(.3, (z1 - z0) / 2 * .985); V += [tuple(at3(x, s * (y + r * math.cos(2 * math.pi * i / n)), (z0 + z1) / 2 + r * math.sin(2 * math.pi * i / n))) for i in range(n)]
-    for k in range(len(st) - 1): F += [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for i in range(n)]
-    F += [tuple(range(n)), tuple(range((len(st) - 1) * n, len(st) * n))]; return fix_(_mesh('pod', V, F, m))
-def build_lower():
-    K, D, S = M['blk'], M['dks'], M['gy3']; p = []
-    # finned handguard rail
-    o = cq([(584, 430), (829, 392.6), (829, 420), (823, 430.6), (812, 433), (580, 474), (574, 473.2), (567, 468), (576, 461), (581, 446)], 23.6, 23.6, 3.4, M['fin'], r=1.6)
-    for a, b in ((619, 631), (662.6, 675), (706, 718), (750, 761), (789, 800)):
-        q = lambda u: 424.6 - (u - 619) * .154; P = cr([(a + 1, 480), (a, q(a) + 6), (a + 2, q(a) + 1), ((a + b) / 2, q((a + b) / 2)), (b - 2, q(b) + 1), (b, q(b) + 5), (b, 476)], 1, .2)
-        for s in (1, -1): cut(o, yprism(tri(mx(P, 23.6)), *((21.4, 60) if s > 0 else (-60, -21.4)), M['shd']))
-        x0, x1 = Xp(a, 450, 20), Xp(b, 450, 20); cut(o, xprism([(40, -80), (40, -54.6), (-40, -54.6), (-40, -80)], x0, x1, M['shd']))
-    p.append(bevel(o, .5, 2, 28)); T = tree(o)
+PNL = []; FRO = []; xf_ = -140
+def slab_free(ROWS, pw, m, n=56, sub=5):                                                   # hand form: rounded sections between the traced front and back edges, smoothed along the length
+    A = [CAM.at_y(*r[0], 0) + CAM.at_y(*r[1], 0) + (r[2],) for r in ROWS]; A = [tuple(2 * a - b for a, b in zip(A[0], A[1]))] + A + [tuple(2 * a - b for a, b in zip(A[-1], A[-2]))]; C = []
+    for i in range(1, len(A) - 2):
+        for j in range(sub + (i == len(A) - 3)): t = j / sub; C.append([.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3) for a, b, c, d in zip(*A[i - 1:i + 3])])
+    V = []
+    for fx_, fz, bx, bz, w in C:
+        for i in range(n): t = 2 * math.pi * i / n; e = lambda q: math.copysign(abs(q) ** (2 / pw), q); g = e(math.cos(t)); V.append(tuple(at3((fx_ + bx) / 2 + (fx_ - bx) / 2 * g, w * e(math.sin(t)), (fz + bz) / 2 + (fz - bz) / 2 * g)))
+    K_ = len(C); F = [(n * k + i, n * k + (i + 1) % n, n * k + n + (i + 1) % n, n * k + n + i) for k in range(K_ - 1) for i in range(n)] + [tuple(range(n))[::-1], tuple(n * (K_ - 1) + i for i in range(n))]
+    return fix_(mat(_mesh('gf', V, F, m), m))
+def skin_(sec, P, Y, m, x0=20, x1=-1650): return cut(xprism(sec() if callable(sec) else sec, x0, x1, m), yprism(tri(mx(P, Y)), -80, 80, m), op='INTERSECT')      # layer that follows the section, cut to a traced side outline
+def groove(o, sec, P, Y, dep, m): c = cut(xprism(sec(5), 30, -900, m), xprism(sec(-dep), 40, -910, m)); return cut(o, cut(c, yprism(tri(mx(P, Y)), -80, 80, m), op='INTERSECT'))
+def spl_(P, n=6):                                                                          # smooth curve through traced points
+    P = [(P[0][0] * 2 - P[1][0], P[0][1] * 2 - P[1][1])] + list(P) + [(P[-1][0] * 2 - P[-2][0], P[-1][1] * 2 - P[-2][1])]; o = []
+    for a, b, c, d in zip(P, P[1:], P[2:], P[3:]): o += [tuple(.5 * (2 * b[k] + (c[k] - a[k]) * q + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * q * q + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * q ** 3) for k in (0, 1)) for q in [i / n for i in range(n)]]
+    return o + [P[-2]]
+def flare(o, L, Y, d, w, m, k=6, A=50):                                                    # rounded scoop round an opening that meets the wall in a crisp crease, so big flat walls shade cleanly
+    P = [Vector((a, b)) for a, b in mx(cr(L, 2, .22), Y)]; n = len(P); ar = sum(P[i].x * P[(i + 1) % n].y - P[(i + 1) % n].x * P[i].y for i in range(n)); g = 1 if ar > 0 else -1
+    N = [Vector((q.y, -q.x)) * g for q in [(P[(i + 1) % n] - P[i - 1]).normalized() for i in range(n)]]; N = [(N[i - 1] + N[i] * 2 + N[(i + 1) % n]).normalized() for i in range(n)]; A = math.radians(A); lv = [(w * (1 - math.cos(A * j / k)) / (1 - math.cos(A)), Y - d + d * math.sin(A * j / k) / math.sin(A)) for j in range(k + 1)]; lv.append((lv[-1][0] + 6 * (lv[-1][0] - lv[-2][0]) / (lv[-1][1] - lv[-2][1]) * .5, Y + 3))
     for s in (1, -1):
-        for u0, v0 in ((594, 432), (637.6, 425), (680.6, 418.6), (722.6, 412), (766, 405.6), (805, 400)):
-            L = [(u0 + a, v0 + b - .15 * a) for a, b in ((2, 6), (10, 6), (18.4, 5.6), (6, 13), (15, 13), (2, 19.6), (10.4, 19.6), (18.4, 19), (6, 26), (15, 26))]
-            addp(p, dots(T, L, 1.35, s, M['gy3'], .03, 14), dots(T, L, 1.08, s, K, .06, 12))
-    # belly block in front of the trigger, bridge plate under the maroon plate
-    o = cq([(836, 392), (842, 379), (850, 373), (880, 367), (904, 370), (904, 394), (896, 405), (836, 416)], 24.6, 24.6, 1.6, M['stk'], r=1); p.append(bevel(o, .5, 2, 25))
-    o = cq([(900, 372), (980, 362), (1034, 350), (1030, 360), (1028, 372), (975, 374), (968, 376), (934, 380), (906, 381)], 18, 18, 2, D, r=1); p.append(bevel(o, .5, 2, 25))
-    # rear receiver blocks with two seams, open bridge over them, stock tube
-    zb = 24.0; o = xprism(hs([(9, 15.4), (15, 14.0), (18, 10), (19, 4), (19, -10)]), Xp(1160, 255, 18), Xp(1306, 254, 18), M['brk']); p.append(bevel(o, .5, 2, 25)); Tq = tree(o)
-    for u in (1238.6, 1271): x = Xp(u, 270, 20); p.append(xprism(hs([(9.4, 15.7), (15.3, 14.3), (18.3, 10.1), (19.2, 4), (19.2, -4)]), x + .5, x - .5, K))
-    p.append(xprism(hs([(14, 12), (16, 8), (16, -14)]), Xp(1300, 256, 18), Xp(1322, 270, 18), K)); p.append(xprism(hs([(12, 8), (14, 4), (14, -22)]), Xp(1318, 270, 15), Xp(1320, 280, 15) - 4, D))
-    BR = [(1150, 218), (1186, 211), (1200, 208.6), (1212, 211), (1224, 218), (1233, 228), (1241, 239), (1248, 244), (1260, 245), (1283, 243), (1286, 246), (1283, 249.6), (1240, 254), (1180, 262), (1160, 258)]; HL = [(1160, 229), (1172, 227), (1190, 224), (1196, 226), (1200, 232), (1200, 246), (1196, 249), (1172, 252.6), (1166, 251)]
-    o = cq(BR, 11, 11, 1.2, M['brk'], r=1); both2(o, cr(HL, 1, .2), 11, M['brk']); p.append(bevel(o, .6, 2, 25)); p.append(cq([(1176, 211), (1194, 206), (1199, 208), (1196, 214)], 6, 6, 1, M['gy2'], r=1)); p.append(cq([(1238, 236), (1246, 234), (1262, 242), (1262, 248), (1246, 246)], 8, 8, 1, M['gy2'], r=1))
+        V = [tuple(at3((P[i] + N[i] * e).x, s * y, (P[i] + N[i] * e).y)) for e, y in lv for i in range(n)]; F = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(lv) - 1) for i in range(n)] + [tuple(range(n))[::-1], tuple(range((len(lv) - 1) * n, len(lv) * n))]
+        b = fix_(mat(_mesh('flr', V, F, m), m)); bm = bmesh.new(); bm.from_mesh(b.data); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], ngon_method='EAR_CLIP'); bm.to_mesh(b.data); bm.free(); cut(o, b)
+    return o
+def slope(T0, T1, L, w, m, k=5):                                                           # sloped shoulder of a pressed recess: from the skin down to the floor, w photo px wide
+    P = []; 
+    for a, b in zip(L, L[1:] + L[:1]): n = max(1, int(math.dist(a, b) / k)); P += [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n)]
+    n = len(P); ar = sum(P[i][0] * P[(i + 1) % n][1] - P[(i + 1) % n][0] * P[i][1] for i in range(n)); g = 1 if ar > 0 else -1; A, B = [], []; kk = (at3(1, 0, 0) - at3(0, 0, 0)).length
+    for i in range(n):
+        a, b = P[i - 2], P[(i + 2) % n]; d = Vector((b[0] - a[0], b[1] - a[1])).normalized(); N = Vector((d.y, -d.x)) * g; h0 = hit(T0, P[i][0] + N.x * .6, P[i][1] + N.y * .6); h1 = hit(T1, P[i][0] - N.x * w, P[i][1] - N.y * w); A.append(None if h0[0] is None else h0[0] + h0[1] * .06 * kk); B.append(None if h1[0] is None else h1[0] + h1[1] * .06 * kk)
+    out = []
     for s in (1, -1):
-        for u, v in ((1209, 241.6), (1230.6, 239)): p += cap_(u, v, 11, 1.9, s, M['gy2'], M['gy3'])
-        # stock tubes (one each side)
-        y = 13.6; z0, z1 = Zp(1230, 326.4, y + 6), Zp(1230, 275, y + 6); zc, r = (z0 + z1) / 2, (z1 - z0) / 2; xa, xb = Xp(1155, 312, 27), Xp(1331, 290, 24)
-        t = lx(s * y, zc, [(xa, .3)] + [(xa - 13 * (1 - math.cos(math.pi / 2 * i / 8)), r * math.sin(math.pi / 2 * i / 8)) for i in range(1, 9)] + [(xb + 1, r), (xb, r - 1), (xb, .3)], M['tub'], 72); cut(t, xprism([(s * (y - 40), zc + r - 5.4), (s * (y + 40), zc + r - 5.4), (s * (y + 40), 90), (s * (y - 40), 90)][:: s], Xp(1302, 270, 18), -1000, M['tub'])); p.append(bevel(t, .4, 1, 40)); Tt = tree(t) if s > 0 else Tt
-        addp(p, lnC(Tt, cmo([(1179, 283), (1181, 300), (1184, 315), (1187, 318.6), (1200, 316.6), (1240, 310)], 3) + cmo([(1240, 310), (1272, 304.6), (1278, 301), (1280, 294), (1279, 282), (1276, 270)], 3), s, K, .42, .0, 4))
-        # red pods with a black nose
-        P_ = [(612.6, 357, 415, 24), (640, 352.6, 409, 24), (670, 349, 401.6, 23.6), (700, 346, 393.4, 23), (730, 344, 384.6, 22.2), (757, 343, 377, 21.4), (780, 343.6, 370, 20.8), (793, 345.6, 364.6, 20.2), (801, 349, 359, 19.6), (804, 352, 354.6, 19.4)]; q = pod(P_, s, M['pod'], 56); p.append(q)
-        if s > 0: To = tree(q)
-        a, zc_ = CAM.at_y(613, 386, 24); rr = 15.6; p.append(lx(s * 24, zc_, [(a + .1, 11.4), (a + .8, 13.4), (a + .8, 14.4), (a - .5, 15.4), (a - 3, 15.4), (a - 3, 11.4)], M['pd2'], 56)); p.append(lx(s * 24, zc_, [(a + 9, .3), (a + 9, 6.2), (a + 8, 7.4), (a + 4.4, 8.8), (a + 3.6, 10.8), (a - 1, 11.4), (a - 4, 11.4), (a - 4, .3)], M['gy2'], 48)); p.append(lx(s * 24, zc_, [(a + 9.5, .3), (a + 9.5, 3.4), (a + 8, 3.6), (a + 8, .3)], M['gy3'], 32)); p.append(lx(s * 24, zc_, [(a + 9.8, .2), (a + 9.8, 1.9), (a + 9, 1.9), (a + 9, .2)], K, 6))
-        L = [(647, 382.4), (655.6, 380.6), (664, 379), (672.6, 377.6), (652, 389), (660.6, 387.6), (669, 386)]; addp(p, dots(To, L, 1.3, s, K, .08, 14))
-    # forward grip
-    o = cq([(660, 459), (663, 453), (700, 447), (725, 443), (725, 459), (716, 468), (712, 476), (659, 480), (658, 472)], 13, 13, 2.4, M['gy2'], r=1.4); p.append(bevel(o, .7, 2, 25))
-    F = vloft([(464, 657, 706, 12), (474, 656.6, 706.6, 13), (486, 656.6, 706.6, 14), (498, 655, 707, 14.8), (510, 653, 709, 15.2), (524, 652.4, 710.6, 15.4), (540, 652.6, 711, 15.4), (556, 653.6, 710.6, 15), (570, 654, 710.2, 14.8), (584, 653.4, 710, 14.8), (597, 653, 710, 15)], M['lea'], 64, .62); p.append(F); Tf = tree(F)
-    b = vloft([(596, 652.6, 710.4, 15.3), (604, 652.8, 710.4, 15.4), (612, 655, 709, 15), (618, 660, 705, 13.4), (623.4, 669, 694, 9.6)], M['gy2'], 64, .62); p.append(b); Tg = tree(b); p += cap_(697, 462.6, 13.2, 3.6, 1, M['gl3']) + cap_(697, 462.6, 13.2, 3.6, -1, M['gl3'])
-    ST = [(712, 487), (703, 497), (692, 513), (689.6, 522), (690, 580), (686, 590), (676, 598), (650, 598), (650, 604), (668, 607), (684, 604), (694, 598), (702, 594), (716, 597), (716, 591), (708, 587), (704, 578), (704, 524), (706, 510), (712.6, 497)]
-    for s in (1, -1):
-        rows = [((689.4, 703.6, v) if v < 580 else (688, 705, v)) for v in (524, 540, 560, 580)]; addp(p, paint(Tf, [(706, 712, 492), (699, 709, 502), (693, 706, 512)] + rows + [(684, 710, 588), (676, 715, 594)], s, M['gl3'], .5, 5, 5), paint(Tf, [(648.6, 690, 598, 594), (648.6, 686, 602, 600)] if 0 else [(650, 684, 598, 595.6), (650, 684, 596, 594)] if 0 else [(676, 715, 594), (674, 715.6, 596.6)], s, M['gl3'], .5, 6, 2))
-        addp(p, lnC(Tf, cmo([(711, 488), (702, 498), (692.4, 512), (689.6, 523), (690, 560), (689.6, 581), (684, 591), (674, 595.6)], 3), s, M['gl2'], .5, .3, 4), lnC(Tf, cmo([(712, 497), (706, 510), (704, 525), (704, 577), (708, 587), (715, 591)], 3), s, K, .45, .2, 4), lnC(Tg, cmo([(649, 599), (664, 603.6), (680, 601), (690, 597.4)], 3), s, M['gl3'], 1.5, .0, 4), lnC(Tg, cmo([(648.6, 607), (666, 611), (682, 609), (694, 602), (703, 598), (715.6, 601)], 3), s, M['edg'], .24, .0, 4))
-    L = [(u + (2.2 if j % 2 else 0), 480 + 3.6 * j) for j in range(32) for u in [652 + 4.4 * i for i in range(15)]]
-    G_ = [q for q in L if not (q[1] > 586 and q[0] > 672) and not (686 < q[0] < 707 and q[1] > 510) and not (q[0] > 686 and q[1] < 515 and abs(q[0] - (712 - (q[1] - 487) * .8)) < 8)]
-    for s in (1, -1): addp(p, dots(Tf, G_, .62, s, M['le2'], .1, 5))
-    return J('Lower', p)
-
-def build_grip():
-    K = M['blk']; p = []
-    g = vloft([(362, 980, 1025, 13), (372, 977, 1024, 14), (384, 978.6, 1025.6, 14.6), (396, 977, 1029, 14.8), (408, 975, 1034, 15), (418, 976.6, 1037.6, 15), (430, 982.6, 1042, 15.2), (442, 989.4, 1046, 15.4), (454, 994.6, 1050, 15.6), (466, 998.4, 1053.6, 15.8), (478, 1000.6, 1057, 16), (490, 1001.2, 1059, 16), (500, 1000.6, 1059.6, 16), (508, 997.6, 1059.4, 16), (518, 995, 1058.6, 16), (530, 994.6, 1055, 15.8), (540, 995.6, 1049, 15.4), (547, 1001, 1042, 14), (551.6, 1011, 1031, 11)], M['lea'], 72, .6); p.append(g); T = tree(g)
-    for s in (1, -1):
-        A = cmo([(1026, 366), (1010, 370), (1000, 378), (995, 390), (997, 401), (1006, 409), (1019, 416), (1028, 425), (1034, 438), (1043, 464), (1053, 487), (1055, 500), (1049, 512), (1036, 524), (1022, 535), (1008, 538), (991, 533)], 3); B = cmo([(1026, 375), (1014, 378), (1007, 384), (1005, 391), (1008, 398), (1018, 405), (1030, 414), (1037, 424), (1043, 440), (1051, 463), (1058, 484), (1060, 499), (1054, 514), (1040, 530), (1024, 543), (1008, 547), (991, 543)], 3)
-        n = 34; f = lambda L, t: L[min(len(L) - 1, int(t * (len(L) - 1) + .5))]; V = []; F = []; ok = True
-        for i in range(n + 1):
-            for t in range(4):
-                a, b = f(A, i / n), f(B, i / n); h = hit(T, a[0] + (b[0] - a[0]) * t / 3, a[1] + (b[1] - a[1]) * t / 3); V.append(None if h[0] is None else tuple(mir(h[0] + h[1] * (.75 if t in (1, 2) else .25), s)))
+        V, F, ix = [], [], {}
+        def vi(k_, i, x):
+            if (k_, i) not in ix: ix[(k_, i)] = len(V); V.append(tuple(mir(x, s)))
+            return ix[(k_, i)]
         for i in range(n):
-            for t in range(3):
-                q = [i * 4 + t, i * 4 + t + 1, i * 4 + t + 5, i * 4 + t + 4]
-                if all(V[k] is not None for k in q): F.append(q if s > 0 else q[::-1])
-        p.append(_mesh('st', [v or (0, 0, 0) for v in V], F, M['gl3'])); addp(p, lnC(T, A, s, M['gl2'], .4, .3, 4), lnC(T, B, s, K, .5, .1, 4))
-        for u, v in ((1032.4, 461.6), (1040, 512)): p += [q for q in [dots(T, [(u, v)], 2.9, s, K, .1, 24), dots(T, [(u, v)], 2.4, s, M['gl3'], .3, 24), dots(T, [(u, v)], 1.2, s, K, .4, 6)] if q]
-        L = [(976 + 3.6 * i + (1.8 if j % 2 else 0), 372 + 3.4 * j) for j in range(52) for i in range(27)]; r_ = lambda v: float(_np.interp(v, [q[1] for q in A[3:]], [q[0] for q in A[3:]])); f_ = lambda v: float(_np.interp(v, [366, 408, 420, 440, 470, 500, 508, 520, 540], [980, 1004, 1008, 1014, 1023, 1028, 1000, 996, 996])); r2 = lambda v: float(_np.interp(v, [q[1] for q in B], [q[0] for q in B])); bk = lambda v: float(_np.interp(v, [372, 430, 478, 500, 530], [1030, 1047, 1061, 1064, 1059]))
-        addp(p, dots(T, [q for q in L if q[1] < 526 and ((f_(q[1]) < q[0] < r_(q[1]) - 2) or (r2(q[1]) + 3 < q[0] < bk(q[1]))) and not any(math.dist(q, c) < 6 for c in ((1032.4, 461.6), (1040, 512)))], .5, s, M['le2'], .09, 5))
-        for i in range(21): v = 414 + 4.4 * i; a = float(_np.interp(v, [414, 440, 466, 500], [974, 985.6, 995, 998])); b = float(_np.interp(v, [414, 440, 470, 503], [1002, 1011, 1020, 1025])); addp(p, lnC(T, cmo([(a, v + 1), ((a + b) / 2, v + 2.4), (b, v + 1)], 3), s, K, .55, -.1, 4))
-    return J('Grip', p)
+            j = (i + 1) % n; q = [A[i], A[j], B[j], B[i]]
+            if any(x is None for x in q) or max((q[0] - q[2]).length, (q[1] - q[3]).length) > (w * .5 + 8) * kk: continue
+            F.append((vi(0, i, A[i]), vi(0, j, A[j]), vi(1, j, B[j]), vi(1, i, B[i]))[::s * g])
+        out.append(mat(_mesh('slp', V, F, m), m))
+    return out
+def pc(c, r, a0, a1, n=24): return [(c[0] + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), c[1] - r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]       # arc in photo px, angle up from the +u axis
 
-def build_stock():
-    K, R_1 = M['blk'], M['mar']; p = []; Y = 18.0
-    o = cq([(1312, 235), (1316, 233), (1326, 231), (1330, 240), (1357, 362), (1356, 368), (1333, 391), (1328, 392), (1325, 384), (1320, 330)], Y, Y, 1.8, R_1, r=1.2); p.append(bevel(o, 1.0, 3, 25)); T = tree(o); p.append(cq([(1300, 258), (1316, 256), (1322, 320), (1306, 322)], 10, 10, 1, K, r=1))
-    for s in (1, -1): q = pl([(1326, 262), (1334, 259.6), (1352.6, 349), (1345.6, 353)], Y + .3, .9, .2, M['tan'], s, .6); p.append(q); addp(p, lnC(T, [(1314.6, 237), (1322, 300), (1328.6, 388)], s, M['mr2'], .4, .0, 5))
-    return J('Stock', p)
-
-def build_mag():
-    K, D = M['blk'], M['mag']; p = []; Y = 14.5
-    # polymer body, dark lower half, copper nose, angled shoe
-    B = [(1150, 340), (1282, 330), (1281, 350), (1273.6, 442), (1236, 451), (1190, 482), (1170, 489), (1164, 485), (1162, 478), (1168, 459), (1169, 446), (1164.6, 424), (1146, 368)]; o = cq(B, Y, Y, 1.2, D, r=1); p.append(bevel(o, .7, 2, 25)); T = tree(o)
-    L_ = [(1166, 470), (1190, 470), (1236, 440), (1274, 430), (1273.6, 446), (1274, 478), (1163, 546), (1160, 544), (1147, 510), (1148, 502)]; o = cq(L_, Y - .5, Y - .5, 1.2, M['pol2'], r=1); p.append(bevel(o, .5, 2, 25)); Tl = tree(o)
-    nz = cq([(1165.6, 460), (1172, 463), (1168, 486), (1153, 511), (1145.8, 508), (1159.8, 479.6)], Y - .2, Y - .2, 1.0, M['cop2'], r=.8); p.append(bevel(nz, .5, 2, 25))
-    for q in (-.35, .35): p.append(cq([(1164.6, 460), (1167, 462), (1162, 481), (1148, 508), (1144.6, 508), (1158.6, 479.4)], .3, .3, .05, K, r=.2, y=q * 9))
-    s_ = cq([(1160, 547), (1165, 546.6), (1274, 479.6), (1276, 483), (1274.6, 493), (1174, 560), (1166, 562.6), (1160, 562), (1157.6, 552)], 18, 18, 2.2, M['sho'], r=1); p.append(bevel(s_, .7, 2, 25)); Ts = tree(s_)
-    kn = cq([(1269, 474), (1271, 461), (1275, 457), (1283, 467), (1284, 480), (1277, 488), (1271, 488)], 13, 13, 2.0, M['tan'], r=1.4); p.append(bevel(kn, .6, 2, 25)); p.append(cq([(1273, 474), (1277, 458), (1284, 468), (1284, 480)], 15, 15, 1.2, M['sho'], r=1))
+def lay(T, A, B, m, n=7, o=.22, cap=False):                                                 # painted band between two photo lines, laid on the real skin; cap joins the two sides over the top
+    kk = (at3(1, 0, 0) - at3(0, 0, 0)).length; out = []; rows = []
+    A, B = [spl_(q, 14) for q in (A, B)]
+    for a, b in zip(A, B):
+        r = [hit(T, a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n + 1)]; rows.append(None if any(h[0] is None for h in r) else [h[0] + h[1] * o * kk for h in r])
+    rows = [r for r in rows if r]
     for s in (1, -1):
-        addp(p, lnC(T, cmo([(1177, 372), (1175, 390), (1176, 398), (1184, 402)], 3) + [(1200, 400), (1238, 391), (1262, 372), (1267, 366), (1268, 357)], s, K, .5, .0, 5), lnC(T, cmo([(1178.4, 373), (1176.6, 389), (1177.6, 396.6), (1185, 400.4)], 3) + [(1200, 398.4), (1237, 389.4), (1260, 371), (1265.6, 365)], s, M['edg'], .2, .0, 5), lnC(T, [(1165.6, 478), (1172, 459), (1173, 446), (1169.4, 424), (1151.6, 369)], s, M['edg'], .5, .0, 5), lnC(T, [(1172, 488.4), (1190, 481.4), (1236, 450.4), (1273, 441.4)], s, M['edg'], .2, .0, 5))
-        for u, v in ((1265, 395), (1263.6, 415)): p += [q for q in [dots(T, [(u, v)], 1.7, s, K, .06, 16), dots(T, [(u, v)], 1.25, s, M['gl3'], .2, 14)] if q]
-        p.append(txr('777', (1253, 440.6), (1268.6, 438), Y + .1, s, M['slv2'], 7.0))
-        for u, v0, v1 in ((1252.6, 451, 465), (1257, 449.6, 463), (1261, 448, 460)): addp(p, lnC(Tl, [(u, v0), (u - .4, v1)], s, M['gl3'], .32, .03, 4))
-        addp(p, lnC(Tl, [(1186, 494), (1187.6, 526)], s, M['gl3'], .34, .03, 5)); [addp(p, lnC(Tl, L, s, M['slv2'], .24, .03, 3)) for L in ([(1183, 485), (1186, 484.4)], [(1183, 485), (1183.6, 488.6)], [(1187, 484), (1194.6, 481)], [(1187, 487.4), (1194.6, 484)], [(1184, 489), (1187, 488)])]
-        addp(p, lnC(Ts, [(1166, 548.4), (1274, 482)], s, M['edg'], .5, .0, 6))
-    return J('Mag', p)
+        V = [tuple(mir(x, s)) for r in rows for x in r]; w = n + 1; out.append(mat(_mesh('ly', V, [((j * w + i, (j + 1) * w + i, (j + 1) * w + i + 1, j * w + i + 1) if s > 0 else (j * w + i + 1, (j + 1) * w + i + 1, (j + 1) * w + i, j * w + i)) for j in range(len(rows) - 1) for i in range(n)], m), m))
+    if cap: V = [tuple(x) for x in rows[0]] + [tuple(mir(x, -1)) for x in rows[0]]; w = n + 1; out.append(mat(_mesh('lc', V, [(i, i + 1, w + i + 1, w + i) for i in range(n)], m), m))
+    return out
+def one(L, r, m, n=12): return mat(tube_path('on', [at3(*q) for q in L], r, m, n), m)
+def glow(T, L, p, w=.8, both=True):                                                        # light strip in a dark groove
+    for s in ((1, -1) if both else (1,)): p.append(lnC(T, L, s, M['drk'], w * 1.75, -w * 1.25, 4)); GLW.append(lnC(T, L, s, M['cya'], w, -w * .15, 4))
+def _cyl(a, b, r, m, n=48):
+    d = (b - a).normalized(); u = d.orthogonal().normalized(); w = d.cross(u); k = (at3(1, 0, 0) - at3(0, 0, 0)).length; e = min((b - a).length * .2, .5 * k); V = []
+    for c, q in ((a, r * k - e), (a + d * e, r * k), (b - d * e, r * k), (b, r * k - e)): V += [tuple(c + (u * math.cos(2 * math.pi * i / n) + w * math.sin(2 * math.pi * i / n)) * q) for i in range(n)]
+    return fix_(mat(_mesh('cy', V, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(3) for i in range(n)] + [tuple(range(n))[::-1], tuple(3 * n + i for i in range(n))], m), m))
 
-def build_optic():
-    D, K, F, C1 = M['gy2'], M['blk'], M['opt'], M['bgl']; p = []; x0 = Xp(931, 180, 19); zt, zb = Zp(931, 158, 19) + .4, Zp(931, 215.6, 19); W = 19.0; oc = lambda W, a, b, c: hs([(W - c, a), (W, a - c), (W, b + c), (W - c, b)])
-    h = cq([(930, 150), (957, 150), (961, 165), (964, 178), (968, 185.6), (975, 191), (981.6, 197), (981.6, 207), (975, 212), (956, 214), (930, 219)], W, W, .4, F, r=1.2); sx(h, xprism(oc(W, zt, zb, 5.6), 0, -1000, F)); cut(h, xprism(oc(W - 3.2, zt - 2.8, zb + 3, 4.6), 0, -1000, M['opk'])); p.append(bevel(h, .6, 2, 25)); T = tree(h)
-    GPN.append(xprism(oc(W - 3.0, zt - 2.6, zb + 2.8, 4.6), x0 - 3, x0 - 4, M['lens']))
-    fr = xprism(oc(W + .2, zt + .2, zb - .2, 5.7), x0 + .8, x0 - 1.4, M['opr']); cut(fr, xprism(oc(W - 2.6, zt - 2.2, zb + 2.4, 4.4), 0, -1000, K)); p.append(bevel(fr, .3, 1, 30))
-    p.append(xprism(hs([(13, zb + 1.2), (13, zb - .6)]), x0 - 3, Xp(972, 205, 15), D)); b = cq([(926, 214), (978, 208), (990, 214), (990, 219), (940, 226), (930, 229), (924, 223)], 13.6, 13.6, 1.0, M['cla'], r=.8); p.append(bevel(b, .5, 2, 25)); p.append(cq([(922, 222), (944, 220), (944, 225), (926, 228)], 11.6, 11.6, .5, K, r=.5)); p.append(xprism(hs([(9, zb + .4), (9, 54)]), x0 - 2, Xp(985, 215, 9), M['cla']))
+def fp(T, P, a, b, m, sides=(1, -1)):                                                      # flat plate laid on the facet under a photo outline, from a mm to b mm along its normal
+    kk = (at3(1, 0, 0) - at3(0, 0, 0)).length; h = [hit(T, *q) for q in P]; h = [x for x in h if x[0] is not None]; n = h[0][1] * 0
+    for x in h: n = n + x[1]
+    n = n.normalized(); c = h[0][0]; pts = [x[0] - n * ((x[0] - c) @ n if hasattr(x[0], '__matmul__') else (x[0] - c).dot(n)) for x in h]; out = []
+    for s in sides:
+        V = [tuple(mir(q + n * a * kk, s)) for q in pts] + [tuple(mir(q + n * b * kk, s)) for q in pts]; N = len(pts); o = mat(_mesh('fp', V, [tuple(range(N)), tuple(range(N, 2 * N))] + [(i, (i + 1) % N, N + (i + 1) % N, N + i) for i in range(N)], m), m)
+        bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], ngon_method='EAR_CLIP'); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.to_mesh(o.data); bm.free(); out.append(o)
+    return out
+def sink(o, T, P, d, m):                                                                   # recess cut square to the facet
+    for c in fp(T, P, -d, 4, m): o = cut(o, c)
+    return o
+def side(P, Y, y0, y1, m, b=1.0, both=True):                                               # plate between two depths, near photo outline at Y, mirrored
+    out = []
+    for s in ((1, -1) if both else (1,)): q = yprism(tri(mx(P, Y)), min(s * y0, s * y1), max(s * y0, s * y1), m); out.append(bevel(tidy(q), b, 2, 28) if b else q)
+    return out
+def gl(T, L, w=.8, s2=(1, -1), h=.35):
+    for s in s2: GLW.append(lnC(T, L, s, M['cya'], w, h, 4))
+def smooth_(P, n=5):
+    out = []; Q = [P[0]] + list(P) + [P[-1]]
+    for i in range(1, len(Q) - 2):
+        for k in range(n): t = k / n; out.append(tuple(.5 * (2 * Q[i][j] + (Q[i + 1][j] - Q[i - 1][j]) * t + (2 * Q[i - 1][j] - 5 * Q[i][j] + 4 * Q[i + 1][j] - Q[i + 2][j]) * t * t + (3 * Q[i][j] - Q[i - 1][j] - 3 * Q[i + 1][j] + Q[i + 2][j]) * t ** 3) for j in range(3)))
+    return out + [tuple(P[-1])]
+
+def skm(sec, Q, m, x0=20, x1=-1300): return cut(xprism(sec, x0, x1, m), yprism(tri(Q), -90, 90, m), op='INTERSECT')      # section solid trimmed by a side outline given in mm
+def beam(A, B, w, h, m, up=(0, 0, 1), c=.28):                                                # chamfered bar between two 3D points, w across, h along up
+    A, B = at3(*A), at3(*B); k = (at3(1, 0, 0) - at3(0, 0, 0)).length; d = (B - A).normalized(); U = at3(*up) - at3(0, 0, 0); U = (U - d * U.dot(d)).normalized(); W = d.cross(U); a, b = w / 2 * k, h / 2 * k; e = min(a, b) * c * 2
+    R = [(a, b - e), (a - e, b), (-a + e, b), (-a, b - e), (-a, -b + e), (-a + e, -b), (a - e, -b), (a, -b + e)]; V = [tuple(P + W * u + U * v) for P in (A, B) for u, v in R]; n = 8
+    return mat(_mesh('beam', V, [tuple(range(n))[::-1], tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], m), m)
+def sil(P, w, us):                                                                         # left-facing silhouettes come from the far side: re-aim those points onto the near plane
+    o = []
+    for u, v in P:
+        k = float(us(u, v))
+        if k: x, z = CAM.at_y(u, v, w * (1 - 2 * k)); u, v = CAM.proj(x, w, z)[:2]
+        o.append((u, v))
+    return o
+cl = lambda x: max(0., min(1., x))
+def bxz(u, v, y=0): return CAM.at_y(u, v, y)
+def Q3_(u, v, y): q = CAM.at_y(u, v, y); return at3(q[0], y, q[1])
+
+def oval(ST, m, n=44, p=2.7, y=0):                                                         # smooth lengthwise loft: (x, half width, top z, bottom z)
+    V, F = [], []; pw = lambda c: math.copysign(abs(c) ** (2 / p), c)
+    for x, w, a, b in ST:
+        for i in range(n): t = 2 * math.pi * (i + .5) / n; V.append(tuple(at3(x, y + w * pw(math.cos(t)), (a + b) / 2 + (a - b) / 2 * pw(math.sin(t)))))
+    for k in range(len(ST) - 1):
+        for i in range(n): j = (i + 1) % n; F.append((k * n + i, k * n + j, (k + 1) * n + j, (k + 1) * n + i))
+    F += [tuple(range(n))[::-1], tuple(range((len(ST) - 1) * n, len(ST) * n))]; o = mat(_mesh('oval', V, F, m), m); bpy.context.view_layer.objects.active = o; import bmesh as _b; q = _b.new(); q.from_mesh(o.data); _b.ops.recalc_face_normals(q, faces=q.faces); q.to_mesh(o.data); q.free(); return o
+X_ = lambda u, v, y=0: CAM.at_y(u, v, y)[0]
+def nose(o, pts, m, top=90, bot=-160):
+    pts = pts + [(pts[-1][0] - 6, 40)]
+    return cut(o, zpr(pts + [(-900, pts[-1][1]), (-900, -pts[-1][1])] + [(x, -y) for x, y in pts[::-1]], bot, top, m), op='INTERSECT')
+def xl(Q, ST, m):                                                                          # section Q(y,z) carried through stations (x, y scale, z scale, z pivot)
+    n = len(Q); V = [tuple(at3(x, y * a, zp + (z - zp) * b)) for x, a, b, zp in ST for y, z in Q]; F = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(len(ST) - 1) for i in range(n)] + [tuple(range(n))[::-1], tuple(range((len(ST) - 1) * n, len(ST) * n))]
+    o = mat(_mesh('xl', V, F, m), m); b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.triangulate(b, faces=[f for f in b.faces if len(f.verts) > 4], ngon_method='EAR_CLIP'); bmesh.ops.recalc_face_normals(b, faces=b.faces[:]); b.to_mesh(o.data); b.free(); return o
+ZC = 0.0
+def rotx(o, deg, zc=None):                                                                 # turn a part about the cylinder axis
+    O0, ex, ey, ez = _ax(); C = at3(0, 0, ZC if zc is None else zc); k2 = ez.length_squared; c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    for v in o.data.vertices: d = v.co - C; y, z = d.dot(ey) / k2, d.dot(ez) / k2; v.co = C + ex * (d.dot(ex) / k2) + ey * (y * c - z * s) + ez * (y * s + z * c)
+    o.data.update(); return o
+def pips(T, P, st, r, m, seed=1):                                                          # leather grain: small domes scattered on the real skin inside a photo outline
+    import random as _r; g = _r.Random(seed); out = []; kk = (at3(1, 0, 0) - at3(0, 0, 0)).length; U, W = [q[0] for q in P], [q[1] for q in P]; V, F = [], []; R0 = []
+    ins = lambda x, y: sum(((P[i][1] > y) != (P[i - 1][1] > y)) and x < (P[i - 1][0] - P[i][0]) * (y - P[i][1]) / (P[i - 1][1] - P[i][1]) + P[i][0] for i in range(len(P))) % 2
+    y, k = min(W), 0
+    while y < max(W):
+        x = min(U) + (k % 2) * st / 2
+        while x < max(U):
+            a, b = x + g.uniform(-.3, .3) * st, y + g.uniform(-.3, .3) * st
+            if all(ins(a + i, b + j) for i, j in ((2, 0), (-2, 0), (0, 2), (0, -2))):
+                h = hit(T, a, b)
+                if h[0] is not None: R0.append((h[0], h[1], r * g.uniform(.75, 1.25), g.uniform(0, 1)))
+            x += st
+        y += st * .87; k += 1
     for s in (1, -1):
-        p.append(cq([(957, 199.6), (970, 198), (969.6, 206.6), (960, 208)], W + .9, 1.2, .5, M['gy3'], r=.8, y=s * W)); p += cap_(954, 218, 13.7, 2.0, s, M['gy3'])
-        L0 = [[(949, 171), (955.6, 178.6), (949.6, 187), (942.6, 179.4), (949, 171)], [(949, 173.6), (949.4, 184.6)], [(944.6, 179.2), (954, 178.6)], [(946.4, 175.4), (952.4, 182.6)], [(952.4, 175), (946.6, 183)]]
-        for L in L0: GLB_.extend([q for q in [lnC(T, L, s, C1, .26, .06, 3)] if q])
-        for u, v in ((949, 175.6), (952.4, 179), (949.6, 182.6), (946, 179.4)): c = lnC(T, ell(u, v, W, 1.5, 12) + ell(u, v, W, 1.5, 12)[:1], s, C1, .2, .06, 2); GLB_.extend([c] if c else [])
-        GLB_.extend([q for q in [lnC(T, [(938.6, 196.6), (951, 195)], s, C1, .5, .04, 3)] if q]); addp(p, lnC(T, [(958, 160), (962, 170), (965, 180), (970, 187.6), (980, 196)], s, M['opr'], .4, .0, 4), lnC(T, [(934, 164), (935, 206)], s, M['opr'], .3, .0, 5))
-    print('SIGHT', round(x0 - 3, 1), round((zt + zb) / 2 + .1, 1))
-    return J('Optic', p)
+        V, F = [], []
+        for c, n, r_, t0 in R0:
+            u = n.orthogonal().normalized(); w = n.cross(u); i0 = len(V); V += [tuple(mir(c + (u * math.cos(t0 + j * math.pi * .4) + w * math.sin(t0 + j * math.pi * .4)) * r_ * f * kk + n * e * kk, s)) for f, e in ((1, -.12), (.6, .26)) for j in range(5)]; F += [(i0 + j, i0 + (j + 1) % 5, i0 + 5 + (j + 1) % 5, i0 + 5 + j) for j in range(5)] + [tuple(range(i0 + 5, i0 + 10))]
+        out.append(fix_(mat(_mesh('pip', V, F, m), m)))
+    return out
+def braid(L, r, m, dk):                                                                    # six twisted copper strands over a dark core, kept light
+    C = smooth_([tuple(q) for q in L], 5); C = [at3(*(lambda q: (q[0], y, q[1]))(CAM.at_y(u, v, y))) for u, v, y in C]; k = (at3(1, 0, 0) - at3(0, 0, 0)).length; out = [mat(tube_path('bc', C, r * .8, dk, 8), dk)]; N = None; D = 0; fr = []
+    for i, c in enumerate(C):
+        a = (C[min(i + 1, len(C) - 1)] - C[max(i - 1, 0)]).normalized(); N = (a.orthogonal() if N is None else N - a * N.dot(a)).normalized(); D += (c - C[i - 1]).length / k if i else 0; fr.append((c, N.copy(), a.cross(N), D))
+    for h in range(6): ph = 2 * math.pi * h / 6; out.append(mat(tube_path('bs', [c + (n * math.cos(ph + d * .24) + b * math.sin(ph + d * .24)) * r * .7 * k for c, n, b, d in fr], r * .42, m, 3), m))
+    return join('brd', out)
+def scr(u, v, Y, r, s, p): p += [disc(u, v, Y + .06, r * 1.3, 1.6, s, M['blk'], 36), disc(u, v, Y + .5, r * 1.12, 1.8, s, M['stl2'], 36), disc(u, v, Y + .56, r * .9, 1.8, s, M['blk'], 32), disc(u, v, Y + .7, r * .66, 1.9, s, M['stl'], 28), disc(u, v, Y + .75, r * .36, 1.9, s, M['drk'], 6)]
+def mq(P): return [CAM.at_y(u, v, y) for u, v, y in P]                                      # traced points, each on its own depth plane -> side outline in mm
+def ml(ST, m):                                                                             # loft through full half sections: ST = [(x, [(y, z) top to bottom])]
+    Q = [(x, hs(h)) for x, h in ST]; n = len(Q[0][1]); V = [tuple(at3(x, y, z)) for x, q in Q for y, z in q]
+    F = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(len(Q) - 1) for i in range(n)] + [tuple(range(n))[::-1], tuple(range((len(Q) - 1) * n, len(Q) * n))]
+    return fix_(mat(_mesh('ml', V, F, m), m))
+def widthx(o, L):                                                                          # half width scaled along the gun: L = [(x mm, factor)] front to back
+    O0, ex, ey, ez = _ax(); k = ex.length_squared
+    for v in o.data.vertices:
+        d = v.co - O0; x = d.dot(ex) / k; f = L[0][1] if x >= L[0][0] else L[-1][1]
+        for (a, fa), (b, fb) in zip(L, L[1:]):
+            if b <= x <= a: f = fa + (fb - fa) * (a - x) / (a - b); break
+        v.co += ey * (d.dot(ey) / k) * (f - 1)
+    return o
+def rep(P, w0, wf):                                                                         # points seen on a wall of varying width, re-aimed onto the plane w0
+    out = []
+    for u, v in P: w = wf(u); x, z = CAM.at_y(u, v, w); out.append(tuple(CAM.proj(x, w0, z)[:2]))
+    return out
+def cut2(o, Q, y0, m, y1=60): Q = tri(Q); return cut(cut(o, yprism(Q, y0, y1, m)), yprism(Q, -y1, -y0, m))       # both walls opened down to y0
+def fin(o, w=.6): return bevel(tidy(o), w, 2, 28)
 
-def tryf(f, n):
-    try: return f()
-    except Exception:
-        import traceback; e = traceback.format_exc().strip().split('\n'); print('BAD', n, [q.strip() for q in e if '<string>' in q][-3:], e[-1]); return cq([(700, 380), (710, 380), (710, 390), (700, 390)], 3, 3, .5, M['dk'])
+_ln0 = lnC
+def lnC(T, path, s, *a, **k):                                                               # far side = exact mirror of the near stroke
+    q = _ln0(T, path, 1, *a, **k)
+    if q is None or s > 0: return q
+    for v in q.data.vertices: v.co.y = -v.co.y
+    q.data.flip_normals(); return q
+def _pm(u, v, Y): a = CAM.at_y(u, v - 5, Y)[1]; b = CAM.at_y(u, v + 5, Y)[1]; return (a - b) / 10     # mm per photo px at this depth
+def dk(u, v, Y, r, d, s, m, n): return disc(u, v, Y, r * _pm(u, v, Y), d, s, m, n)
+def sr(u, v, Y, r, s, p): return scr(u, v, Y, r * _pm(u, v, Y) * 1.15, s, p)
+def conf(P, T, s, h, m, st=3.0, sk=1.6):                                                    # skin-hugging pad: traced outline diced fine and laid on the real surface, with a skirt
+    bm = bmesh.new(); f = bm.faces.new([bm.verts.new((a, b, 0)) for a, b in P]); U = [a for a, _ in P]; W = [b for _, b in P]
+    for ax, lo, hi in ((0, min(U), max(U)), (1, min(W), max(W))):
+        c = lo + st
+        while c < hi - .3: bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(c, 0, 0) if ax == 0 else (0, c, 0), plane_no=(1, 0, 0) if ax == 0 else (0, 1, 0)); c += st
+    kk = (at3(1, 0, 0) - at3(0, 0, 0)).length; bm.verts.ensure_lookup_table(); cu, cv = sum(U) / len(U), sum(W) / len(W); H = {}
+    for v in bm.verts:
+        q = None
+        for t in (0, .02, .05, .1, .18): q = hit(T, v.co.x + (cu - v.co.x) * t, v.co.y + (cv - v.co.y) * t); 
+        for t in (0, .02, .05, .1, .18):
+            q = hit(T, v.co.x + (cu - v.co.x) * t, v.co.y + (cv - v.co.y) * t)
+            if q[0] is not None: break
+        H[v] = q
+    bd = [e for e in bm.edges if e.is_boundary]; bv = {v for e in bd for v in e.verts}
+    for v, q in H.items():
+        if q[0] is not None: n = q[1] if q[1].y * at3(0, 1, 0).y >= 0 else -q[1]; v.co = q[0] + n * kk * (h * (.55 if v in bv else 1))
+    ex = bmesh.ops.extrude_edge_only(bm, edges=bd)['geom']
+    for v in ex:
+        if isinstance(v, bmesh.types.BMVert): v.co.y -= math.copysign(1, at3(0, 1, 0).y) * kk * sk
+    if s < 0:
+        for v in bm.verts: v.co.y = -v.co.y
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('conf'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('conf', me); bpy.context.collection.objects.link(o)
+    n = sum(1 for _ in me.polygons); c = sum((q.normal.y * (1 if s > 0 else -1) * math.copysign(1, at3(0, 1, 0).y)) * q.area for q in me.polygons)
+    if c < 0: me.flip_normals()
+    return mat(o, m)
+
+def band(P, Y0, Y1, m, s=1): return yprism(tri(mx(P, (Y0 + Y1) / 2)), min(s * Y0, s * Y1), max(s * Y0, s * Y1), m)
+def MM(P, y): return [CAM.proj(x, y, z)[:2] for x, z in P]                                  # mm points -> photo px on plane y, so cq can take either
+def holes(Q, T, s, st, r, m):                                                               # perforated sheet: dark round holes in a honeycomb, laid on the real wall
+    V, F = [], []; U, W = [a for a, _ in Q], [b for _, b in Q]; kk = (at3(1, 0, 0) - at3(0, 0, 0)).length
+    ins = lambda x, y: sum(((Q[i][1] > y) != (Q[i - 1][1] > y)) and x < (Q[i - 1][0] - Q[i][0]) * (y - Q[i][1]) / (Q[i - 1][1] - Q[i][1]) + Q[i][0] for i in range(len(Q))) % 2
+    y, k = min(W), 0
+    while y < max(W):
+        x = min(U) + (k % 2) * st / 2
+        while x < max(U):
+            if all(ins(x + a, y + b) for a, b in ((1.4, 0), (-1.4, 0), (0, 1.4), (0, -1.4))):
+                q = hit(T, x, y)
+                if q[0] is not None:
+                    n = q[1] if q[1].y * at3(0, 1, 0).y >= 0 else -q[1]; a = n.orthogonal().normalized(); b = n.cross(a); c = q[0] + n * kk * .06; j = len(V)
+                    for i in range(8): v = c + (a * math.cos(i * math.pi / 4) + b * math.sin(i * math.pi / 4)) * kk * r; V.append((v.x, v.y * s, v.z))
+                    F.append(tuple(range(j, j + 8)) if s > 0 else tuple(reversed(range(j, j + 8))))
+            x += st
+        y += st * .87; k += 1
+    o = mat(_mesh('hol', V, F, m), m); c = sum(q.normal.y * s * math.copysign(1, at3(0, 1, 0).y) for q in o.data.polygons)
+    if c < 0: o.data.flip_normals()
+    return o
+def sr2(p, u, v, T, s, r):                                                                  # small socket screw standing on a leaning wall
+    k = _pm(u, v, 24)
+    for rr, h, m in ((r, .15, M['blk']), (r * .78, .3, M['stl2']), (r * .36, .42, M['blk'])):
+        Q = [(u + rr * math.cos(i * math.pi / 7), v + rr * math.sin(i * math.pi / 7)) for i in range(14)]; q = conf(Q, T, s, h, m, 30, .4); p.append(q)
+TT = {}
+def on_(u, v, fn):                                                                          # photo px onto a wall whose half width depends on height
+    a, b = 0.0, 90.0
+    for _ in range(40):
+        c = (a + b) / 2; z = CAM.at_y(u, v, c)[1]
+        if c < fn(z): a = c
+        else: b = c
+    x, z = CAM.at_y(u, v, c)[:2]; return (x, c, z)
+def V3(u, v, y): x, z = CAM.at_y(u, v, y)[:2]; return (x, y, z)
+def nw(P):
+    n = Vector((0, 0, 0))
+    for a, b in zip(P, P[1:] + P[:1]): n += Vector(a).cross(Vector(b))
+    return n.normalized()
+def shell(VS, FS, m, t=3.0, b=.7, s=(1, -1), h=0, ax=(0, 0)):                               # folded plate: shared corners, real thickness, sharp chamfered folds
+    P = [Vector(v) for v in VS]; N = [Vector((0, 0, 0)) for _ in P]; G = []
+    for f in FS:
+        c = sum((P[i] for i in f), Vector((0, 0, 0))) / len(f); n = nw([P[i] for i in f])
+        if n.dot(Vector((ax[1] if len(ax) > 2 else 0, c.y - ax[0], c.z - ax[1]))) < 0: f = f[::-1]; n = -n
+        G.append((f, n))
+        for i in f: N[i] += n
+    U = []
+    for i, p_ in enumerate(P):
+        n = N[i].normalized(); d = min([n.dot(q) for f, q in G if i in f] or [1]); U.append(n / max(.55, d))
+    k = len(P); W = [tuple(p_ + u * h) for p_, u in zip(P, U)] + [tuple(p_ + u * (h - t)) for p_, u in zip(P, U)]; F = [tuple(f) for f, _ in G] + [tuple(i + k for i in f[::-1]) for f, _ in G]; E = {}
+    for f, _ in G:
+        for a, c in zip(f, f[1:] + f[:1]): E[(a, c)] = 1
+    for (a, c) in E:
+        if (c, a) not in E: F.append((c, a, a + k, c + k))
+    out = []
+    for g in s:
+        o = mat(_mesh('sh', [tuple(at3(x, y * g, z)) for x, y, z in W], F, m), m); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], ngon_method='EAR_CLIP'); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.to_mesh(o.data); bm.free()
+        out.append(bevel(o, b, 1, 14) if b else o)
+    return out
+def oct_(a, c, zc=0): return [(c, zc + a), (a, zc + c), (a, zc - c), (c, zc - a), (-c, zc - a), (-a, zc - c), (-a, zc + c), (-c, zc + a)]
+def plate(P, Y, y1, y0, m, b=.9, holes_=(), both=True):                                     # profile plate traced at depth Y, between half widths y0..y1; y0 < 0 = one solid through the middle
+    out = []
+    for g in ((1, -1) if y0 >= 0 else (1,)):
+        o = yprism(tri(mx(P, Y)), *( (y0, y1) if g > 0 else (-y1, -y0)), m) if y0 >= 0 else yprism(tri(mx(P, Y)), -y1, y1, m)
+        for H_ in holes_: o = cut(o, yprism(tri(mx(H_, Y)), -90, 90, m))
+        out.append(bevel(tidy(o), b, 1, 28))
+    return out
+def arcb(r0, r1, z0, z1, xa, xb, m, s, n=8):                                               # strip of tube wall between two heights
+    a0, a1 = math.asin(z0 / r1), math.asin(z1 / r1); A = [a0 + (a1 - a0) * i / n for i in range(n + 1)]
+    return xprism([(s * r1 * math.cos(a), r1 * math.sin(a)) for a in A] + [(s * r0 * math.cos(a), r0 * math.sin(a)) for a in A[::-1]], xa, xb, m)
+def hose(L, y, r, m, amp=0):
+    C = spl_([V3(u, v, y)[::2] for u, v in L], 5); n = len(C); return [one([(x, s * (y + amp * math.sin(i / n * 9)), z) for i, (x, z) in enumerate(C)], r, m, 14) for s in (1, -1)]
+HS = [(14, 48.6), (26, 44.6), (43.6, 22), (45.6, 12), (45.6, -34), (39, -45), (20, -50), (-20, -50), (-39, -45), (-45.6, -34), (-45.6, 12), (-43.6, 22), (-26, 44.6), (-14, 48.6)]
+WB = 18.0
+def hexes(p, P, T, s, m, r=2.0, st=3.9, w=.12):                                             # raised honeycomb lines inside a photo outline
+    U = [a for a, _ in P]; W = [b for _, b in P]; k = 1 / _pm(sum(U) / len(U), sum(W) / len(W), 14); R, D = r * k, st * k; y, j = min(W), 0
+    ins = lambda x, y: sum(((P[i][1] > y) != (P[i - 1][1] > y)) and x < (P[i - 1][0] - P[i][0]) * (y - P[i][1]) / (P[i - 1][1] - P[i][1]) + P[i][0] for i in range(len(P))) % 2
+    while y < max(W) + D:
+        x = min(U) + (j % 2) * D / 2
+        while x < max(U) + D:
+            C = [(x + R * math.cos(i * math.pi / 3 + .52), y + R * math.sin(i * math.pi / 3 + .52)) for i in range(7)]
+            for a, b in zip(C, C[1:]):
+                if ins(*a) and ins(*b): q = lnC(T, [a, b], s, m, w * 2, .12, 4); q and p.append(q)
+            x += D
+        y += D * .87; j += 1
+ZS = 92.6                                                                                   # scope axis height
+def seg_(ST, t0, t1, m, n=10, b=.6):                                                        # curved bar: part of a tube wall between two angles, ST = [(x, inner r, outer r)]
+    A = [math.radians(t0 + (t1 - t0) * i / n) for i in range(n + 1)]; w = 2 * (n + 1); V, F = [], []
+    for x, ri, ro in ST: V += [tuple(at3(x, ro * math.cos(a), ro * math.sin(a))) for a in A] + [tuple(at3(x, ri * math.cos(a), ri * math.sin(a))) for a in A[::-1]]
+    for k in range(len(ST) - 1): F += [(k * w + i, k * w + (i + 1) % w, (k + 1) * w + (i + 1) % w, (k + 1) * w + i) for i in range(w)]
+    e = (len(ST) - 1) * w
+    for o_ in (0, e): F += [(o_ + i, o_ + i + 1, o_ + w - 2 - i, o_ + w - 1 - i) for i in range(n)]
+    o = mat(_mesh('sg', V, F, m), m); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.to_mesh(o.data); bm.free(); return bevel(o, b, 1, 35) if b else o
+def both_(ST, t0, t1, m, n=10, b=.6): return [seg_(ST, t0, t1, m, n, b), seg_(ST, 180 - t1, 180 - t0, m, n, b)]
+def rtube(x): return float(_np.interp(-x, [500, 532, 716, 1010], [38.8, 38.5, 36.6, 33.2]))
+def build_housing():                                                                        # clamp housing, equipment box with bail, cable junction
+    B, BL, BD, G, D, K, H, A, W_ = M['blu'], M['bll'], M['bld'], M['gry'], M['gud'], M['blk'], M['drk'], M['stl2'], M['whd']; p = []
+    P = [(498, 206), (505, 230), (510, 270), (510, 330), (512, 350), (655, 350), (657, 330), (654, 300), (645, 272), (624, 258.5), (566, 261.5), (556, 256), (548, 206)]
+    o = skm(HS, mx(P, 45), B, -200, -420); p.append(bevel(tidy(o), 1.6, 2, 30)); T = tree(p[0])
+    # own mark: a kite split by two rails
+    for L in ([(526, 225), (541, 249), (529, 265), (512, 251), (526, 225)], [(527, 233), (536, 250), (518, 249), (527, 233)], [(516, 253), (530, 259), (538, 253)]):
+        for a, b in zip(L, L[1:]): addp(p, lnC(T, [a, b], 1, W_, .8, .16, 4)); addp(p, lnC(T, [a, b], -1, W_, .8, .16, 4))
+    for L in ([(502, 220), (548, 214)], [(512, 268), (556, 263)], [(640, 275), (650, 300), (652, 345)]): addp(p, [lnC(T, L, s, BD, .7, .12, 5) for s in (1, -1)]) if 0 else [addp(p, lnC(T, L, s, BD, .7, .12, 5)) for s in (1, -1)]
+    # junction block feeding the cables
+    q = side([(560, 213), (566, 210), (604, 208), (606, 212), (606, 254), (602, 258), (567, 261), (560, 256)], 48, 20, 48, B, 1.4); p += q
+    for s in (1, -1):
+        for v in (227, 251): bolt(569.4, v, 48, 1.7, s, p)
+        for v, r in ((225, 4.6), (240, 5.4)): p.append(fit((604, v, 41), (612, v - .6, 41), r, [(0, 0), (0, 1.15), (.6, 1.15), (.6, 1.35), (1, 1.35), (1, 0)], A, s))
+    # equipment box
+    Yb = 60.0; xa, xb = V3(518, 330, Yb)[0], V3(613, 318, Yb)[0]; zt, zb = V3(518, 304, Yb)[2], V3(518, 352, Yb)[2]; z2 = V3(509, 284, 49)[2]; zm = zb + (zt - zb) * .54
+    for s in (1, -1):
+        o = xprism([(s * y, z) for y, z in [(43, zb), (Yb - 1, zb), (Yb, zb + 1), (Yb, zm - .5), (43, zm - .5)]], xa, xb, G); p.append(bevel(o, .9, 1, 28))
+        o = xprism([(s * y, z) for y, z in [(43, zm + .5), (Yb + .5, zm + .5), (Yb + .5, zt), (50, z2), (43, z2)]], xa + .5, xb - .5, G); p.append(bevel(o, 1.1, 1, 28)); p.append(xprism([(s * 43, zb + 1), (s * (Yb - 1), zb + 1), (s * (Yb - 1), zt - 1), (s * 43, z2 - 2)], xa - 1, xb + 1, K))
+        nx = lambda f, k: (50 + (Yb + .5 - 50) * f + .6 * k, z2 + (zt - z2) * f + .8 * k)      # points on the sloping lid
+        for x in (xa - 13, xb + 11): a, b = nx(.02, .8), nx(.95, .8); p.append(beam((x, s * a[0], a[1]), (x, s * b[0], b[1]), 6.4, 2.6, D, up=(0, s * .6, .8))); a, b = nx(.2, 2), nx(.7, 2); p.append(beam((x, s * a[0], a[1]), (x, s * b[0], b[1]), 3.4, 1.8, A, up=(0, s * .6, .8)))
+        a = nx(.72, 1.0); p.append(beam((xa - 27, s * a[0], a[1]), (xb + 24, s * a[0], a[1]), 4.2, 3.2, A, up=(0, s * .6, .8))); a = nx(.95, .6); p.append(beam((xa - 25, s * a[0], a[1]), (xb + 26, s * a[0], a[1]), 2.2, 1.4, D, up=(0, s * .6, .8)))
+        # wire bail and hinge plate under the box
+        p.append(one([(x, s * y, z) for x, y, z in smooth_([V3(498, 333, 52), V3(501, 343, 55), V3(510, 354, 60), V3(522, 359.4, 62), V3(533, 360, 62)])], 1.75, A, 10)); p.append(one([(x, s * y, z) for x, y, z in smooth_([V3(606, 351, 62), V3(615, 349, 62), V3(618, 342, 60), V3(615, 334, 57), V3(609, 327, 52)])], 1.75, A, 10))
+        c = V3(531, 360, 60); e = V3(609, 349.5, 60); p.append(beam((c[0], s * 60, c[2]), (e[0], s * 60, e[2]), 5.0, 6.4, BL)); p.append(beam((c[0] - 6, s * 50, c[2] + 1), (e[0] + 6, s * 50, e[2] + 1), 20, 3.4, B))
+        for u, v in ((499, 332), (610, 326)): q = V3(u, v, 48); p.append(cylx(s * 48, q[2], q[0] + 3, q[0] - 3, 3.0, D, .5, 20))
+    for u, v in ((516, 215), (546, 268), (640, 320)):
+        for s in (1, -1): sr2(p, u, v, T, s, 1.6)
+    return J('Housing', [q for q in p if q])
+def build_bay():                                                                            # open cable bay: ribbed core, copper hoses, wire loom, guards
+    B, BL, BD, G, D, K, H, A, CO = M['blu'], M['bll'], M['bld'], M['gry'], M['gud'], M['blk'], M['drk'], M['stl2'], M['cop']; p = []
+    p.append(lx(0, 0, [(-330, 0), (-330, 30), (-520, 30), (-520, 0)], K, 72))
+    for i in range(9): x = -420 - i * 9; p.append(lx(0, 0, [(x, 28), (x, 32.6), (x - .8, 33.6), (x - 5, 33.6), (x - 5.8, 32.6), (x - 5.8, 28)], G if i % 2 else D, 72))
+    p.append(xprism([(-24, 24), (24, 24), (21, 44), (-21, 44)], -330, -512, D)); p.append(xprism([(-30, -40), (30, -40), (34, -26), (-34, -26)], -335, -512, D))
+    # upper ledges
+    p += side([(612, 206), (735, 197), (735, 211), (657, 217), (646, 226), (612, 218)], 36, 10, 34, BD, .8); p += side([(655, 222), (735, 215), (733, 226), (724, 232), (668, 238), (660, 234)], 40, 26, 38, B, 1.0)
+    q = side([(731, 218), (745, 211), (762, 204), (832, 200), (836, 204), (828, 213), (762, 218), (742, 229), (735, 226)], 46, 30, 45, BL, 1.1); 
+    for i in (0, 1): q[i] = cut(q[i], yprism(tri(mx([(807, 205.4), (823, 204), (823, 210), (806, 211.6)], 46)), -70, 70, K))
+    p += q
+    # lower guard with its open catch
+    q = side([(656, 312), (662, 309), (730, 303.5), (736, 300), (745, 304), (757, 311), (806, 304.5), (818, 296), (836, 288.5), (838, 295), (829, 304), (804, 315), (748, 326), (737, 325), (727, 317), (724, 321), (660, 327)], 46, 26, 45, B, 1.2); 
+    for i in (0, 1): q[i] = cut(q[i], yprism(tri(mx([(741, 308), (750, 311), (751, 319), (742, 317)], 46)), -70, 70, K)); q[i] = cut(q[i], yprism(tri(mx([(814, 307), (826, 298), (829, 300), (818, 310)], 46)), -70, 70, K))
+    p += q
+    # slanted vent block under the bay
+    for i in range(3): p += side([(672 + i * 17, 336 - i * 1.6), (688 + i * 17, 321 - i * 1.6), (697 + i * 17, 320 - i * 1.6), (681 + i * 17, 335 - i * 1.6)], 40, 20, 40, G if i < 2 else D, .5)
+    p += side([(658, 326), (730, 319), (724, 345), (658, 352)], 38, 16, 37, K, .5)
+    # hoses
+    U1 = [(608, 225, 42), (622, 224, 44), (638, 230, 45), (656, 243, 45), (676, 248, 45), (712, 246, 45), (750, 243, 45), (770, 239, 44), (782, 230, 41), (790, 220, 36)]; U2 = [(608, 240, 42), (624, 242, 45), (644, 256, 47), (668, 264, 47), (700, 264, 47), (745, 260, 47), (768, 256, 46), (786, 245, 43), (800, 232, 39), (815, 226, 33)]
+    for s in (1, -1): p.append(one([(x, s * y, z) for x, y, z in smooth_([V3(*q) for q in U1], 7)], 3.9, CO, 20))
+    p += cab(U2, 4.9, CO, M['brs'])
+    for s in (1, -1):
+        for A_, B_, r in (((752, 246, 45), (760, 244, 45), 5.0), ((760, 260, 47), (768, 258, 46.6), 6.0)): p.append(fit(A_, B_, r, [(0, 0), (0, .95), (.1, 1.05), (.9, 1.05), (1, .95), (1, 0)], D, s))
+        for i in range(9):                                                                  # pale wire loom
+            f = i / 8; dv = f * 21; y = 41.5 + 2.2 * math.sin(i * 2.1); L = [(676 + f * 26, 304 - f * 1, y - 7), (690 + f * 20, 290 + f * 9, y - 1), (710 + f * 12, 277 + dv * .8, y + 1), (736, 271 + dv, y + 2), (768, 271.6 + dv, y + 2), (790, 274 + dv * .8, y), (806, 271 + dv * .66, y - 4), (822, 267 + dv * .5, y - 11)]
+            p.append(one([(x, s * y_, z) for x, y_, z in smooth_([V3(*q) for q in L], 4)], 1.32, A, 6))
+        for u in (738, 768): a, b = V3(u, 268, 46), V3(u - 1, 298, 46); p.append(beam((a[0], s * 43.6, a[2]), (b[0], s * 43.6, b[2]), 3.4, 5.6, D, up=(0, 1, 0)))
+    return J('Bay', [q for q in p if q])
+def build_tube():                                                                           # rear tube: collars, four long bars over a steel liner, greeble collar, end cap
+    B, BL, BD, G, D, K, H, A = M['blu'], M['bll'], M['bld'], M['gry'], M['gud'], M['blk'], M['drk'], M['stl2']; p = []; R = rtube
+    p.append(lx(0, 0, [(-505, 0), (-505, 30.5), (-716, 29.2), (-1036, 26.6), (-1036, 0)], M['gun'], 96))
+    for P, m in (([(-496, 28), (-496, 39.0), (-497, 40.2), (-529, 39.4), (-529.8, 38.4), (-529.8, 28)], B), ([(-529.6, 28), (-529.6, 36.6), (-532.6, 36.6), (-532.6, 28)], K), ([(-532.4, 28), (-532.4, 37.9), (-533, 38.6), (-542, 38.4), (-542.6, 37.7), (-542.6, 28)], G), ([(-542.4, 28), (-542.4, 36.2), (-545.4, 36.2), (-545.4, 28)], K), ([(-545.2, 28), (-545.2, 37.8), (-546, 38.6), (-576, 38.2), (-576.8, 37.4), (-576.8, 28)], B)): p.append(lx(0, 0, P, m, 120))
+    for t in (0, 90, 180, 270): p.append(seg_([(-533, 38, 39.4), (-541, 38, 39.2)], t - 5, t + 5, A, 4, .3))
+    LB = lambda xa, xb, d=0: [(x, 27.5, R(x) + d) for x in [xa + (xb - xa) * i / 6 for i in range(7)]]
+    for a, b in ((57, 123), (-124, -56)): p += [seg_(LB(-575, -714), a, b, B, 18, 1.0), seg_(LB(-716, -1008), a, b, B, 18, 1.0)]     # crown and keel bars
+    p += both_(LB(-588, -712, -.6), -15, 24, D, 12, .8); q = both_(LB(-716, -1008), -10, 20, B, 10, 1.0); p += q; T = tree(q[0])
+    p += both_(LB(-575, -604, 1.0), 7, 27, B, 8, .8); p += both_([(-575, 28, 38.8), (-592, 28, 38.4)], 26, 58, B, 10, .8); p += both_([(-575, 28, 38.8), (-590, 28, 38.4)], -57, 8, B, 16, .8)
+    # machine-cut relief on the first bar
+    for x0, x1, a, b, h, m in ((-606, -612, 0, 20, 1.6, B), (-606, -632, 17, 21, 2.0, B), (-606, -632, -3, 1, 2.0, B), (-616, -619, 3, 15, 1.4, A), (-624, -627, 3, 15, 1.4, A), (-634, -652, -8, 0, 2.4, B), (-634, -652, 18, 26, 2.4, B), (-638, -648, 4, 14, 3.2, A), (-655, -660, -10, 22, 2.2, B), (-662, -684, 13, 19, 2.0, B), (-662, -684, -9, -3, 2.0, B), (-664, -668, 0, 9, 1.8, A), (-672, -678, 0, 9, 1.4, B), (-686, -711, -10, 20, 1.6, B)): p += both_([(x0, 33, R(x0) + h), (x1, 33, R(x1) + h)], a, b, m, 4, .4)
+    p += both_([(-642, 34, R(-642) + 4.6), (-645.5, 34, R(-645) + 4.6)], 6, 12, D, 3, .3)
+    for i in range(9): x = -606 - i * 6.6; L_ = 7 if i % 3 else 11; p += both_([(x, 28, 32.6), (x - 3.2, 28, 32.6)], 33, 33 + L_, B if i % 2 else A, 3, .3); p += both_([(x, 28, 32.4), (x - 3.0, 28, 32.4)], -20 - L_, -20, D if i % 2 else B, 3, .3)
+    for x0, x1 in ((-604, -640), (-650, -668)): p += both_([(x0, 28, 32.2), (x1, 28, 32.0)], 28, 31, B, 3, .3); p += both_([(x0, 28, 32.2), (x1, 28, 32.0)], 45, 48, B, 3, .3)
+    p.append(lx(0, 0, [(-668, 27), (-668, 31.4), (-669, 32), (-672, 32), (-673, 31.3), (-673, 27)], G, 96)); p.append(lx(0, 0, [(-967, 25), (-967, 28.2), (-969, 28.8), (-972, 28.2), (-972, 25)], G, 96))
+    p += both_([(-719, 34, R(-719) + .5), (-740, 34, R(-740) + .5)], -6, 15, B, 6, .4); p += both_([(-986, 30, R(-986) + .5), (-1002, 30, R(-1002) + .5)], -6, 16, B, 6, .4); p += both_([(-723, 34, R(-723) + .9), (-726, 34, R(-726) + .9)], 1, 6, K, 3, 0)
+    for s in (1, -1):
+        for L in ([(1062, 224), (1240, 209)], [(1062, 243), (1240, 226)]): addp(p, lnC(T, L, s, BD, .6, .12, 6))
+    # flared end cap
+    for P, m in (([(-1004, 26), (-1004, 33.2), (-1005, 34.0), (-1016, 34.4), (-1026, 36.4), (-1026, 26)], B), ([(-1025.8, 26), (-1025.8, 35.4), (-1028.4, 35.4), (-1028.4, 26)], K), ([(-1028.2, 24), (-1028.2, 36.8), (-1031, 40.4), (-1040, 42.2), (-1044, 42.2), (-1045, 41.7), (-1066, 41.7), (-1071, 40), (-1072, 37.4), (-1072, 24)], B), ([(-1065, 0), (-1065, 34.6), (-1072.6, 35.6), (-1072.6, 30), (-1066, 28), (-1066, 0)], D), ([(-1065.4, 0), (-1065.4, 24), (-1068, 24), (-1069, 20), (-1069, 0)], H)): p.append(lx(0, 0, P, m, 120))
+    for i in range(12): a = i * math.pi / 6; p.append(lx(32.4 * math.cos(a), 32.4 * math.sin(a), [(-1071, 0), (-1071, 1.5), (-1073.8, 1.5), (-1074, 1.1), (-1074, 0)], A, 12))
+    return J('Tube', [q for q in p if q])
+def build_frame():                                                                          # long lower frame with raised pods, foregrip block and cheek beam
+    B, BL, BD, G, D, K, H, A, W_ = M['blu'], M['bll'], M['bld'], M['gry'], M['gud'], M['blk'], M['drk'], M['stl2'], M['whd']; p = []
+    P = [(236, 404), (240, 461), (264, 457), (456, 428.6), (466, 431), (512, 450), (548, 441), (551, 404), (557, 397), (565, 402), (566, 429), (669, 413.5), (704, 376), (850, 352), (838, 330), (816, 326), (650, 349), (540, 364), (351, 391), (330, 379), (300, 382), (254, 392)]
+    q = plate(P, WB, WB, -1, B, 2.6); o = q[0]; T = tree(o); p += q
+    p.append(xprism([(-13, -62), (13, -62), (16, -38), (-16, -38)], -96, -522, BD)); p.append(xprism([(-22, -52), (22, -52), (30, -36), (-30, -36)], -262, -500, D))
+    p += plate([(238, 408), (262, 400), (318, 393), (328, 393.5), (337, 397.5), (343.5, 404), (347, 412), (346.5, 421), (342, 429), (335, 434.5), (326, 437.4), (242, 449)], WB, WB + 1.8, 10, B, 1.3)
+    p += plate([(492, 372), (505, 368), (540, 366), (552, 380), (552, 402), (502, 416), (493, 416), (484, 411), (478, 402), (476, 392), (478, 383), (484, 376)], WB, WB + 3.2, 10, B, 2.0); p += plate([(541, 365), (649, 349.6), (649, 371), (556, 385), (550, 382)], WB, WB + 1.2, 10, B, .7)
+    TP = tree(p[-1])
+    for s in (1, -1):
+        for L in ([(238, 451), (330, 438), (344, 430), (351, 416), (347, 400), (330, 385)],): addp(p, lnC(T, L, s, K, 1.0, .16, 3))
+        for L in ([(351, 392.6), (464, 378)], [(268, 456), (456, 427), (512, 448)], [(567, 427), (667, 412), (703, 377)]): addp(p, lnC(T, L, s, BL, .4, .12, 5))
+        for L in ([(382, 394), (406, 421), (390, 431), (374, 420), (382, 394)], [(390, 400), (398, 416), (381, 418), (390, 400)], [(378, 422), (391, 427), (402, 421)]):
+            for a, b in zip(L, L[1:]): addp(p, lnC(T, [a, b], s, W_, .8, .2, 4))
+        p.append(txs('UNIT 9 // SHOULDER LOT 4', (657, 362), (752, 350), WB, s, W_, 6, 1)); p.append(txs('KEEP BACK CLEAR', (657, 371.6), (722, 363.6), WB, s, W_, 5, 1)); pass
+        for u, v in ((534, 433), (541, 431), (537, 437), (546, 436), (545, 420)): p.append(disc(u, v, WB + .05, 1.3, .4, s, K, 16)) if u != 545 else bolt(u, v, WB, 1.8, s, p)
+        p.append(pl([(594, 369), (605, 367.4), (605, 370), (594, 371.6)], WB + 1.2, .3, .05, W_, s, .1)); p.append(pl([(622, 365.6), (634, 364), (634, 365.6), (622, 367.2)], WB + 1.2, .3, .05, W_, s, .1)); q = band([(544, 369), (551, 368), (552, 379), (546, 380)], 10, WB + 1.6, K, s); p.append(q)
+        p += [disc(560, 402, WB - 1, 4.0, 2.2, s, K, 32), disc(560, 402, WB - .2, 3.0, 2.2, s, A, 32)]
+        for u, v in ((430, 402), (440, 418), (360, 402), (600, 405), (640, 392), (790, 350), (820, 340)): sr2(p, u, v, T, s, 1.7)
+    # cheek beam behind the frame
+    q = plate([(828, 330), (926, 317.6), (953, 322), (965, 330), (966, 341), (960, 346), (852, 354)], 12, 12, -1, B, 4.0); p += q; TC = tree(q[0]); [addp(p, lnC(TC, [(856, 344), (960, 334)], s, BL, .4, .1, 5)) for s in (1, -1)]
+    # forward foregrip block: skeleton with a slot, arch foot, underside rail
+    q = plate([(222, 401), (229, 398), (240, 460), (264, 457), (352, 444), (352, 476), (330, 486), (264, 502), (258, 500), (228, 481), (226, 440), (223, 430)], 13, 13, -1, B, 1.6, holes_=([(270, 469), (282, 463), (320, 456), (326, 458), (322, 466), (308, 471), (276, 476)],)); p += q; TL = tree(q[0])
+    p += plate([(353, 449), (391, 444), (388, 474), (354, 477)], 15, 15, -1, B, 1.0); p += plate([(389, 452), (398, 446), (462, 432), (512, 449), (536, 445), (533, 470), (526, 476), (512, 477), (508, 482), (484, 484), (478, 478), (476, 468), (464, 459), (389, 471)], 13, 13, -1, B, 1.4); p += plate([(513, 455), (534, 452), (531, 473), (513, 474)], 13, 14, 6, G, .8)
+    for s in (1, -1): addp(p, lnC(TL, [(226, 482), (262, 497), (330, 484)], s, BL, .3, .1, 4)); addp(p, lnC(TL, [(244, 463), (268, 460), (350, 449)], s, BD, .7, .1, 4))
+    return J('Frame', [q for q in p if q])
+def yc_(P, Y, m, a=-60, b=60): return yprism(tri(mx(P, Y)), a, b, m)
+def build_grip():                                                                           # dark skeleton: trigger bow, thumbhole, raked grip with honeycomb pads
+    B, BL, BD, G, D, K, H, A = M['blu'], M['bll'], M['bld'], M['gry'], M['gud'], M['blk'], M['drk'], M['stl2']; p = []
+    P = [(548, 420), (548, 444), (552, 462), (566, 484), (583, 498), (603, 501), (622, 497), (626, 482), (632, 475), (655, 471), (697, 537), (766, 529), (790, 520), (806, 460), (806, 396), (952, 374), (955, 345), (850, 340), (704, 366), (640, 400), (566, 415)]
+    TG = [(582, 435), (619, 429.6), (650, 425), (652, 456), (640, 461), (600, 468), (588, 464), (582, 452)]; TH = [(699, 424), (702, 410), (710, 402), (748, 396), (754, 398), (757, 406), (756, 474), (738, 478), (732, 478), (702, 440)]
+    q = plate(P, 6.2, 6.2, -1, D, 1.5, holes_=(TG, TH)); p += q; T = tree(q[0]); p += plate([(652, 424), (664, 420), (664, 468), (640, 473), (640, 462), (652, 457)], 6.2, 7.6, -1, D, 1.0)
+    p += plate([(655, 474), (673, 471), (707, 529), (692, 538)], 6.2, 7.4, -1, BD, 2.2); q = plate([(684, 470), (692, 464), (702, 466), (736, 499), (757, 497), (759, 528), (724, 533), (718, 530)], 7, 8.6, -1, M['rub'], 1.6); p += q; TR = tree(q[0])
+    p += plate([(738, 479), (757, 475), (768, 482), (764, 497), (740, 498), (730, 486)], 6.6, 7.6, -1, G, 1.4)
+    p += plate([(689, 537), (766, 529), (770, 498), (780, 484), (796, 470), (812, 466), (812, 512), (794, 528), (787, 543), (700, 560), (694, 556)], 8.6, 8.6, -1, B, 2.0)
+    for s in (1, -1):
+        hexes(p, [(689, 471), (701, 468), (735, 501), (755, 499), (757, 526), (722, 531)], TR, s, BD, 2.4, 4.3, .12); p += [disc(726, 516, 8.4, 5.2, .8, s, BD, 40), disc(726, 516, 8.9, 4.4, .8, s, M['rub'], 40)]
+        hexes(p, [(660, 477), (671, 475), (703, 528), (693, 534)], tree(p[2]) if 0 else TR, s, BD, 2.4, 4.3, .12) if 0 else None
+        addp(p, lnC(T, [(560, 440), (565, 462), (580, 484), (600, 490)], s, G, .5, .12, 4)); q = band([(790, 378), (928, 356), (934, 358), (934, 366), (928, 370), (792, 390)], 4, 6.5, H, s); p.append(q)
+        for u, v in ((600, 494), (690, 398), (770, 400), (760, 440), (676, 440)): sr2(p, u, v, T, s, 1.7)
+    return J('Grip', [q for q in p if q])
+def build_stock():                                                                          # flat shoulder shell with pressed ribs over the magazine
+    B, BL, BD, G, D, K, H, A, W_ = M['blu'], M['bll'], M['bld'], M['gry'], M['gud'], M['blk'], M['drk'], M['stl2'], M['whd']; p = []; Y = 14
+    P = [(786, 400), (790, 393), (800, 389), (959, 366), (958, 384), (954, 402), (926, 436), (912, 446), (884, 462), (878, 474), (812, 530), (812, 466), (796, 464), (796, 402)]
+    P = [(786, 400), (790, 393), (800, 389), (959, 366), (958, 384), (954, 402), (926, 436), (884, 462), (878, 474), (812, 530), (794, 540), (776, 536), (778, 494), (790, 484), (788, 440)]
+    q = plate(P, Y, Y, -1, B, 2.4); o = q[0]; p.append(o); T = tree(o)
+    p += plate([(800, 391), (957, 368), (956, 379), (806, 401)], Y, Y + 1.6, 6, B, 1.4); p += plate([(950, 396), (944, 416), (922, 438), (878, 464), (886, 450), (936, 408)], Y, Y + 1.4, 6, D, .8)
+    for (a, b), (c, d) in (((797, 406), (854, 420)), ((797, 437), (854, 450))):
+        L = [(a, b), (a + 6, b - 4), (c, b - 9), (c, d), (a, d + 9)]; p += plate(L, Y, Y + 1.8, 6, B, 1.2); I_ = [(a + 9, b + 3), (c - 7, b - 5), (c - 7, d - 5), (a + 9, d + 3)]
+        for s in (1, -1): q = band(I_, 8, Y + 1.85, B, s); p.append(q); [p.append(beam(tuple((lambda v: (v[0], s * (Y + 1.9), v[2]))(V3(*x, Y + 1.9))), tuple((lambda v: (v[0], s * (Y + 1.9), v[2]))(V3(*y, Y + 1.9))), 1.3, 1.5, BL, up=(0, s, 0))) for x, y in zip(I_, I_[1:] + I_[:1])]
+    for s in (1, -1):
+        for L in ([(812, 500), (880, 456), (954, 402)], [(794, 414), (793, 466), (810, 463), (810, 502), (796, 530)]): addp(p, lnC(T, L, s, BL if L[0][0] > 800 else K, .5 if L[0][0] > 800 else .9, .14, 5))
+        p.append(txs('PN-88', (861, 410), (884, 407), Y, s, W_, 11, 1)); p.append(pl([(886, 399), (895, 397.6), (895, 399.4), (886, 400.8)], Y, .25, .05, W_, s, .1)); p.append(pl([(886, 403), (895, 401.6), (895, 403.4), (886, 404.8)], Y, .25, .05, W_, s, .1))
+        for u, v in ((800, 480), (784, 510), (930, 384), (870, 440), (800, 520)): sr2(p, u, v, T, s, 1.7)
+    return J('Stock', [q for q in p if q])
+def build_trigger():
+    D, A = M['gud'], M['stl2']; p = plate([(622, 426), (640, 423), (641, 436), (636, 446), (637, 458), (640, 463), (626, 464), (623, 452), (625, 440)], 3.6, 3.6, -1, D, 1.2); T = tree(p[0])
+    for s in (1, -1): addp(p, lnC(T, [(627, 434), (629, 446), (630, 459)], s, A, .4, .1, 4))
+    return J('Trigger', [q for q in p if q])
+
+def ploft(ST, m, b=1.0):                                                                    # faceted body lofted along the bore; ST = [(x, half outline [(y, z)] bottom to top)], mirrored
+    V, F = [], []; n = 2 * len(ST[0][1])
+    for x, H_ in ST: V += [tuple(at3(x, y, z)) for y, z in H_] + [tuple(at3(x, -y, z)) for y, z in H_[::-1]]
+    for k in range(len(ST) - 1): F += [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for i in range(n)]
+    F += [tuple(range(n)), tuple((len(ST) - 1) * n + i for i in range(n))[::-1]]; o = mat(_mesh('pl', V, F, m), m); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.to_mesh(o.data); bm.free(); return bevel(o, b, 1, 14) if b else o
+def build_cage():                                                                           # open octagonal cage on four corner rails, front ring, blue liner showing through
+    B, BL, BD, G, D, K, H, A, C_ = M['blu'], M['bll'], M['bld'], M['gry'], M['gud'], M['blk'], M['drk'], M['stl2'], M['cag']; p = []
+    OU = [(31, 38), (37, 35.6), (47, 13.4), (47, -17), (37, -35.6), (31, -38)]; IN = [(30, 33), (33.6, 31.6), (42, 12.4), (42, -16), (33.6, -31.6), (30, -33)]
+    ARC = [(30, 62), (-49, 40), (-55, 34), (-71, 23), (-81.5, 6.6), (-82, -12), (-72, -22.5), (-51, -34), (-46, -40), (30, -62)]
+    W = {46: [[(305, 314), (318, 297), (350, 293), (377, 321), (374, 325), (327, 330)], [(369, 293), (410, 288), (430, 310), (427, 320), (397, 323)], [(428, 308), (437, 307), (449, 315), (447, 318), (424, 320.4)], [(425, 287), (453, 283), (441, 301)], [(455, 308), (470, 282), (493, 279), (493, 314), (470, 315)], [(246, 283), (250, 279), (258, 278), (264, 286), (266, 310), (262, 342), (258, 350), (250, 350), (247, 335)]],
+         41: [[(305, 254), (340, 251), (327, 269), (305, 257)], [(358, 249), (379, 248), (379, 253), (365, 270), (344, 272), (342, 269)], [(399, 246), (421, 244), (421, 248), (408, 265), (389, 267), (385, 264)], [(440, 243), (478, 240), (480, 245), (461, 265), (421, 270)], [(220, 258), (278, 253), (263, 276), (242, 275)], [(277, 253), (313, 274), (309, 285), (261, 276)]],
+         41.5: [[(305, 366), (327, 352), (343, 361)], [(344, 349), (367, 346), (383, 356), (381, 358), (363, 361)], [(387, 344), (410, 342), (424, 351), (422, 354), (402, 356)], [(415, 332), (461, 331), (481, 343), (478, 347), (443, 351)], [(222, 375), (240, 360), (263, 361), (286, 369)], [(261, 361), (290, 347), (317, 342), (319, 347), (285, 369)]]}
+    for s in (1, -1):
+        o = xprism([(s * y, z) for y, z in OU + IN[::-1]], -36, -251, C_); o = cut(o, yprism(ARC, s * 20 - 30, s * 20 + 60 if s > 0 else 10, C_) if s > 0 else yprism(ARC, -80, -5, C_))
+        for Y, L in W.items():
+            for Q in L: o = cut(o, yprism(tri(mx(Q, Y)), 20 if s > 0 else -70, 70 if s > 0 else -20, C_))
+        p.append(bevel(tidy(o), 1.1, 1, 28))
+        TG = tree(p[-1])
+        for L in ([(237, 304), (246, 303)], [(268, 302), (298, 299), (300, 292), (314, 278)], [(268, 333), (299, 330), (318, 344)], [(299, 299), (299, 330)], [(315, 286), (497, 272)], [(322, 341), (497, 323)]): addp(p, lnC(TG, L, s, M['cgl'], .7, .16, 6))
+        for L in ([(301, 301), (301, 329)], [(410, 278), (440, 243)], [(410, 331), (440, 352)]): addp(p, lnC(TG, L, s, K, .8, .12, 6))
+        for zt in (1, -1):                                                                  # corner rails: chamfered in the middle, full height at both ends
+            f = lambda P: [(s * y, zt * z) for y, z in P]
+            p.append(bevel(xprism(f([(25, 35), (36, 35), (36, 40.6), (30, 45.4), (25, 45.4)]), 6, -252, G), .7, 1, 28)); p.append(bevel(xprism(f([(26, 36), (36.4, 36), (36.4, 43.6), (34.6, 45.6), (26, 45.6)]), 8.2, -27, G), 1.0, 1, 28)); p.append(bevel(xprism(f([(26, 36), (36.4, 36), (36.4, 44.6), (35.2, 45.8), (26, 45.8)]), -185, -252.6, G), 1.0, 1, 28))
+            p.append(bevel(xprism(f([(22, 43), (33, 43), (31, 47.6), (24, 47.6)]), 2, -18, G), .8, 1, 28)); p.append(xprism(f([(27, 33), (35, 33), (35, 36), (27, 36)]), 4, -250, D))
+        for u, v in ((416, 229.5), (482, 226), (421, 367), (485, 359.6)): bolt(u, v, 36.4, 2.6, s, p)
+    # front ring with a milled groove each side
+    p.append(lx(0, 0, [(5, 43.2), (5, 46), (4.2, 46.8), (-21, 46.8), (-22, 46), (-22, 43.2)], G, 128)); p.append(lx(0, 0, [(6.4, 42.6), (6.4, 45.2), (5, 46), (-1, 46), (-1, 42.6)], C_, 128)); o = p.pop(-2)
+    for s in (1, -1):
+        o = cut(o, seg_([(-3.6, 45.2, 50), (-12, 45.2, 50)], *((-36, 24) if s > 0 else (156, 216)), D, 18, 0)); L = [(x, a) for x, a in ((-3.6, 24), (-12, 24), (-12, -36), (-3.6, -36), (-3.6, 24))]
+        for (xa, a), (xb, b) in zip(L, L[1:]): P = [(xa + (xb - xa) * t / 14, s * 46.9 * math.cos(math.radians(a + (b - a) * t / 14)), 46.9 * math.sin(math.radians(a + (b - a) * t / 14))) for t in range(15)]; p.append(one(P, .45, BL, 5))
+    p.append(o)
+    # blue liner: waved mouth sleeve, dark core, flared rear sleeve
+    n = 144; k_ = 14; V = []; wav = lambda th: -61 - 19 * math.exp(-(min(abs(((th + 90) % 180) - 90), 90) / 26) ** 2)
+    for R_, rev in ((38.6, 0), (36.2, 1)):
+        for k in range(k_ + 1):
+            for i in range(n): th = i * 360 / n; xr = wav(th); t = (k_ - k if rev else k) / k_; x = -112 + (xr + 112) * t; a = math.radians(th); V.append(tuple(at3(x, R_ * math.cos(a), R_ * math.sin(a))))
+    r_ = 2 * (k_ + 1); F = [(k * n + i, k * n + (i + 1) % n, ((k + 1) % r_) * n + (i + 1) % n, ((k + 1) % r_) * n + i) for k in range(r_) for i in range(n)]; o = mat(_mesh('ln', V, F, B), B); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.to_mesh(o.data); bm.free()
+    o.data.materials.append(M['drk']); 
+    for f_ in o.data.polygons: f_.material_index = 1 if f_.index >= (k_ + 1) * n else 0
+    for s in (1, -1): o = cut(o, yprism([(x, z) for x, z in mx([(189, 283), (194, 280), (203, 286), (207, 320), (199, 321), (191, 314)], -37)], 20 if s > 0 else -60, 60 if s > 0 else -20, K))
+    p.append(o); p.append(lx(0, 0, [(-104, 0), (-104, 30), (-160, 30), (-262, 33), (-262, 0)], H, 72))
+    p += both_([(-82, 38.4, 39.2), (-113, 38.4, 39.2)], -34, 40, K, 16, 0)
+    for x in (-120, -132): p.append(lx(0, 0, [(x, 30), (x, 35.6), (x - 1, 36.4), (x - 5, 36.4), (x - 6, 35.6), (x - 6, 30)], D, 72))
+    p.append(lx(0, 0, [(-144, 30), (-144, 34.6), (-164, 39.6), (-186, 40.6), (-186, 30)], B, 96)); p.append(lx(0, 0, [(-185.6, 30), (-185.6, 39.4), (-189, 39.4), (-189, 30)], K, 96)); p.append(lx(0, 0, [(-188.6, 30), (-188.6, 40.8), (-262, 41.2), (-262, 30)], B, 96))
+    p.append(xprism([(-28, 38), (28, 38), (24, 44.6), (-24, 44.6)], -184, -254, D)); p.append(xprism([(-26, -44), (26, -44), (30, -36), (-30, -36)], -90, -254, D))
+    return J('Cage', [q for q in p if q])
+def build_optic():                                                                          # big armoured optic: elongated octagon hood, stepped cover plate, sloped tail
+    B, BL, BD, G, D, K, H, A, W_, C = M['blu'], M['bll'], M['bld'], M['gry'], M['gud'], M['blk'], M['drk'], M['stl2'], M['whd'], M['cya']; p = []
+    HF = [(34.6, 51.4), (45, 62.6), (45, 98.6), (28, 124.6)]; sc = lambda P, k, cz=88: [(y * k, cz + (z - cz) * k) for y, z in P]; in_ = lambda P, d: [(y - d, z + (d if z < 88 else -d) * (.9 if abs(z - 88) > 25 else .35)) for y, z in P]
+    hd = ploft([(-195, HF), (-196.6, [(35.4, 50.4), (46, 62), (46, 99), (28.6, 125.8)]), (-206, [(37, 48.8), (47.8, 61), (47.8, 98.6), (27, 129.6)]), (-222, [(37, 48.8), (47.8, 58), (47.8, 95), (24.6, 131.4)]), (-243, [(37, 48.8), (47.6, 57), (47.6, 92.6), (24, 131.6)])], B, 1.0)
+    hd = cut(hd, ploft([(-180, in_(HF, 5.2)), (-226, in_(HF, 8.4))], K, 0)); p.append(hd); p.append(ploft([(-224.5, in_(HF, 5)), (-228, in_(HF, 5))], H, 0)); p.append(ploft([(-194.2, in_(HF, .2)), (-196.4, HF)], G, 0) if 0 else None)
+    # bezel lips
+    for d, x, m, w in ((1.6, -195.0, G, 1.5), (6.2, -202, D, 1.2)):
+        Q = in_(HF, d); L = [(x, y, z) for y, z in Q] + [(x, -y, z) for y, z in Q[::-1]]
+        for a, b in zip(L, L[1:] + L[:1]): p.append(one([a, b], w, m, 8))
+    # faceted crystal lens
+    c = (-203, 0, 88); fr = [(17, 66), (25, 78), (25, 100), (15, 114)]; bk = in_(HF, 7.4)
+    GPN.append(ploft([(-203, fr), (-213, bk), (-214, bk)], M['lens'], 0)); xg = -202.6
+    circ = lambda x, zc_, r, w, n=40: [GLW.append(one([(x, r * math.cos(i * 2 * math.pi / n), zc_ + r * math.sin(i * 2 * math.pi / n)), (x, r * math.cos((i + 1) * 2 * math.pi / n), zc_ + r * math.sin((i + 1) * 2 * math.pi / n))], w, C, 5)) for i in range(n)]
+    circ(xg, 88, 9.4, .26)
+    for a, b in (((-20, 88), (20, 88)), ((0, 70), (0, 108)), ((-6, 72), (6, 72)), ((-6, 107), (6, 107))): GLW.append(one([(xg, *a), (xg, *b)], .24, C, 5))
+    OPX['x'] = xg; OPX['c'] = (0, 88); print('OPTIC', xg, 88)
+    # main shell and sloped tail
+    sh = ploft([(-242, [(37, 49.6), (46, 56.4), (46, 92), (25, 122), (15, 125)]), (-386, [(37, 49.6), (46, 56), (46, 90.6), (26, 118.6), (16, 121.6)]), (-400, [(37, 49.6), (46, 56), (46, 90.2), (27, 117), (17, 120)]), (-422, [(37, 49.6), (46, 56), (46, 87.4), (29, 106.6), (18, 109.6)]), (-474, [(37, 49.6), (45.4, 56), (45.4, 66.4), (32, 87), (20, 91)]), (-498, [(36, 50), (43, 55), (43, 61), (33, 75), (21, 79)]), (-511, [(34, 51), (39, 55), (39, 57.6), (32, 66), (21, 70)])], B, 1.3); p.append(sh); T = tree(sh)
+    cv = ploft([(-243.4, [(40, 90), (48.6, 92.4), (48.6, 93), (25, 131.8), (15, 134)]), (-353, [(40, 89.4), (48.6, 91), (48.6, 91.8), (25, 130.8), (15, 133.6)]), (-364, [(40, 89.4), (46.4, 91), (46.4, 91.4), (25, 124), (16, 126)])], B, 1.1)
+    TH = tree(hd); KP0 = [(481, 125), (533, 123), (546, 109.5), (607, 106.6), (633, 76)]; KP = tri(mx([(474, 124), (533, 122), (545, 108.5), (606, 105.6), (632, 74), (660, 74), (660, 200), (474, 200)], 38)); cv = cut(cv, yprism(KP, -80, 80, B)); p.append(cv); TC = tree(cv)
+    for s in (1, -1):
+        for a, b in zip(KP0, KP0[1:]): addp(p, lnC(T, [a, b], s, K, 1.6, .2, 6)); addp(p, lnC(TC, [(a[0] + 1.6, a[1] - 3.4), (b[0] + 1.6, b[1] - 3.4)], s, BL, .5, .14, 6))
+        for L in ([(430, 129), (441, 142), (441, 190), (453, 204), (469, 206)],): addp(p, lnC(TH, L, s, K, 1.3, .18, 4))
+        for L in ([(424, 84), (436, 124), (459, 134), (460, 190), (469, 196)], [(440, 70), (424, 84)]): addp(p, lnC(TH, L, s, BL, .6, .14, 5))
+    for s in (1, -1):
+        # side pod with two chevron grooves and a label
+        q = band([(556, 146), (560, 143), (698, 137.6), (714, 148), (714, 183), (706, 188), (560, 196), (556, 191)], 40, 53, B, s); p.append(bevel(q, 2.6, 1, 28)); TP = tree(p[-1])
+        for L in ([(594, 153), (625, 183)], [(683, 148), (657, 181)]): addp(p, lnC(TP, L, s, BD, 2.6, .3, 6)); addp(p, lnC(TP, [(a + 2.4, b - 1.4) for a, b in L], s, BL, .6, .34, 6))
+        p.append(pl([(684, 173), (703, 171.6), (703, 176.6), (684, 178)], 53, .3, .05, W_, s, .2)); p.append(txs('PN-88', (686, 176.6), (701, 175.4), 53.35, s, K, 3.2, 1))
+        p.append(txs('NUKABOOM', (720, 166), (742, 164.6), 46, s, W_, 3.2, 1)); p.append(txs('HANDLE WARM', (720, 170.8), (745, 169.2), 46, s, W_, 2.6, 1)); p.append(txs('SIDE UP LOT 4', (720, 175.4), (744, 173.8), 46, s, W_, 2.6, 1))
+        # clamp strap and big screw
+        q = band([(475, 160), (479, 154), (488, 153), (492, 159), (492, 198), (488, 212), (486, 217), (473, 218), (470, 214), (475, 200)], 44, 49.6, D, s); p.append(bevel(q, .9, 1, 28)); p += [disc(483.4, 163, 49.7, 3.6, .8, s, K, 32), disc(483.4, 163, 51.0, 3.0, 1.6, s, A, 32), disc(483.4, 163, 51.2, 1.4, .6, s, K, 6)]
+        for L in ([(482, 133), (482, 145), (489, 146), (498, 156), (498, 196)], [(509, 143), (534, 141.6)]): addp(p, lnC(T, L, s, K, 1.0, .16, 3))
+        for L in ([(522, 153), (509, 169), (521, 186), (533, 167), (522, 153)], [(509, 169), (533, 167)], [(518, 168), (521, 185), (525, 168)]):
+            for a, b in zip(L, L[1:]): addp(p, lnC(T, [a, b], s, W_, .7, .16, 4))
+        sr2(p, 485, 116, TC, s, 1.8); addp(p, lnC(T, [(742, 131), (822, 166)], s, BL, .5, .14, 6)); addp(p, lnC(T, [(500, 193), (552, 190)], s, BL, .5, .14, 6)); addp(p, lnC(T, [(720, 179), (822, 173)], s, BL, .5, .14, 6))
+        p.append(xprism([(s * 41, 51), (s * 46, 51), (s * 46, 53.4), (s * 41, 53.4)], -412, -508, K)); P2 = [(706, 201), (711, 199), (720, 190), (793, 186.6)]; P3 = [(708, 204), (713, 202), (722, 194.6), (793, 190.6)]
+        for L in (P2, P3): p.append(one([(x, s * y, z) for x, y, z in smooth_([V3(u, v, 43.6) for u, v in L], 4)], 1.1, A, 8))
+        q = V3(813, 184, 44); p.append(beam((q[0], s * 43.6, q[2] + 4), (q[0], s * 43.6, q[2] - 4), 5, 3.6, D, up=(0, s, 0)))
+    # mounting base
+    p.append(bevel(xprism([(-40, 38), (40, 38), (43.6, 42), (43.6, 47), (40, 50.4), (-40, 50.4), (-43.6, 47), (-43.6, 42)], -262, -522, B), 1.0, 1, 28)); p.append(bevel(xprism([(-30, 40), (30, 40), (33, 44), (33, 50), (-33, 50), (-33, 44)], -196, -264, BD), 1.0, 1, 28)); p.append(xprism([(-36, 47), (36, 47), (36, 52), (-36, 52)], -205, -515, K))
+    # ridge fins on the tail
+    for xa, za, xb, zb, w in ((-404, 114, -424, 105, 9), (-432, 102, -466, 90, 12)): p.append(bevel(xprism([(-w, 0), (w, 0), (w - 2, 3.6), (-w + 2, 3.6)], 0, -math.hypot(xb - xa, zb - za), D), .6, 1, 28)); o = p[-1]; a_ = math.atan2(za - zb, xa - xb); vv = [o.matrix_world @ v.co for v in o.data.vertices]; O0 = at3(0, 0, 0); ex = (at3(1, 0, 0) - O0); ez = (at3(0, 0, 1) - O0); ey = at3(0, 1, 0) - O0; iv = o.matrix_world.inverted(); L2 = ex.length_squared; \
+        [setattr(v, 'co', iv @ at3(xa + ((w_ - O0).dot(ex) / L2) * math.cos(a_) - ((w_ - O0).dot(ez) / L2) * math.sin(a_), (w_ - O0).dot(ey) / L2, za + ((w_ - O0).dot(ex) / L2) * math.sin(a_) + ((w_ - O0).dot(ez) / L2) * math.cos(a_))) for v, w_ in zip(o.data.vertices, vv)]
+    return J('Optic', [q for q in p if q])
+def build_foregrip():                                                                       # raked foregrip: painted skeleton with six rubber cushions and a hinged foot
+    B, BL, BD, G, D, K, A, RB = M['blu'], M['bll'], M['bld'], M['gry'], M['gud'], M['blk'], M['stl2'], M['rb2']; p = []
+    P = [(303, 482), (400, 466), (410, 470), (412, 512), (400, 522), (372, 529), (341, 548), (342, 560), (361, 584), (356, 594), (316, 587), (304, 610), (320, 634), (320, 642), (309, 648), (283, 643), (271, 666), (286, 698), (288, 710), (280, 722), (262, 716), (258, 684), (250, 678), (231.0, 695), (203.0, 677), (213.0, 660), (216, 669), (246, 665), (260, 645), (270, 646), (281, 625), (301, 590), (330, 536), (313, 505), (287, 500)]
+    core = [(290.0, 493), (396, 480), (400, 521), (374, 540), (364, 560), (360, 584), (346, 594), (331, 610), (320, 632), (308, 650), (289, 678), (284, 696), (276, 716), (229.0, 692), (217.0, 660), (241.0, 618), (241.0, 611), (252.0, 600), (267.0, 572), (275.0, 556), (277.0, 546), (288.0, 540), (296.0, 525), (299.0, 508)]
+    q = plate(core, 11.4, 11.4, -1, RB, 0); bevel(q[0], 6.5, 4, 40); p += q; q = plate(P, 13.6, 13.6, -1, B, 3.4); p += q; T = tree(q[0]); p += plate([(288.0, 497), (303, 481), (400, 465), (411, 469), (412, 500), (404, 506), (330, 510)], 15.4, 15.4, -1, B, 2.2); TT = tree(p[-1])
+    for L, y in (([(292.0, 497), (288, 501), (311, 505), (328, 535), (318, 552), (296.0, 543), (289.0, 538), (298.0, 524), (299.0, 510)], 14.2), ([(280.0, 558), (288, 566), (293, 582), (277, 612), (244, 609), (251.0, 600), (266.0, 574)], 14.2), ([(241.0, 617), (246, 625), (258, 645), (246, 662), (216, 667), (216.0, 659)], 14.2), ([(398, 523), (374, 527), (341, 548), (342, 560), (361, 581), (364, 562), (373, 544)], 14.2), ([(316, 588), (346, 594), (333, 608), (321, 631), (306, 611)], 14.2), ([(283, 645), (309, 650), (290, 678), (285, 697), (273, 667)], 14.2)): q = plate(L, y, y, -1, RB, 0); bevel(q[0], 3.2, 3, 40); p += q
+    for i, (a, b) in enumerate((((264, 581), (283, 589)), ((259, 590), (279, 599)))): q = tree(p[-5]); [addp(p, lnC(q, [a, b], s, K, 2.4, .3, 4)) for s in (1, -1)]
+    for L in ([(334, 494), (393, 484), (394, 510), (372, 513), (340, 529)],):
+        for s in (1, -1):
+            for a, b in zip(L, L[1:] + L[:1]): addp(p, lnC(TT if max(a[1], b[1]) < 512 else T, [a, b], s, BD, 1.8, .24, 5)); addp(p, lnC(TT if max(a[1], b[1]) < 512 else T, [(a[0] + 1.4, a[1] + 1.6), (b[0] + 1.4, b[1] + 1.6)], s, BL, .5, .28, 5))
+    p += plate([(204.0, 681), (229.0, 696), (274, 721), (268, 730), (228.0, 709), (199.0, 688)], 14.4, 14.4, -1, D, 1.4); p += plate([(226, 696), (250, 680), (257, 684), (259, 712)], 14.0, 14.4, 8, D, .8)
+    for s in (1, -1): p.append(pl([(228, 699), (256, 709), (254, 714), (228, 703)], 14.5, .5, .1, G, s, .2)); [addp(p, lnC(tree(p[0]), L_, s, K, 1.6, .2, 5)) for L_ in ([(286, 551), (300, 555), (317, 555)], [(248, 615), (262, 617), (280, 614)])]; [sr2(p, u, v, T, s, 1.7) for u, v in ((330, 575), (292, 628), (268, 690))]
+    p.append(bevel(xprism([(-10, -106), (10, -106), (11, -92), (-11, -92)], -134, -193, D), 1, 1, 28))
+    return J('Foregrip', [q for q in p if q])
 def build_all():
-    materials()
-    W_ = lambda n, a, b, sd, **k: wornH('pnx_' + n, a, b, **{**dict(metal=.7, rough=.38, wear='#a8a6a2', edge=.7, scratch=.2, dirt=.15, patch=0, pits=.02, rust=.0), **k}, seed=sd)
-    S_ = dict(metal=.95, rough=.27, wear='#dcdad6', edge=.8, scratch=.25, dirt=.1, patch=0, pits=0)
-    for i, (n, a, b, k) in enumerate((('ste', '#97948e', '#8f8c86', S_), ('stw', '#b0a294', '#a49687', S_), ('stk', '#74716d', '#696662', S_), ('rib', '#8e8b88', '#827f7b', S_), ('ral', '#8b8987', '#7b7977', S_), ('bar', '#4a4b4f', '#424347', dict(metal=.9, rough=.32, wear='#8f9096')), ('jkt', '#414348', '#393b3f', dict(metal=.85, rough=.36, wear='#8f9299')), ('jk2', '#5a5d64', '#50535a', dict(metal=.9, rough=.3)), ('jk3', '#26272a', '#202124', {}), ('dks', '#3c3a38', '#333130', dict(metal=.8, rough=.42, wear='#8a8680')), ('fin', '#2b2a2a', '#252424', dict(metal=.4, rough=.52, wear='#6a6866')), ('mar', '#4c1220', '#40101c', dict(metal=.65, rough=.38, wear='#8c3a4c', scratch=.35, edge=.6)), ('mr2', '#9a4660', '#8a3c54', dict(metal=.7, rough=.35)), ('pod', '#7e1a38', '#701630', dict(metal=.75, rough=.24, wear='#c06078', edge=.4, scratch=.15)), ('pd2', '#6a2038', '#5c1a30', dict(metal=.75, rough=.28)), ('brz', '#46362f', '#3b2d28', dict(metal=.7, rough=.42, wear='#9a7860')), ('bz2', '#5c463a', '#4c3a30', dict(metal=.7, rough=.4)), ('bz3', '#33281f', '#2a211b', {}), ('brk', '#7e6555', '#725b4c', dict(metal=.85, rough=.36, wear='#b09684')), ('tub', '#8d776a', '#806b5f', dict(metal=.9, rough=.32, wear='#b8a496')), ('tan', '#7b6a5c', '#6c5d51', dict(metal=.8, rough=.4)), ('cop', '#a47a5e', '#8c6650', dict(metal=1., rough=.3)), ('cop2', '#84594a', '#774f3f', dict(metal=.9, rough=.38, wear='#d0a68c')), ('mag', '#47433f', '#3e3a37', dict(metal=.6, rough=.46, wear='#88827a')), ('pol2', '#121213', '#0e0e0f', dict(metal=.2, rough=.34, wear='#4a4a4c', edge=.4)), ('sho', '#4a4a4c', '#404042', dict(metal=.8, rough=.36, wear='#a8a8ac')), ('msh', '#62262f', '#4c3036', dict(metal=.5, rough=.45, patch=.0)), ('lea', '#372c28', '#2c2422', dict(metal=.05, rough=.6, wear='#6a5044', edge=.5, patch=.25)), ('le2', '#564840', '#4a3e38', dict(metal=.1, rough=.5)), ('gold', '#c49a5a', '#ae8648', dict(metal=1., rough=.28, wear='#f0d29a')), ('gl2', '#d8bf94', '#c8ae82', dict(metal=.9, rough=.32)), ('gl3', '#6e5324', '#5c451c', dict(metal=1., rough=.32, wear='#c8a060')), ('slv2', '#b4aaa2', '#a49a92', dict(metal=.9, rough=.3)), ('edg', '#b0aca6', '#9c9892', dict(metal=.9, rough=.3)), ('opt', '#1f3f86', '#1a3676', dict(metal=.6, rough=.26, wear='#5a86d0', edge=.7)), ('opk', '#122450', '#0e1c40', dict(metal=.3, rough=.4)), ('opr', '#2f5cb0', '#2a529e', dict(metal=.6, rough=.28)), ('cla', '#4e4846', '#44403e', dict(metal=.8, rough=.4)), ('fro', '#5c5a57', '#504e4b', {}), ('trg', '#4a4744', '#403d3a', dict(metal=.85, rough=.36)), ('gy2', '#2c2b2b', '#252424', dict(metal=.6, rough=.42)), ('gy3', '#6c6864', '#5e5a56', dict(metal=.85, rough=.36)), ('blk', '#0b0b0c', '#080809', dict(metal=.1, rough=.7, edge=.1, scratch=.03)), ('shd', '#151414', '#100f0f', dict(metal=.2, rough=.6, edge=.2)))): M[n] = W_(n, a, b, 97300 + i, **k)
-    for n, amt in (('ste', .5), ('stw', .5), ('stk', .45), ('rib', .3), ('brk', .4), ('tub', .4), ('mar', .3), ('dks', .35), ('mag', .25), ('bar', .25)):     # brushed grain running along the gun
-        nt = M[n].node_tree; pb = next(q for q in nt.nodes if q.type == 'BSDF_PRINCIPLED'); ge = nt.nodes.new('ShaderNodeNewGeometry'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (30, 2800, 2800); nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 1; nz.inputs['Detail'].default_value = 3; nt.links.new(ge.outputs['Position'], mp.inputs[0]); nt.links.new(mp.outputs[0], nz.inputs['Vector'])
-        mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value, mr.inputs[2].default_value, mr.inputs[3].default_value, mr.inputs[4].default_value = .3, .7, 1 - amt * .42, 1 + amt * .3; nt.links.new(nz.outputs[0], mr.inputs[0]); vm = nt.nodes.new('ShaderNodeVectorMath'); vm.operation = 'SCALE'; bc = pb.inputs['Base Color']
-        if bc.links: nt.links.new(bc.links[0].from_socket, vm.inputs[0])
-        else: vm.inputs[0].default_value = tuple(bc.default_value)[:3]
-        nt.links.new(mr.outputs[0], vm.inputs['Scale']); nt.links.new(vm.outputs[0], bc)
-        if 'pnx_' + n in BAKE: BAKE['pnx_' + n]['color'] = vm.outputs[0]
-        else: print('NOBAKE', n, list(BAKE)[:3])
-    energy('rgl', '#8c0c22', 1.0); energy('bgl', '#58b8ff', 1.0); M['lens'] = simple('pnx_gls', '#2f7ae0', rough=.05); M['pin'] = M['dk'] = M['gy2']; O = {}; [L.clear() for L in (GLR, GLB_, GPN, GL)]
-    for n, f in (('Barrel', build_barrel), ('Body', build_body), ('Lower', build_lower), ('Grip', build_grip), ('Stock', build_stock), ('Mag', build_mag), ('Optic', build_optic)): O[n] = tryf(f, n); O[n].name = n; print('PART', n, len(O[n].data.polygons))
-    O['Trigger'] = J('Trigger', [bevel(cq([(933, 379), (968, 372), (974, 385), (973, 404), (968, 415), (950, 409), (938, 410.4), (929, 409.4), (927, 407), (934, 398), (935.4, 388)], 5.6, 5.6, 1.4, M['trg'], r=1), .6, 2, 25), cq([(958, 374), (974, 370), (976, 392), (972, 411), (962, 410)], 9, 9, 1.4, M['gy2'], r=1)]); O['Trigger'].name = 'Trigger'
-    for n, k in (('GlowRed', GLR), ('GlowBlue', GLB_), ('OpticGlass', GPN)):
+    materials(); global normals
+    W_ = lambda n, a, b, sd, **k: wornH('pnx_' + n, a, b, **{**dict(metal=.8, rough=.42, wear='#b8b6ae', edge=1.0, scratch=.35, dirt=.4, patch=.06, pits=.12, rust=0), **k}, seed=sd)
+    for i, (n, a, b, k) in enumerate([('blu', '#5b6772', '#505b66', {'metal': 0.3, 'rough': 0.46, 'wear': '#b4c0cc', 'patch': 0.05, 'pits': 0.05, 'scratch': 0.45, 'dirt': 0.4, 'edge': 0.7}), ('bll', '#87919b', '#79838d', {'metal': 0.35, 'rough': 0.45, 'wear': '#c2cede', 'patch': 0.04, 'scratch': 0.45, 'dirt': 0.4, 'edge': 0.7}), ('bld', '#32383f', '#2a3036', {'metal': 0.3, 'rough': 0.5, 'wear': '#6482a8', 'patch': 0.02, 'scratch': 0.45, 'dirt': 0.4, 'edge': 0.7}), ('blg', '#5f7c98', '#55718c', {'metal': 0.1, 'rough': 0.55, 'wear': '#8ba2b8', 'edge': 0.3}), ('gry', '#6f6f6e', '#646463', {'metal': 0.5, 'rough': 0.44, 'wear': '#bdbbb7', 'patch': 0.03, 'scratch': 0.45, 'dirt': 0.4, 'edge': 0.7}), ('gyl', '#a5a39e', '#98968f', {'metal': 0.55, 'rough': 0.42, 'wear': '#d9d6cf', 'scratch': 0.45, 'dirt': 0.4, 'edge': 0.7}), ('gud', '#46474a', '#3c3d40', {'metal': 0.45, 'rough': 0.5, 'wear': '#85868a', 'scratch': 0.45, 'dirt': 0.4, 'edge': 0.7}), ('blk', '#17181a', '#121315', {'metal': 0.3, 'rough': 0.55, 'wear': '#45474a', 'edge': 0.4}), ('gyd', '#40474a', '#363c3f', {'metal': 0.35, 'rough': 0.5}), ('gun', '#75787a', '#6a6d6f', {'metal': 0.35, 'rough': 0.48}), ('fin', '#77787a', '#6a6b6d', {'metal': 0.45, 'rough': 0.42}), ('drk', '#090a0d', '#07080a', {'metal': 0, 'rough': 0.9, 'wear': '#191a1d', 'edge': 0.2}), ('stl', '#a2a5a8', '#93969a', {'metal': 0.75, 'rough': 0.32, 'wear': '#d3d5d8', 'edge': 0.5}), ('stl2', '#85868a', '#77787b', {'metal': 0.8, 'rough': 0.33, 'wear': '#c2c4c7'}), ('rub', '#3b444d', '#343c44', {'metal': 0.05, 'rough': 0.6, 'wear': '#607992', 'edge': 0.25, 'scratch': 0.12, 'patch': 0, 'pits': 0}), ('rbd', '#4a5a68', '#43525f', {'metal': 0.05, 'rough': 0.66, 'wear': '#6d8398', 'edge': 0.25, 'patch': 0, 'pits': 0}), ('hon', '#646f77', '#5a656d', {'metal': 0.2, 'rough': 0.6, 'edge': 0.3, 'patch': 0}), ('brs', '#7a4c3a', '#64402f', {'metal': 0.85, 'rough': 0.34, 'wear': '#e3c68e', 'edge': 0.6, 'scratch': 0.35, 'dirt': 0.5}), ('brs2', '#8c8064', '#7d7257', {'metal': 0.75, 'rough': 0.4, 'wear': '#cdc3a6', 'edge': 0.5, 'dirt': 0.4}), ('cop', '#94705f', '#806052', {'metal': 0.85, 'rough': 0.34, 'wear': '#e5a47c', 'edge': 0.5, 'dirt': 0.35}), ('flo', '#535f66', '#4a555c', {'metal': 0.2, 'rough': 0.65, 'edge': 0.3}), ('rb2', '#3d4146', '#34383d', {'metal': 0.05, 'rough': 0.62, 'wear': '#6c7278', 'scratch': 0.45, 'dirt': 0.4, 'edge': 0.7}), ('cag', '#8a8a8c', '#7c7c7f', {'metal': 0.55, 'rough': 0.42, 'wear': '#c9cbcd', 'scratch': 0.45, 'dirt': 0.4, 'edge': 0.7}), ('cgl', '#b4b6b8', '#a6a8aa', {'metal': 0.5, 'rough': 0.4, 'wear': '#d9dbdd', 'scratch': 0.45, 'dirt': 0.4, 'edge': 0.7}), ('bdk', '#454f59', '#3b444d', {'metal': 0.35, 'rough': 0.45, 'wear': '#9aa6b2', 'scratch': 0.45, 'dirt': 0.4, 'edge': 0.7}), ('grn', '#b8f06a', '#a9e25c', {'metal': 0, 'rough': 0.4, 'edge': 0.05}), ('whp', '#f1f3f5', '#e8ebee', {'metal': 0, 'rough': 0.4, 'edge': 0.2, 'patch': 0, 'pits': 0}), ('whd', '#eef2f6', '#e6eaee', {'metal': 0, 'rough': 0.5, 'edge': 0.05, 'scratch': 0.1, 'dirt': 0.1, 'patch': 0, 'pits': 0}), ('wht', '#e2e6ea', '#d8dce0', {'metal': 0, 'rough': 0.5, 'edge': 0.05, 'patch': 0, 'pits': 0}), ('rim', '#b5bcc4', '#a8afb7', {'metal': 0.5, 'rough': 0.4, 'dirt': 0.12}), ('bed', '#7fa8dc', '#739bce', {'metal': 0.4, 'rough': 0.4}), ('sup', '#4b4c4d', '#3e3f40', {})]): M[n] = W_(n, a, b, 100700 + i, **k)
+    energy('cya', '#8ff0ff', 1.4)
+    energy('cyn', '#35f2ea', 1.0); M['lens'] = simple('pnx_frs_gls', '#7fe6e6', rough=.05); M['pin'] = M['dk'] = M['gyd']; M['gy2'] = M['gyd']; O = {}; [L.clear() for L in (GLW, GPN, GDR, PNL, FRO)]
+    for n, f in (('Cage', build_cage), ('Housing', build_housing), ('Bay', build_bay), ('Tube', build_tube), ('Optic', build_optic), ('Frame', build_frame), ('Foregrip', build_foregrip), ('Grip', build_grip), ('Stock', build_stock), ('Trigger', build_trigger)): O[n] = tryf(f, n); O[n].name = n; print('PART', n, len(O[n].data.polygons))
+    for n, k in (('GlowCyan', GLW), ('OpticGlass', GPN)):
         if k: O[n] = join(n, [q for q in k if q]); O[n].name = n
     for o in O.values():
         b_ = bmesh.new(); b_.from_mesh(o.data); ng = [f for f in b_.faces if len(f.verts) > 4]
         if ng: bmesh.ops.triangulate(b_, faces=ng, quad_method='BEAUTY', ngon_method='EAR_CLIP')
-        bmesh.ops.delete(b_, geom=[f for f in b_.faces if f.calc_area() < 1e-6], context='FACES')                    # zero-area faces give NaN UVs and crash the packer
-        b_.to_mesh(o.data); b_.free()
-    pr = lambda n, px, py, y=0: print(n, round(Xp(px, py, y), 1), round(Zp(px, py, y), 1)); pr('GRIP', 1025, 450); pr('TRIG', 936, 395); pr('FORE', 682, 530); tri_report(O)
-    return finish(O, 'HERE COMES THE PAIN', {}, {'Trigger': at3(Xp(962, 378), 0, Zp(962, 378)), 'Mag': at3(Xp(1215, 350), 0, Zp(1215, 350))})
+        bmesh.ops.delete(b_, geom=[f for f in b_.faces if f.calc_area() < 1e-12], context='FACES'); b_.to_mesh(o.data); b_.free()
+    pr = lambda n, px, py, y=0: print(n, round(Xp(px, py, y), 1), round(Zp(px, py, y), 1)); pr('GRIP', 700, 505, 0); pr('TRIG', 632, 446, 0); pr('FORE', 270, 610, 0); print('SIGHT', round(float(OPX.get('x', 0)), 1), round(float(OPX.get('c', (0, 0))[1]), 1)); tri_report(O)
+    return finish(O, 'NUKABOOM', {}, {k_: v_ for k_, v_ in {'Trigger': at3(*V3(634, 420, 0))}.items() if k_ in O})
 _nrm0 = normals
 def normals(o, *a, **k): return _nrm0(o, 32)
