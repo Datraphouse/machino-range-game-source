@@ -15,8 +15,9 @@ if sys.argv[1]=='plan':
     json.dump(R,open('mqc/rounds.json','w'))
 else:
     I=json.load(open('vfs_index.json')); gz=set(I['gz']); byn={r['new']:(p,r) for p,r in good.items()}; todel=[]
+    import hashlib; SH={hashlib.sha256(open(f'mqc/pack{n}.zip','rb').read()).hexdigest()[:10]:n for n in byn}     # argument = blob:first 10 of its sha256, matched to the pack by content
     for a in sys.argv[2:]:
-        n,b=a.split('='); n=int(n); p,r=byn[n]
+        b,h=a.split(':'); assert len(b)==32 and h in SH,a; n=SH[h]; p,r=byn[n]
         while len(I['urls'])<=n: I['urls'].append(''); I['packs'].append(0)
         I['urls'][n]='/_blob/'+b; I['packs'][n]=r['size']; Q=open(f'mqc/pack{n}.zip','rb').read()
         if not os.path.exists(f'pack{n}.zip'): os.link(f'mqc/pack{n}.zip',f'pack{n}.zip')
