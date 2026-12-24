@@ -352,7 +352,7 @@ export function createFP(C) {
   scopeEl.innerHTML = '<div style="position:absolute;left:50%;top:19vmin;bottom:19vmin;width:1px;background:#000"></div><div style="position:absolute;top:50%;left:calc(50% - 31vmin);right:calc(50% - 31vmin);height:1px;background:#000"></div><div style="position:absolute;left:calc(50% - 2px);top:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#e22"></div>';
   document.body.appendChild(scopeEl);
   // ADS reticles: per gun lens meshes (clip window), dot meshes (hidden while the overlay reticle is up), style + colour
-  const NOTUN = new Set(['lzb', 'kbl', 'hyl', 'hgl', 'hns', 'fng', 'fal', 'dom', 'dog', 'cyc', 'cob', 'bdg', 'bby', 'atm', 'anr', 'lot', 'ltm', 'icn', 'dyb', 'pat', 'pain', 'vgd', 'crs', 'bhn', 'jir', 'bmx', 'hol', 'spz', 'wkb', 'bfb', 'ddn', 'tkd', 'tim', 'wdc', 'mag', 'six', 'cpk', 'cga', 'bps', 'src', 'odr', 'cdb', 'hmb', 'bal', 'ped']);   // open modelled sights: nothing is cut out of the view, the reticle floats in the real window
+  const NOTUN = new Set(['mam', 'lzb', 'kbl', 'hyl', 'hgl', 'hns', 'fng', 'fal', 'dom', 'dog', 'cyc', 'cob', 'bdg', 'bby', 'atm', 'anr', 'lot', 'ltm', 'icn', 'dyb', 'pat', 'pain', 'vgd', 'crs', 'bhn', 'jir', 'bmx', 'hol', 'spz', 'wkb', 'bfb', 'ddn', 'tkd', 'tim', 'wdc', 'mag', 'six', 'cpk', 'cga', 'bps', 'src', 'odr', 'cdb', 'hmb', 'bal', 'ped']);   // open modelled sights: nothing is cut out of the view, the reticle floats in the real window
   const SIGHTS = createSights(THREE), OPT = {};
   const TUN = { uTunR: { value: 0 }, uTunC: { value: new THREE.Vector2() } }, TUN_R = 0.11;   // sight window radius (fraction of screen height)
   let TUNG = null; const tunPatch = (mt) => { if (!mt || mt.userData.tun) return; mt.userData.tun = 1; const prev = mt.onBeforeCompile;
@@ -712,6 +712,8 @@ export function createFP(C) {
   const ML = {}, mlOf = (k) => ML[k] || (ML[k] = [0, 0]);
   function steer(key, p, aim) { const ml = mlOf(key), d = Math.max(0.15, -p.z), th = Math.tan(THREE.MathUtils.degToRad(vmCam.fov / 2)), kk = Math.min(1, 3 * DT);
     ml[1] = THREE.MathUtils.clamp(ml[1] + (aim[1] * d * th - p.y) * kk, -0.1, 0.14); ml[0] = THREE.MathUtils.clamp(ml[0] + (aim[0] * d * th * vmCam.aspect - p.x) * kk, -0.16, 0.12); }
+  // magazine far behind the grip (bullpups): hold the gun further out and higher while the magazine is changed, so the swap is on screen
+  const RLF = window.__RLF = { mam: [-0.02, 0.07, -0.2] };
   const applyKF = (R0, kf, ml, w) => { R0.pos.set(kf[0] + ml[0] * w, kf[1] + ml[1] * w, kf[2] - 0.4 * Math.max(0, ml[1]) * w); R0.rot = kf.slice(3); };
   // gun landmarks in root space from the mag bone and the sight (gun +x = left side, +y = rear, +z = up)
   function land(g, what) { const m = REST[g + '_mag'] ? REST[g + '_mag'][0] : V(0, -0.08, -0.05), s = SIGHT[g], rz = lerp(m.z, s.z, 0.55);
@@ -813,6 +815,7 @@ export function createFP(C) {
     if (!hand && sp.fin) { const fo = sp.foff || ho; keys.push([sp.seat + 0.3, ...fo, ...sp.fin], [sp.fin2 || Dn - 0.3, ...fo, ...(sp.finB || sp.fin)]); }   // mythic finisher: present the moving part to the working hand
     keys.push([Dn, 0, 0, 0, 0, 0, 0]);
     applyKF(R0, KF(keys, x), mlOf(g + ':m'), win(x, sp.snap * 0.5, sp.snap, sp.seat + 0.04, hand && hand !== 'pump' ? sp.h0 : Dn - (sp.fin ? 0.25 : 0.1)));
+    if (RLF[g]) { const w = ss(x, 0.02, sp.snap + 0.08) * (1 - ss(x, sp.seat + 0.02, Dn - 0.12)); R0.pos.x += RLF[g][0] * w; R0.pos.y += RLF[g][1] * w; R0.pos.z += RLF[g][2] * w; }
     R0.inn = ss(x, 0, sp.snap) * (1 - ss(x, Dn - 0.3, Dn));
     hit(sp.grab, [0, 0.07, 0], [0.3, 0, 0.25]);                          // release: the gun hops as the mag unlatches
     hit(sp.pull - 0.06, [0.03, -0.06, 0], [-0.35, 0.05, -0.3]);          // the hand tears the mag out, the gun is tugged after it
