@@ -1,7 +1,7 @@
 # swap.py plan | stage <n1> <url1> [<n2> <url2> ...]  : staged switch from the old packs to compact/packN.zip
 # stage = index where every file living in the uploaded new packs points there and everything else stays put; prints the old packs nothing uses any more.
 import json,os,sys,gzip
-os.chdir(os.path.dirname(os.path.abspath(__file__))); I=json.load(open('vfs_index.before_compact2.json')); F=json.load(open('compact/index_final.json')); R=json.load(open('compact/rounds.json')); N=[n for n,_ in R['new']]; SZ=dict(R['new']); OLD=R['delete']
+os.chdir(os.path.dirname(os.path.abspath(__file__))); I=json.load(open('vfs_index.before_compact3.json')); F=json.load(open('compact/index_final.json')); R=json.load(open('compact/rounds.json')); N=[n for n,_ in R['new']]; SZ=dict(R['new']); OLD=R['delete']
 sz=lambda p: SZ[p] if p in SZ else os.path.getsize(f'pack{p}.zip')
 def state(up):
     J=json.loads(json.dumps(I)); gz=set(I['gz']); fg=set(F['gz'])
@@ -11,14 +11,14 @@ def state(up):
             if k in fg: gz.add(k)
     J['gz']=sorted(gz); live={n for s in J['files'].values() for n,_,_ in s}; return J,[p for p in OLD if p not in live]
 if sys.argv[1]=='plan':
-    used=1033197605+7188822+5431847; up=set(); gone=set(); batch=[]
+    used=1055537841-5100787; up=set(); gone=set(); batch=[]
     for n in N:
         if used+SZ[n]>1073741824-300000: print('NO ROOM for',n); break
         used+=SZ[n]; up.add(n); batch.append(n); d=[p for p in state(up)[1] if p not in gone]
         print('up',n,'free',round((1073741824-used)/1e6,1),'then delete',d); used-=sum(sz(p) for p in d); gone|=set(d)
     print('final free',round((1073741824-used)/1e6,1),'gone',len(gone),'of',len(OLD))
 else:
-    a=sys.argv[2:]; U={int(a[i]):a[i+1] for i in range(0,len(a),2)}; J,free=state(set(U)); J['packs']=F['packs']; J['urls']=[U.get(i,u) for i,u in enumerate(F['urls'])]
+    a=sys.argv[2:]; U={int(a[i]):'/_blob/'+a[i+1].split('/')[-1] for i in range(0,len(a),2)}; J,free=state(set(U)); J['packs']=F['packs']; J['urls']=[U.get(i,u) for i,u in enumerate(F['urls'])]
     rd=lambda s:b''.join((lambda f:(f.seek(a),f.read(n))[1])(open((f'compact/pack{p}.zip' if p in N else f'pack{p}.zip'),'rb')) for p,a,n in s)
     g0,g1=set(I['gz']),set(J['gz']); bad=0
     for k,s in J['files'].items():
