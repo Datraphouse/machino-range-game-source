@@ -14,7 +14,7 @@ export const RLS = {
   lch: { shape: 'rect', frame: '#a08a60', trim: '#2c2a24', glow: '#ffb040', ret: 'stadia', brand: 'TANWORKS M2', hud: 'analog', pod: 'top', extra: 'dial' },
   ryu: { shape: 'oct', frame: '#2e3a30', trim: '#141814', glow: '#60ff80', ret: 'kanji', brand: 'RYUJIN  竜神', hud: 'lcd', pod: 'side', extra: 'tassel' },
   wkl: { shape: 'rect', frame: '#3a4a2c', trim: '#121610', glow: '#50ff60', ret: 'brackets', brand: 'JF-RL60  HEAT', hud: 'lcd', pod: 'twin', extra: 'battery' },
-  mse: { shape: 'shield', frame: '#8a6a3a', trim: '#2a2016', glow: '#ffd060', ret: 'wings', brand: 'EAGLE-SEEK', hud: 'lock', pod: 'top', extra: 'antenna' },
+  mse: { shape: 'oct', frame: '#234a99', trim: '#4a5056', glow: '#58e8ff', ret: 'wings', brand: 'AQUILA EAGLE-SEEK', hud: 'lock', pod: 'top', extra: 'antenna' },
   ops: { shape: 'round', frame: '#30343a', trim: '#0e1012', glow: '#40e0ff', ret: 'mil', brand: 'OPP-STOPPA 9X', hud: 'analog', pod: 'long', extra: 'dial' },
   pnk: { shape: 'hex', frame: '#c8b030', trim: '#2a2410', glow: '#a0ff30', ret: 'radiation', brand: 'NUKABOOM CORP', hud: 'geiger', pod: 'side', extra: 'canister' },
   ran: { shape: 'rect', frame: '#7a4a2a', trim: '#2a1a10', glow: '#ff8030', ret: 'scrap', brand: 'R.A.N. SCRAPWORX', hud: 'analog', pod: 'top', extra: 'wire' },
