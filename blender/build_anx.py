@@ -1,4 +1,4 @@
-# ANARCHIST void scatter emitter (game id anr, build id anx): photo-camera rebuild. Parts in anx_parts.py. Ref: Rare Grade/Anarchist.jpg
+# ANACONDREAD void-coil pump shotgun (game id ana, build id anx): photo-camera rebuild. Parts in anx_parts.py. Ref: Rare Grade/Anacondread.jpg
 import os, math, random
 import bpy, bmesh
 from mathutils import Vector, Matrix
@@ -14,13 +14,13 @@ SHOTS = {'side': (rel(0.0, 2.0, 0.0), C0), 'hero': (rel(1.0, 1.1, 0.3), C0),
          'front': (rel(2.0, 0.0, 0.0), C0), 'rear': (rel(-2.0, 0.0, 0.0), C0),
          'top': (rel(0.0, 0.001, 2.0), C0), 'under': (rel(0.0, 0.001, -2.0), C0),
          'zmid': ((-0.14, 0.25, 0.0), (-0.14, 0, -0.02)), 'zfront': ((0.0, 0.2, 0.0), (-0.05, 0, 0.0)), 'zrear': ((-0.25, 0.2, -0.05), (-0.25, 0, -0.06))}
-GROUPS = {'upper': ['Barrel', 'Body', 'Shell', 'Rear', 'GlowCyan'], 'lower': ['Foregrip', 'Wing', 'Well', 'Trigger', 'Optic', 'OpticGlass'], 'attach': ['Stock', 'Frame', 'Grip', 'Magazine']}
+GROUPS = {'upper': ['Brake', 'Nose', 'Collar', 'Shroud', 'Core', 'Pump', 'GlowCyan', 'GlowAlt'], 'lower': ['Tube', 'Receiver', 'Gems', 'Rail', 'Optic', 'Trigger', 'Lower', 'OpticGlass'], 'attach': ['Stock', 'Butt', 'Grip']}
 exec(open(os.path.join(_d, 'fcb_helpers.txt'), encoding='utf8').read())
 exec(open(os.path.join(_d, 'leg_detail.py'), encoding='utf8').read())
 _src = open(os.path.join(_d, 'form3d.py'), encoding='utf8').read()
 _i = _src.index('def pocket'); _j = _src.index('def gear_badge')
 exec(_src[_i:_j].replace('for k in range(8):', 'for k in range(2):').replace('t = k / 8', 't = k / 2'))
-random.seed(9905)
+random.seed(9937)
 
 def materials():
     base_materials()

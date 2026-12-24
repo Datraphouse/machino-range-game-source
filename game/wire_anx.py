@@ -2,12 +2,16 @@ import re,shutil
 for f in ('src/anim.js','src/fp.js','src/optics3d.js','pack_series2.py'): shutil.copy(f,f+'.pre_anx')
 rd=lambda f: open(f,encoding='utf8',newline='').read()
 def wr(f,s): open(f,'w',encoding='utf8',newline='').write(s)
-s=rd('src/anim.js'); i=s.index('  anr: { label'); j=s.index('\n',i); L=s[i:j]
-for a,b in (('anchor: [-775.8, -110.0]','anchor: [-767.5, -112]'),('lt: [-405.1, -77.0]','lt: [-335, -92]'),('sight: [-719.0, 95.1]','sight: [-687, 117.2]'),("parts: { Mag: 'mag'","parts: { Magazine: 'mag'"),('gcol: 0x40e0ff,','gcol: 0x40e0ff, rcol: 0x40f0e8,')): assert a in L,a; L=L.replace(a,b)
-g="groups: { Barrel: 'upper', Body: 'upper', Shell: 'upper', Rear: 'upper', GlowCyan: 'upper', Foregrip: 'lower', Wing: 'lower', Well: 'lower', Trigger: 'lower', Optic: 'lower', OpticGlass: 'lower', Stock: 'attach', Frame: 'attach', Grip: 'attach', Magazine: 'attach' }, hide: []"
-L,n=re.subn(r"groups: \{[^}]*\}, hide: \[\]",g,L); assert n==1; s=s[:i]+L+s[j:]; wr('src/anim.js',s)
-f=rd('src/fp.js'); f=f.replace("NOTUN = new Set(['lot'","NOTUN = new Set(['anr', 'lot'",1); assert "['anr', 'lot'" in f; print(re.findall(r"\banr\b[^,]{0,80},",f)); wr('src/fp.js',f)
-o=rd('src/optics3d.js'); assert o.count("['lot', 'ltm', 'icn'")==1; wr('src/optics3d.js',o.replace("['lot', 'ltm', 'icn'","['anr', 'lot', 'ltm', 'icn'")); print([l[:160] for l in o.split('\n') if re.search(r'\banr\b',l)][:4])
-t=rd('pack_series2.py'); t,k=re.subn(r"'anr': ?'[^']*',? ?",'',t); print('removed',k)
-for a,b in (("GLBN = {'lot'","GLBN = {'anr': 'anx.glb', 'lot'"),("GUNS = {'lot'","GUNS = {'anr': 'assets_uc_anx', 'lot'"),("FULLRES = {'lot'","FULLRES = {'anr', 'lot'")): assert a in t,a; t=t.replace(a,b,1)
+s=rd('src/anim.js'); i=s.index('  ana: { label'); j=s.index('\n',i); L=s[i:j]
+def sb(p,b):
+    global L
+    L,n=re.subn(p,b,L); assert n==1,p
+sb(r", anchor: \[[^\]]*\]",', rk: \'shells\', rcol: 0xe2a4ff, anchor: [-664.8, -125.5]'); sb(r"lt: \[[^\]]*\]",'lt: [-200.6, -84.6]'); sb(r"sight: \[[^\]]*\]",'sight: [-452.1, 72.4]'); sb(r"muzzle: \[[^\]]*\]",'muzzle: [8, 0]')
+sb(r"gcol: 0xa040ff",'gcol: 0xa236ff'); sb(r"gcol2: 0x9060ff",'gcol2: 0xe2a4ff')
+sb(r"groups: \{[^}]*\}(, hide: \[[^\]]*\])?","groups: { "+", ".join("%s: '%s'"%(n,g) for g,ns in (('upper',['Brake','Nose','Collar','Shroud','Core','Pump','GlowCyan','GlowAlt']),('lower',['Tube','Receiver','Gems','Rail','Optic','Trigger','Lower','OpticGlass']),('attach',['Stock','Butt','Grip'])) for n in ns)+" }, hide: []")
+wr('src/anim.js',s[:i]+L+s[j:])
+for f,a,b in (('src/fp.js',"NOTUN = new Set(['abd'","NOTUN = new Set(['ana', 'abd'"),('src/optics3d.js',"['abd', 'asr', 'wdm', 'wke', 'vsp', 'thc'","['ana', 'abd', 'asr', 'wdm', 'wke', 'vsp', 'thc'")):
+    t=rd(f); assert t.count(a)==1,a; wr(f,t.replace(a,b))
+t=rd('pack_series2.py'); t,k=re.subn(r"'ana': ?'[^']*',? ?",'',t); print('removed',k)
+for a,b in (("GLBN = {'abd'","GLBN = {'ana': 'anx.glb', 'abd'"),("GUNS = {'abd'","GUNS = {'ana': 'assets_uc_anx', 'abd'"),("FULLRES = {'abd'","FULLRES = {'ana', 'abd'")): assert a in t,a; t=t.replace(a,b,1)
 wr('pack_series2.py',t)
