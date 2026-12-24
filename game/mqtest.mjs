@@ -1,0 +1,7 @@
+// node mqtest.mjs file.mq file.glb ... : JS unpack must equal the original within limits, triangles exactly
+import { unpackGLB } from './src/mq.js'; import fs from 'fs';
+const rd=(b)=>{const d=new DataView(b),n=d.getUint32(12,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(b,20,n)));return{J,g:(i)=>{const a=J.accessors[i],v=J.bufferViews[a.bufferView],o=28+n+(v.byteOffset||0)+(a.byteOffset||0),c={SCALAR:1,VEC2:2,VEC3:3}[a.type];const T={5126:Float32Array,5123:Uint16Array,5125:Uint32Array}[a.componentType];return new T(b.slice(o,o+a.count*c*T.BYTES_PER_ELEMENT))}}};
+let W=[0,0,0],ms=0,N=0,bad=[];const L=process.argv.slice(2);
+for(let i=0;i<L.length;i+=2){const f=(p)=>{const b=fs.readFileSync(p);return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)},q=f(L[i]),t=performance.now(),u=unpackGLB(q);ms+=performance.now()-t;N++;const a=rd(u),b=rd(f(L[i+1]));
+ for(const m of b.J.meshes)for(const p of m.primitives){const ia=a.g(p.indices),ib=b.g(p.indices);if(ia.length!==ib.length||ia.some((x,k)=>x!==ib[k]))bad.push(L[i]);for(const[k,j]of Object.entries(p.attributes)){const x=a.g(j),y=b.g(j),s=k==='POSITION'?0:k==='TEXCOORD_0'?1:2;if(x.length!==y.length)bad.push(L[i]);for(let z=0;z<x.length;z++){const e=Math.abs(x[z]-y[z]);if(!(e<=W[s]))W[s]=e}}}}
+console.log(N,'files; worst position mm',(W[0]*1000).toFixed(4),'uv',W[1].toFixed(6),'normal',W[2].toFixed(5),'; bad',[...new Set(bad)],'; unpack ms each',(ms/N).toFixed(1));

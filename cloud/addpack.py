@@ -2,6 +2,9 @@
 import json,gzip,os,sys,zipfile
 os.chdir(os.path.dirname(os.path.abspath(__file__))); A='../game/dist/anim'; I=json.load(open('vfs_index.json')); gz=set(I['gz']); assert 'PENDING' not in json.dumps(I['urls']); N=len(I['packs']); p=f'pack{N}.zip'; assert not os.path.exists(p)
 src={k:open(f'{A}/{k}','rb').read() for k in sys.argv[1:]}
+import mq; RAW=dict(src); CM=lambda k:k.endswith('.glb') and not k.startswith(('rls_','machino','mx_')) and '/' not in k
+for k in src:      # gun models go up in compact form (game/src/mq.js unpacks them); checked against the original here
+    if CM(k) and (e:=mq.enc(src[k])) is not None: w=mq.check(src[k],e); assert w[0]<.02 and w[2]<.15,(k,w); src[k]=e
 with zipfile.ZipFile(p,'w',zipfile.ZIP_STORED) as z:
     for k,b in src.items(): z.writestr(zipfile.ZipInfo(k),gzip.compress(b,9,mtime=0)); gz.add(k)
 R=open(p,'rb').read()

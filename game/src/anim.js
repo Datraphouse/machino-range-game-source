@@ -16,6 +16,7 @@ const BUILD = typeof __BUILD__ !== 'undefined' ? __BUILD__ : (document.currentSc
 import * as THREE from 'three';
 import { upgradeOptic } from './optics3d.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { unpackGLB } from './mq.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 // a lit screen seen only from its front: keep the triangles facing the way the screen faces (drops the side walls of its cells, so a sight stays clear from behind)
@@ -397,7 +398,7 @@ function ensureGun(g) {
   const Q = QSET[QUAL], cfg = GUNS[g];
   STREAM++; return (L.p = (async () => {
     sfxPrep(g); const ims = Promise.all(L.tex.map((t) => texFill(t, Q[t.userData.k]))); ims.catch(() => {});
-    const ms = []; (await load(g + '.glb')).scene.traverse((o) => { if (o.isMesh) ms.push(o.geometry); });
+    const ms = []; (await loadGun(g)).scene.traverse((o) => { if (o.isMesh) ms.push(o.geometry); });
     if (ms.length !== L.geo.length) throw new Error('guns.bin out of date for ' + g);
     for (let i = 0; i < ms.length; i++) { const G = L.geo[i].g, F = ms[i]; G.dispose(); for (const k in F.attributes) G.setAttribute(k, F.attributes[k]); G.setIndex(F.index); if (G.userData.screen) frontOnly(G);
       if (cfg.base && F.attributes.uv && F.index) G.setAttribute('tangent', await tangentsOf(F)); }
@@ -411,6 +412,7 @@ let preN = 0;
 async function preloadNear() { const me = ++preN, g0 = S.gun, i = ORDER.indexOf(g0); for (let k = 0; k < QSET[QUAL].pre; k++) { await new Promise((r) => setTimeout(r, 500)); if (me !== preN || S.gun !== g0 || S.loadWant) return; await ensureGun(ORDER[(i + (k ? ORDER.length - 1 : 1)) % ORDER.length]).catch(() => {}); } }
 function setQuality(q) { QUAL = q; try { localStorage.setItem('mr_q', q); } catch (e) {} for (const g in LAZY) if (LAZY[g].on && !gunHeld(g)) dropGun(g);
   for (const g in LAZY) if (LAZY[g].on) for (const t of LAZY[g].tex) texFill(t, QSET[q][t.userData.k]).then((im) => texUp(t, im)).catch(() => {}); hud(); }
+const loadGun = async (g) => { const r = await fetch(g + '.glb?v=' + BUILD); if (!r.ok) throw new Error(g + '.glb ' + r.status); return loader.parseAsync(unpackGLB(await r.arrayBuffer()), ''); };   // plain GLB on disk, compact form in the cloud
 window.__lazy = { L: LAZY, ensureGun, setQuality, ready: gunReady };
 const load = (u) => new Promise((res, rej) => loader.load(u + '?v=' + BUILD, res, (e) => { if (e.total && !window.__fp) loadEl.textContent = `LOADING ${u}  ${Math.round(e.loaded / e.total * 100)}%`; }, rej));
 const tex = (u, srgb) => { const t = tl.load(u + "?v=" + BUILD); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); return t; };
