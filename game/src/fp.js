@@ -118,6 +118,7 @@ if (FPG.ryu) FPG.ryu.rlAds = [0.25, -0.15, -0.16];   // short tube: pull it forw
 for (const g of ['pistol', 'revolver', 'response', 'hvr', 'cba', 'ae9', 'utr', 'hxr']) if (FPG[g]) Object.assign(FPG[g], { oneHand: 1, draw: 'flip' });
 if (FPG.bel) Object.assign(FPG.bel, { near: 0.042 });   // Belial: low stock, closer clip so the cut never shows
 if (FPG.bps) Object.assign(FPG.bps, { adsZ: 0.17, zoom: 1.45 });   // Blue Steel: holo sits far forward on the receiver - bring the gun in so the window reads
+if (FPG.fcb) Object.assign(FPG.fcb, { adsZ: 0.19, near: 0.03, zoom: 1.4, curl: 0.4 });
 if (FPG.cnb) Object.assign(FPG.cnb, { adsZ: 0.2, near: 0.03, zoom: 1.4 });
 if (FPG.brb) Object.assign(FPG.brb, { adsZ: 0.18, near: 0.03, zoom: 1.4 });   // Breacher Blaster: cheek forward on the comb so the ring sight reads, stock stays behind the eye
 if (FPG.bzg) Object.assign(FPG.bzg, { hip: [0.39, -0.52, -0.54], adsZ: 0.38, mass: 1.7, draw: 'heavy' });   // Blazing Gatler: fat drum, sits lower and further out
@@ -360,7 +361,7 @@ export function createFP(C) {
   scopeEl.innerHTML = '<div style="position:absolute;left:50%;top:19vmin;bottom:19vmin;width:1px;background:#000"></div><div style="position:absolute;top:50%;left:calc(50% - 31vmin);right:calc(50% - 31vmin);height:1px;background:#000"></div><div style="position:absolute;left:calc(50% - 2px);top:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#e22"></div>';
   document.body.appendChild(scopeEl);
   // ADS reticles: per gun lens meshes (clip window), dot meshes (hidden while the overlay reticle is up), style + colour
-  const NOTUN = new Set(['cnb', 'brb', 'bdl', 'bls', 'bkc', 'bab', 'bel', 'bcb', 'azz', 'asm', 'art', 'ana', 'abd', 'asr', 'wdm', 'wke', 'vsp', 'thc', 'tmk', 'shi', 'rbz', 'rwb', 'pnk', 'ops', 'mna', 'mse', 'mam', 'lzb', 'kbl', 'hyl', 'hgl', 'hns', 'fng', 'fal', 'dom', 'dog', 'cyc', 'cob', 'bdg', 'bby', 'atm', 'anr', 'lot', 'ltm', 'icn', 'dyb', 'pat', 'pain', 'vgd', 'crs', 'bhn', 'jir', 'bmx', 'hol', 'spz', 'wkb', 'bfb', 'ddn', 'tkd', 'tim', 'wdc', 'mag', 'six', 'cpk', 'cga', 'bps', 'src', 'odr', 'cdb', 'hmb', 'bal', 'ped']);   // open modelled sights: nothing is cut out of the view, the reticle floats in the real window
+  const NOTUN = new Set(['fcb', 'cnb', 'brb', 'bdl', 'bls', 'bkc', 'bab', 'bel', 'bcb', 'azz', 'asm', 'art', 'ana', 'abd', 'asr', 'wdm', 'wke', 'vsp', 'thc', 'tmk', 'shi', 'rbz', 'rwb', 'pnk', 'ops', 'mna', 'mse', 'mam', 'lzb', 'kbl', 'hyl', 'hgl', 'hns', 'fng', 'fal', 'dom', 'dog', 'cyc', 'cob', 'bdg', 'bby', 'atm', 'anr', 'lot', 'ltm', 'icn', 'dyb', 'pat', 'pain', 'vgd', 'crs', 'bhn', 'jir', 'bmx', 'hol', 'spz', 'wkb', 'bfb', 'ddn', 'tkd', 'tim', 'wdc', 'mag', 'six', 'cpk', 'cga', 'bps', 'src', 'odr', 'cdb', 'hmb', 'bal', 'ped']);   // open modelled sights: nothing is cut out of the view, the reticle floats in the real window
   const SIGHTS = createSights(THREE), OPT = {};
   const TUN = { uTunR: { value: 0 }, uTunC: { value: new THREE.Vector2() } }, TUN_R = 0.11;   // sight window radius (fraction of screen height)
   let TUNG = null; const tunPatch = (mt) => { if (!mt || mt.userData.tun) return; mt.userData.tun = 1; const prev = mt.onBeforeCompile;
@@ -594,7 +595,7 @@ export function createFP(C) {
       const open = Math.max(lw * (1 - F.hold), lgw), idle = since > 2 && F.ads < 0.2 && !reloading ? 1 : 0, ph = (S.time + 1.3) % 7.3;
       const regrip = idle * (ph < 0.42 ? Math.sin(ph / 0.42 * Math.PI) : 0) * 0.32, life = 0.025 * Math.sin(S.time * 1.7) * idle;
       for (const n in HG.L) { vb[n].quaternion.copy(HG.L[n]); const j = +n.slice(-1); if (!n.includes('Thumb')) flex(n, -(open * 0.35 + regrip) * (j === 1 ? 0.7 : 1) + life + squeeze * 0.5 * (1 - open) * (j > 1 ? 1 : 0) + F.fist * (j > 1 ? 0.7 : 0.4)); } }
-    else for (const n in G.fingers) if (n.includes('LeftHand')) { vb[n].quaternion.copy(G.fingers[n]); if (!n.includes('Thumb')) flex(n, -0.35 * lw * (1 - F.hold) + 0.6 * F.fist); }
+    else for (const n in G.fingers) if (n.includes('LeftHand')) { vb[n].quaternion.copy(G.fingers[n]); if (!n.includes('Thumb')) flex(n, -0.35 * lw * (1 - F.hold) + 0.6 * F.fist + (window.__curl ?? P.curl ?? 0) * (1 - lw)); }
     if (RL && RL.gesture) gesture(RL.gesture, RL.gw, RL.handQ);
     LOADER.visible = false;
     if (RL && RL.after) RL.after();

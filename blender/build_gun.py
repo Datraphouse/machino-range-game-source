@@ -875,7 +875,8 @@ def tiny_faces(objs):
                     for k in e.link_faces:
                         if k.index not in seen: seen.add(k.index); st.append(k)
             ar = sum(q.calc_area() for q in L)
-            if ar < 4e-4 and ar / len(L) < 1e-6: S |= {q.index for q in L}
+            tm = globals().get('TINY_MATS')                                          # opt-in per gun: small line pieces of these materials always share the swatch
+            if ar < 4e-4 and ar / len(L) < 1e-6 or (tm and ar < 2.2e-5 and o.data.materials and o.data.materials[L[0].material_index].name.endswith(tm)): S |= {q.index for q in L}
         for f in b.faces: f.select_set(f.index not in S)
         b.select_flush_mode(); b.to_mesh(o.data); b.free(); out[o.name] = S; n += len(S); tot += len(o.data.polygons)
     log('tiny faces', n, 'of', tot)
