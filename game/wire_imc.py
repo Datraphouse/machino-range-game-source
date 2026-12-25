@@ -4,7 +4,7 @@ for f in F:
     b=re.sub(r'(\.\w+)$',r'.pre_imc\1',f)
     if not os.path.exists(b): shutil.copy(f,b)
 a=open(F[0],encoding='utf8',newline='').read(); L=re.search(r'^  imc: \{[^\r\n]*',a,re.M).group(0)
-N='''  imc: { label: "IMPROVISED COUNTERMEASURES — cobalt crystal SMG", base: 'rifle', bd: 1, leg: 1, lfx: 1, env: 0.95, cls: 'smg', gcol: 0x38ecdc, fcol: 0x38ecdc, gcol2: 0xb060ff, anchor: [-388, -112], lt: [-262, -112], muzzle: [0, 0], sight: [-337, 77], auto: 1, flash: 0.8, mag: 32, rate: 0.085, mech: 'none', parts: { Trigger: 'trigger', Magazine: 'mag' }, groups: { Barrel: 'upper', Frame: 'upper', Body: 'upper', GlowCyan: 'upper', Glow2: 'upper', OpticGlass: 'upper', Sight: 'upper', Receiver: 'lower', Grip: 'lower', Lower: 'lower', Trigger: 'lower', Magazine: 'lower', Stock: 'attach', Pod: 'attach', Foregrip: 'attach' }, hide: [] },'''
+N='''  imc: { label: "IMPROVISED COUNTERMEASURES — cobalt crystal SMG", base: 'rifle', bd: 1, leg: 1, lfx: 1, env: 0.95, cls: 'smg', gcol: 0x38ecdc, fcol: 0x38ecdc, gcol2: 0xb060ff, anchor: [-388, -112], lt: [-262, -112], muzzle: [0, 0], sight: [-337, 81], auto: 1, flash: 0.8, mag: 32, rate: 0.085, mech: 'none', parts: { Trigger: 'trigger', Magazine: 'mag' }, groups: { Barrel: 'upper', Frame: 'upper', Body: 'upper', GlowCyan: 'upper', Glow2: 'upper', OpticGlass: 'upper', Sight: 'upper', Receiver: 'lower', Grip: 'lower', Lower: 'lower', Trigger: 'lower', Magazine: 'lower', Stock: 'attach', Pod: 'attach', Foregrip: 'attach' }, hide: [] },'''
 a=a.replace(L,N); open(F[0],'w',encoding='utf8',newline='').write(a); print('tier',re.findall(r"\bimc: *'?\w+'?",a)[:6])
 for f in F[1:3]+[F[4]]:
     t=open(f,encoding='utf8',newline='').read()

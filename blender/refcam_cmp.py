@@ -8,7 +8,7 @@ big = np.asarray(ma).copy(); hole = Image.fromarray(((big == 0) * 255).astype('u
 RA = (big == 255) | ((big == 0) & (np.asarray(hole) == 0)); RB = np.asarray(m.split()[3]) > (24 if g == 'icx' else 127)
 import os
 if os.path.exists(f'refcam/{g}_mask.png'):   # hand-made photo mask (gradient backdrop, shadow, hologram left out)
-    RA = np.asarray(Image.open(f'refcam/{g}_mask.png').convert('L')) > 127; KP = np.ones(RA.shape, bool); KP[0:150, 735:905] = g not in ('ptx', 'dbx'); RA &= KP; RB = RB & KP
+    RA = np.asarray(Image.open(f'refcam/{g}_mask.png').convert('L')) > 127; KP = np.ones(RA.shape, bool); KP[0:150, 735:905] = g not in ('ptx', 'dbx', 'imq'); KP[0:128, 762:935] = g != 'imq'; RA &= KP; RB = RB & KP
 d = np.full(A.shape, 255, 'uint8'); d[RA & RB] = 205; d[RB & ~RA] = (230, 60, 50); d[RA & ~RB] = (50, 90, 230)
 print(f'{g} silhouette IoU {(RA & RB).sum() / (RA | RB).sum():.3f}  extra {(RB & ~RA).sum() / RA.sum():.3f}  missing {(RA & ~RB).sum() / RA.sum():.3f}')
 W, H = a.size; T = [a, w, Image.blend(a, w, .5), Image.fromarray(d)]; cols = 1 if W > 2.6 * H else 2; r = Image.new('RGB', (W * cols, H * (4 // cols)), 'white')
