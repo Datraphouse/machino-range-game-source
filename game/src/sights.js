@@ -5,7 +5,7 @@ import { OPTK, scopeSkin, drawTube, drawWindow } from './scopes.js';
 // Scopes: full-screen scope picture with a soft tube edge, eye-relief scope shadow that slides with sway / ADS-in, chromatic rim,
 // duplex reticle with mil-dots and an illuminated centre.
 const STYLE = { nmg: 'irons', mmv: 'scope', mtd: 'irons', mgj: 'irons', lcf: 'dot', lhu: 'irons', lbs: 'irons', lkc: 'irons', lbt: 'irons', kgp: 'irons', jsm: 'irons', jkg: 'irons', imc: 'holo', hgg: 'scope', gti: 'irons', gdn: 'irons', fou: 'irons', ftl: 'scope', ezm: 'irons', dkh: 'scope', ddo: 'irons', dgm: 'irons', nob: 'irons', fcb: 'irons', cnb: 'irons', brb: 'irons', bdl: 'irons', vgd: 'holo', crs: 'holo', bhn: 'holo', jir: 'holo', bmx: 'skull', hol: 'dot',   // reticle per gun (default 'dot' when the gun has an optic, 'irons' when it has none)
-  cga: 'holo', reissue: 'holo', trusted: 'holo', peb: 'holo', pain: 'holo', irbk: 'holo', knm: 'holo', krk: 'holo', mgm: 'holo', sep: 'holo', pbl: 'holo', msd: 'holo', fwk: 'holo', xrr: 'holo', bdx: 'holo', fbe: 'holo', bnm: 'holo', fsk: 'holo', mxs: 'holo', rifle: 'dot', harrow: 'post', lch: 'irons', hmb: 'holo', tkd: 'holo', tim: 'holo', ped: 'dot', cpk: 'own', bps: 'holo', ae9: 'own', src: 'holo', shotgun: 'ring', charge: 'chevron', fam: 'chevron', revolver: 'dot', pistol: 'dot',
+  cga: 'holo', reissue: 'holo', trusted: 'holo', peb: 'holo', pain: 'holo', irbk: 'plate', knm: 'holo', krk: 'holo', mgm: 'holo', sep: 'holo', pbl: 'holo', msd: 'holo', fwk: 'holo', xrr: 'holo', bdx: 'holo', fbe: 'holo', bnm: 'holo', fsk: 'holo', mxs: 'holo', rifle: 'dot', harrow: 'post', lch: 'irons', hmb: 'holo', tkd: 'holo', tim: 'holo', ped: 'dot', cpk: 'own', bps: 'holo', ae9: 'own', src: 'holo', shotgun: 'ring', charge: 'chevron', fam: 'chevron', revolver: 'dot', pistol: 'dot',
 };
 const SCOPE = { wkl: 'screen', ykz: 'mil', gsx: 'os' };   // scope picture per gun: 'scope' duplex (default), 'screen' digital range-finder, 'mil' heavy tactical tube
 // Rocket-launcher screen sights (D2-style side-mounted range-finder units): one skin per launcher. shape: capsule | rect | hex | round |
@@ -316,6 +316,10 @@ export function createSights(THREE) {
     if (st.style === 'irons' || st.style === 'own') return;   // irons: the front post is the sight; 'own': the optic's modelled reticle is already centred
     const a = Math.max(0, Math.min(1, (st.ads - 0.45) / 0.4)); if (a <= 0) return;
     const poly = st.lenses && st.lenses.length ? lensPoly(st.lenses, st.cam) : null;
+    if (st.style === 'plate') { if (!poly) return;   // slim clear glass plate (pill): lit edge, faint tint, small aiming mark that lives on the glass
+      const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), W = x1 - x0, col = st.gcol || 0x8cf4ff; if (W < 4) return;
+      x.save(); x.globalAlpha = a; x.beginPath(); x.roundRect(x0, y0, W, y1 - y0, W / 2); x.fillStyle = 'rgba(190,232,255,0.10)'; x.fill(); x.lineWidth = 3.2 * s; x.strokeStyle = 'rgba(20,28,34,0.55)'; x.stroke(); x.lineWidth = 1.5 * s; x.strokeStyle = 'rgba(232,248,255,0.95)'; x.stroke(); x.clip();
+      const cx = Math.round(w / 2) + 0.5, cy = Math.round(h / 2) + 0.5, r = W * 0.3; glowStroke(col, 1, 1.4 * s, (halo) => { circ(cx, cy, r); x.stroke(); circ(cx, cy, (halo ? 3.4 : 1.7) * s); x.fill(); for (const d of [-1, 1]) { x.beginPath(); x.moveTo(cx, cy + d * r); x.lineTo(cx, cy + d * r * 1.5); x.stroke(); } }); x.restore(); return; }
     x.save();
     if (poly) { x.beginPath(); poly.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.closePath(); x.clip();
       const gl = x.createLinearGradient(0, h * 0.3, w, h * 0.7); gl.addColorStop(0, 'rgba(160,210,255,0.06)'); gl.addColorStop(0.45, 'rgba(255,255,255,0.0)'); gl.addColorStop(0.5, 'rgba(255,255,255,0.05)'); gl.addColorStop(0.55, 'rgba(255,255,255,0.0)');

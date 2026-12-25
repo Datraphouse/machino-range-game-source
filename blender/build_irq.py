@@ -1,4 +1,3 @@
-import faulthandler; faulthandler.dump_traceback_later(150, exit=True)
 # I-RIFLE BLACK (game id irbk, build id irq): photo-camera rebuild. Parts in irq_parts.py. Ref: Rare Grade/irq_ref.jpg
 import os, math, random
 import bpy, bmesh
