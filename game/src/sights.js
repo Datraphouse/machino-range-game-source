@@ -33,7 +33,7 @@ export const RLS = {
   pbl: { shape: 'shield', frame: '#18141e', trim: '#8a6a3a', glow: '#a040ff', ret: 'halo', brand: 'VOIDWORKS PB-1', hud: 'lock', pod: 'twin', extra: 'fins' },
   sep: { shape: 'hex', frame: '#2a2420', trim: '#8a6a3a', glow: '#ff7a18', ret: 'drill', brand: 'TERRA WORKS EP-6', hud: 'depth', pod: 'drill', extra: 'canister' },
   bnm: { shape: 'hex', frame: '#16181d', trim: '#c9a246', glow: '#ff8a24', ret: 'starmap', brand: 'BOOMNIMYTE', hud: 'analog', pod: 'top', extra: 'dial' },
-  knm: { shape: 'round', frame: '#2a2c34', trim: '#8a8c98', glow: '#ff3a3a', ret: 'turbine', brand: 'THUNDERHAWK KNIGHTMARE', hud: 'lock', pod: 'turbine', extra: 'antenna' },
+  knm: { shape: 'round', frame: '#3a3830', trim: '#8a9694', glow: '#40d8ff', ret: 'turbine', brand: 'THUNDERHAWK KNIGHTMARE', hud: 'lock', pod: 'turbine', extra: 'antenna' },
 };
 export function sightStyle(g, hasOptic, scope) { if (scope && RLS[g]) return 'rls'; if (scope) return SCOPE[g] || 'tube'; if (STYLE[g]) return STYLE[g]; const k = OPTK[g]; return hasOptic && (!k || k[0] !== 'i') ? 'win' : 'irons'; }
 export function createSights(THREE) {
