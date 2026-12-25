@@ -5,7 +5,7 @@ import { OPTK, scopeSkin, drawTube, drawWindow } from './scopes.js';
 // Scopes: full-screen scope picture with a soft tube edge, eye-relief scope shadow that slides with sway / ADS-in, chromatic rim,
 // duplex reticle with mil-dots and an illuminated centre.
 const STYLE = { lcf: 'dot', lhu: 'irons', lbs: 'irons', lkc: 'irons', lbt: 'irons', kgp: 'irons', jsm: 'irons', jkg: 'irons', imc: 'holo', hgg: 'scope', gti: 'irons', gdn: 'irons', fou: 'irons', ftl: 'scope', ezm: 'irons', dkh: 'scope', ddo: 'irons', dgm: 'irons', nob: 'irons', fcb: 'irons', cnb: 'irons', brb: 'irons', bdl: 'irons', vgd: 'holo', crs: 'holo', bhn: 'holo', jir: 'holo', bmx: 'skull', hol: 'dot',   // reticle per gun (default 'dot' when the gun has an optic, 'irons' when it has none)
-  cga: 'holo', reissue: 'holo', trusted: 'holo', peb: 'holo', pain: 'holo', irbk: 'holo', knm: 'holo', krk: 'holo', sep: 'holo', pbl: 'holo', msd: 'holo', fwk: 'holo', xrr: 'holo', bdx: 'holo', fbe: 'holo', bnm: 'holo', fsk: 'holo', mxs: 'holo', rifle: 'dot', harrow: 'post', lch: 'irons', hmb: 'holo', tkd: 'holo', tim: 'holo', ped: 'dot', cpk: 'own', bps: 'holo', ae9: 'own', src: 'holo', shotgun: 'ring', charge: 'chevron', fam: 'chevron', revolver: 'dot', pistol: 'dot',
+  cga: 'holo', reissue: 'holo', trusted: 'holo', peb: 'holo', pain: 'holo', irbk: 'holo', knm: 'holo', krk: 'holo', mgm: 'holo', sep: 'holo', pbl: 'holo', msd: 'holo', fwk: 'holo', xrr: 'holo', bdx: 'holo', fbe: 'holo', bnm: 'holo', fsk: 'holo', mxs: 'holo', rifle: 'dot', harrow: 'post', lch: 'irons', hmb: 'holo', tkd: 'holo', tim: 'holo', ped: 'dot', cpk: 'own', bps: 'holo', ae9: 'own', src: 'holo', shotgun: 'ring', charge: 'chevron', fam: 'chevron', revolver: 'dot', pistol: 'dot',
 };
 const SCOPE = { wkl: 'screen', ykz: 'mil', gsx: 'os' };   // scope picture per gun: 'scope' duplex (default), 'screen' digital range-finder, 'mil' heavy tactical tube
 // Rocket-launcher screen sights (D2-style side-mounted range-finder units): one skin per launcher. shape: capsule | rect | hex | round |
@@ -35,6 +35,7 @@ export const RLS = {
   bnm: { shape: 'hex', frame: '#16181d', trim: '#c9a246', glow: '#ff8a24', ret: 'starmap', brand: 'BOOMNIMYTE', hud: 'analog', pod: 'top', extra: 'dial' },
   knm: { shape: 'round', frame: '#3a3830', trim: '#8a9694', glow: '#40d8ff', ret: 'turbine', brand: 'THUNDERHAWK KNIGHTMARE', hud: 'lock', pod: 'turbine', extra: 'antenna' },
   krk: { shape: 'round', frame: '#2a211c', trim: '#a8744a', glow: '#ff7a1c', ret: 'crater', brand: 'VOLCANIC LONGBLAST', hud: 'analog', pod: 'side', extra: 'dial' },
+  mgm: { shape: 'eye', frame: '#b08a3a', trim: '#4a2a78', glow: '#b060ff', ret: 'sigil', brand: 'ORMOLU ELISE', hud: 'analog', pod: 'side', extra: 'dial' },
 };
 export function sightStyle(g, hasOptic, scope) { if (scope && RLS[g]) return 'rls'; if (scope) return SCOPE[g] || 'tube'; if (STYLE[g]) return STYLE[g]; const k = OPTK[g]; return hasOptic && (!k || k[0] !== 'i') ? 'win' : 'irons'; }
 export function createSights(THREE) {
@@ -233,6 +234,10 @@ export function createSights(THREE) {
     else if (kind === 'star') { for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, l = k % 2 ? 0.1 : 0.2; L(cx + Math.cos(a) * R * 0.04, cy + Math.sin(a) * R * 0.04, cx + Math.cos(a) * R * l, cy + Math.sin(a) * R * l); } x.beginPath(); x.arc(cx, cy, R * 0.32, 0, 7); x.stroke(); }
     else if (kind === 'teeth') { for (let k = -3; k <= 3; k++) { if (!k) continue; const xx = cx + k * R * 0.06; L(xx - R * 0.025, cy - R * 0.2, xx, cy - R * 0.12); L(xx, cy - R * 0.12, xx + R * 0.025, cy - R * 0.2); L(xx - R * 0.025, cy + R * 0.2, xx, cy + R * 0.12); L(xx, cy + R * 0.12, xx + R * 0.025, cy + R * 0.2); } dot(2.5); }
     else if (kind === 'turbine') { for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 - t * 1.5; x.beginPath(); x.arc(cx, cy, R * 0.28, a, a + 0.5); x.stroke(); } L(cx - R * 0.12, cy, cx + R * 0.12, cy); L(cx, cy - R * 0.12, cx, cy + R * 0.12); dot(2); }
+    else if (kind === 'sigil') {   // Magic Missile: slow-turning seven-point star inside a rune ring, spark on the aim point
+      x.beginPath(); x.arc(cx, cy, R * 0.29, 0, 7); x.stroke();
+      for (let k = 0; k < 7; k++) { const a = t * 0.25 - Math.PI / 2 + k * Math.PI * 2 / 7, P = (r, d) => [cx + Math.cos(a + d) * R * r, cy + Math.sin(a + d) * R * r]; x.beginPath(); x.moveTo(...P(0.13, -0.3)); x.lineTo(...P(0.25, 0)); x.lineTo(...P(0.13, 0.3)); x.stroke(); }   // star points only, middle stays clear
+      for (let k = 0; k < 14; k++) { const a = -t * 0.15 + k * Math.PI / 7, r0 = R * 0.305, r1 = R * (k % 2 ? 0.325 : 0.345); x.beginPath(); x.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); x.lineTo(cx + Math.cos(a + (k % 3 - 1) * 0.05) * r1, cy + Math.sin(a + (k % 3 - 1) * 0.05) * r1); x.stroke(); } dot(2.2); }
     else if (kind === 'crater') {   // Krakatoa: broken crater rim, three lava fissures running to the aim point, embers drifting up
       for (let k = 0; k < 9; k++) { const a = k * 0.698 + 0.1, r = R * (0.27 + 0.012 * Math.sin(k * 2.7)); x.beginPath(); x.arc(cx, cy, r, a, a + 0.48); x.stroke(); }
       for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2.094; x.beginPath(); for (let i = 0; i <= 6; i++) { const r = R * (0.25 - i * 0.031), q = a + (i % 2 ? 0.1 : -0.1) * (1 - i / 6); i ? x.lineTo(cx + Math.cos(q) * r, cy + Math.sin(q) * r) : x.moveTo(cx + Math.cos(q) * r, cy + Math.sin(q) * r); } x.stroke(); }
