@@ -118,6 +118,7 @@ if (FPG.ryu) FPG.ryu.rlAds = [0.25, -0.15, -0.16];   // short tube: pull it forw
 for (const g of ['pistol', 'revolver', 'response', 'hvr', 'cba', 'ae9', 'utr', 'hxr']) if (FPG[g]) Object.assign(FPG[g], { oneHand: 1, draw: 'flip' });
 if (FPG.bel) Object.assign(FPG.bel, { near: 0.042 });   // Belial: low stock, closer clip so the cut never shows
 if (FPG.bps) Object.assign(FPG.bps, { adsZ: 0.17, zoom: 1.45 });   // Blue Steel: holo sits far forward on the receiver - bring the gun in so the window reads
+if (FPG.ftl) Object.assign(FPG.ftl, { near: 0.03, adsZ: 0.2, pipAds: 1, pip: { r: 0.0172, zoom: 3, gain: 1.7, col: 0x40f0e8 } });   // closed scope tube: the live magnified picture stays in the modelled eyepiece at ADS
 if (FPG.ezm) Object.assign(FPG.ezm, { near: 0.03, adsZ: 0.2, zoom: 1.3 });
 if (FPG.dkh) Object.assign(FPG.dkh, { near: 0.03 });
 if (FPG.ddo) Object.assign(FPG.ddo, { near: 0.03, adsZ: 0.2, zoom: 1.4 });
@@ -366,7 +367,7 @@ export function createFP(C) {
   scopeEl.innerHTML = '<div style="position:absolute;left:50%;top:19vmin;bottom:19vmin;width:1px;background:#000"></div><div style="position:absolute;top:50%;left:calc(50% - 31vmin);right:calc(50% - 31vmin);height:1px;background:#000"></div><div style="position:absolute;left:calc(50% - 2px);top:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#e22"></div>';
   document.body.appendChild(scopeEl);
   // ADS reticles: per gun lens meshes (clip window), dot meshes (hidden while the overlay reticle is up), style + colour
-  const NOTUN = new Set(['ezm', 'dkh', 'ddo', 'dgm', 'nob', 'fcb', 'cnb', 'brb', 'bdl', 'bls', 'bkc', 'bab', 'bel', 'bcb', 'azz', 'asm', 'art', 'ana', 'abd', 'asr', 'wdm', 'wke', 'vsp', 'thc', 'tmk', 'shi', 'rbz', 'rwb', 'pnk', 'ops', 'mna', 'mse', 'mam', 'lzb', 'kbl', 'hyl', 'hgl', 'hns', 'fng', 'fal', 'dom', 'dog', 'cyc', 'cob', 'bdg', 'bby', 'atm', 'anr', 'lot', 'ltm', 'icn', 'dyb', 'pat', 'pain', 'vgd', 'crs', 'bhn', 'jir', 'bmx', 'hol', 'spz', 'wkb', 'bfb', 'ddn', 'tkd', 'tim', 'wdc', 'mag', 'six', 'cpk', 'cga', 'bps', 'src', 'odr', 'cdb', 'hmb', 'bal', 'ped']);   // open modelled sights: nothing is cut out of the view, the reticle floats in the real window
+  const NOTUN = new Set(['ftl', 'ezm', 'dkh', 'ddo', 'dgm', 'nob', 'fcb', 'cnb', 'brb', 'bdl', 'bls', 'bkc', 'bab', 'bel', 'bcb', 'azz', 'asm', 'art', 'ana', 'abd', 'asr', 'wdm', 'wke', 'vsp', 'thc', 'tmk', 'shi', 'rbz', 'rwb', 'pnk', 'ops', 'mna', 'mse', 'mam', 'lzb', 'kbl', 'hyl', 'hgl', 'hns', 'fng', 'fal', 'dom', 'dog', 'cyc', 'cob', 'bdg', 'bby', 'atm', 'anr', 'lot', 'ltm', 'icn', 'dyb', 'pat', 'pain', 'vgd', 'crs', 'bhn', 'jir', 'bmx', 'hol', 'spz', 'wkb', 'bfb', 'ddn', 'tkd', 'tim', 'wdc', 'mag', 'six', 'cpk', 'cga', 'bps', 'src', 'odr', 'cdb', 'hmb', 'bal', 'ped']);   // open modelled sights: nothing is cut out of the view, the reticle floats in the real window
   const SIGHTS = createSights(THREE), OPT = {};
   const TUN = { uTunR: { value: 0 }, uTunC: { value: new THREE.Vector2() } }, TUN_R = 0.11;   // sight window radius (fraction of screen height)
   let TUNG = null; const tunPatch = (mt) => { if (!mt || mt.userData.tun) return; mt.userData.tun = 1; const prev = mt.onBeforeCompile;
@@ -640,13 +641,13 @@ export function createFP(C) {
   // full-screen scope overlay takes over (out.scoped()).
   const PIP = { rt: new THREE.WebGLRenderTarget(320, 320), cam: new THREE.PerspectiveCamera(5, 1, 0.1, 3000), lens: {} };
   PIP.rt.texture.colorSpace = THREE.SRGBColorSpace;
-  const pipMat = (col) => new THREE.ShaderMaterial({ uniforms: { tMap: { value: PIP.rt.texture }, uOff: { value: new THREE.Vector2() }, uCol: { value: new THREE.Color(col) } }, toneMapped: false,
+  const pipMat = (col, gain = 1) => new THREE.ShaderMaterial({ uniforms: { tMap: { value: PIP.rt.texture }, uOff: { value: new THREE.Vector2() }, uCol: { value: new THREE.Color(col) }, uGain: { value: gain } }, toneMapped: false,
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform sampler2D tMap; uniform vec2 uOff; uniform vec3 uCol; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tMap; uniform vec2 uOff; uniform vec3 uCol; uniform float uGain; varying vec2 vUv;
       void main(){ vec2 p = vUv * 2.0 - 1.0; float r = length(p); if (r > 1.0) discard;
         vec2 q = p * (0.62 + 0.38 * r * r);                                  // fisheye: centre magnified, rim compressed
         vec3 c; c.r = texture2D(tMap, q * 1.000 * 0.5 + 0.5).r; c.g = texture2D(tMap, q * 0.985 * 0.5 + 0.5).g; c.b = texture2D(tMap, q * 0.970 * 0.5 + 0.5).b;
-        c *= mix(vec3(0.9, 0.96, 1.05), vec3(1.0), 0.6);                       // cool coated-glass tint
+        c *= mix(vec3(0.9, 0.96, 1.05), vec3(1.0), 0.6) * uGain;                       // cool coated-glass tint
         float eb = 0.85 * smoothstep(0.6, 1.15, length(p - uOff));                    // eye-box shadow (off-axis eye -> crescent of black)
         c *= (1.0 - eb) * smoothstep(1.0, 0.82, r);
         float ln = step(abs(p.x), 0.012) * step(0.1, abs(p.y)) + step(abs(p.y), 0.012) * step(0.1, abs(p.x)); ln = min(ln, 1.0) * step(r, 0.9);
@@ -657,7 +658,7 @@ export function createFP(C) {
     if (PIP.lens[g] !== undefined) return PIP.lens[g];
     const Pg = FPG[g]; if (Pg && !Pg.pip && (Pg.scope || (LEG[g] && LEG[g][1] === 'sniper')) && !Pg.rsight && g !== 'wkl') Pg.pip = { r: 0.024, zoom: Pg.zoom || 5.5, col: C.GUNS[g] && C.GUNS[g].gcol || 0xff3a28 };   // every scoped sniper gets a live lens
     if (!Pg || !Pg.pip) return (PIP.lens[g] = null);
-    const m = new THREE.Mesh(new THREE.CircleGeometry(Pg.pip.r, 40), pipMat(Pg.pip.col || 0x5ef0ff)); m.rotation.set(-Math.PI / 2, 0, Math.PI);   // faces the eye with the picture upright
+    const m = new THREE.Mesh(new THREE.CircleGeometry(Pg.pip.r, 40), pipMat(Pg.pip.col || 0x5ef0ff, Pg.pip.gain || 1)); m.rotation.set(-Math.PI / 2, 0, Math.PI);   // faces the eye with the picture upright
     m.position.copy(SIGHT[g]).add(V(0, 0.004, 0));
     { const root = vb[g + '_root']; root.updateMatrixWorld(true); const meshes = []; sock[g].forEach((s) => s && s.traverse((o) => { if (o.isMesh) meshes.push(o); }));   // seat on the scope's real rear face:
       const o0 = root.localToWorld(SIGHT[g].clone().add(V(0, 0.6, 0))), dir = V(0, -1, 0).transformDirection(root.matrixWorld);                // cast from behind the eye along the sight line
@@ -666,7 +667,7 @@ export function createFP(C) {
   function pipStep(g, mainCam) {
     for (const k in PIP.lens) if (PIP.lens[k]) PIP.lens[k].visible = false;
     const m = pipLens(g); if (!m || out.scoped()) return;
-    const P2 = FPG[g]; if (!P2.scope && F.ads > 0.6) return;   // optic snipers: at ADS the modelled sight + overlay take over
+    const P2 = FPG[g]; if (!P2.scope && !P2.pipAds && F.ads > 0.6) return;   // optic snipers: at ADS the modelled sight + overlay take over
     m.visible = true;
     PIP.cam.position.copy(mainCam.position); PIP.cam.quaternion.copy(mainCam.quaternion);
     const bd = V(0, -1, 0).transformDirection(vb[g + '_root'].matrixWorld), ax = V().copy(bd).applyQuaternion(vmCam.quaternion.clone().invert());   // scope axis in eye space
