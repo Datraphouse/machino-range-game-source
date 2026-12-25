@@ -1,4 +1,3 @@
-import faulthandler; faulthandler.dump_traceback_later(150, exit=True)
 # PACKIN PISTUL (game id pkp, build id ppq): photo-camera rebuild. Parts in ppq_parts.py. Ref: Rare Grade/ppq_ref.jpg
 import os, math, random
 import bpy, bmesh

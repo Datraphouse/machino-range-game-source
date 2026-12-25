@@ -1629,8 +1629,8 @@ def build_grip():                                                               
             if len(P5) > 560: break
         if zc == 0:
             for L in ([(858, 652), (872, 663), (892, 670), (914, 671), (940, 663), (962, 648), (978, 633)], [(878, 717), (892, 729), (914, 737), (940, 736), (962, 726), (982, 711), (998, 699)]): on(p, Tq, cr_(L, 3), 9, 'pud', .35); on(p, Tq, cr_(L, 3), 5, 'gol', .95)
-            for uu, v in ((884, 668), (902, 733)):
-                c = next(h for h in (hh_(Tq, uu + k, v) for k in range(0, 40, 3)) if h is not None); z, yc = c[2], abs(c[1]); Q = sorted([q for q in sect(z, 1.0) if q[0] > c[0] - 1 and abs(q[1]) <= yc + .3], key=lambda q: q[1])
+            for uu, v in ((896, 670), (912, 736)):
+                c = next(h for h in (hh_(Tq, uu + k, v) for k in range(0, 40, 3)) if h is not None); z, yc = c[2], abs(c[1]); Q = sorted([q for q in sect(z, 1.75) if q[0] > c[0] - 1 and abs(q[1]) <= yc + .3], key=lambda q: q[1])
                 p.append(rl(tubes([[(c[0], -yc, z)] + [(x_, y_, z + (yc - abs(y_)) * .2) for x_, y_, _ in Q] + [(c[0], yc, z)]], .75, M['gol'], 8)))
         else: on(p, Tq, cr_([(1051, 564), (1046, 590), (1048, 616), (1062, 664), (1076, 716), (1084, 744), (1090, 750)], 3), 6.4, 'pud', .3); on(p, Tq, cr_([(1051, 564), (1046, 590), (1048, 616), (1062, 664), (1076, 716), (1084, 744), (1090, 750)], 3), 4, 'gol', .8)
     # piping
