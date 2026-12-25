@@ -5,7 +5,7 @@ import { OPTK, scopeSkin, drawTube, drawWindow } from './scopes.js';
 // Scopes: full-screen scope picture with a soft tube edge, eye-relief scope shadow that slides with sway / ADS-in, chromatic rim,
 // duplex reticle with mil-dots and an illuminated centre.
 const STYLE = { kgp: 'irons', jsm: 'irons', jkg: 'irons', imc: 'holo', hgg: 'scope', gti: 'irons', gdn: 'irons', fou: 'irons', ftl: 'scope', ezm: 'irons', dkh: 'scope', ddo: 'irons', dgm: 'irons', nob: 'irons', fcb: 'irons', cnb: 'irons', brb: 'irons', bdl: 'irons', vgd: 'holo', crs: 'holo', bhn: 'holo', jir: 'holo', bmx: 'skull', hol: 'dot',   // reticle per gun (default 'dot' when the gun has an optic, 'irons' when it has none)
-  cga: 'holo', reissue: 'holo', trusted: 'holo', peb: 'holo', pain: 'holo', irbk: 'holo', knm: 'holo', sep: 'holo', pbl: 'holo', msd: 'holo', fwk: 'holo', xrr: 'holo', bdx: 'holo', fbe: 'holo', bnm: 'holo', fsk: 'holo', mxs: 'holo', rifle: 'dot', harrow: 'post', lch: 'irons', hmb: 'holo', tkd: 'holo', tim: 'holo', ped: 'dot', cpk: 'own', bps: 'holo', ae9: 'own', src: 'holo', shotgun: 'ring', charge: 'chevron', fam: 'chevron', revolver: 'dot', pistol: 'dot',
+  cga: 'holo', reissue: 'holo', trusted: 'holo', peb: 'holo', pain: 'holo', irbk: 'holo', knm: 'holo', krk: 'holo', sep: 'holo', pbl: 'holo', msd: 'holo', fwk: 'holo', xrr: 'holo', bdx: 'holo', fbe: 'holo', bnm: 'holo', fsk: 'holo', mxs: 'holo', rifle: 'dot', harrow: 'post', lch: 'irons', hmb: 'holo', tkd: 'holo', tim: 'holo', ped: 'dot', cpk: 'own', bps: 'holo', ae9: 'own', src: 'holo', shotgun: 'ring', charge: 'chevron', fam: 'chevron', revolver: 'dot', pistol: 'dot',
 };
 const SCOPE = { wkl: 'screen', ykz: 'mil', gsx: 'os' };   // scope picture per gun: 'scope' duplex (default), 'screen' digital range-finder, 'mil' heavy tactical tube
 // Rocket-launcher screen sights (D2-style side-mounted range-finder units): one skin per launcher. shape: capsule | rect | hex | round |
@@ -34,6 +34,7 @@ export const RLS = {
   sep: { shape: 'hex', frame: '#2a2420', trim: '#8a6a3a', glow: '#ff7a18', ret: 'drill', brand: 'TERRA WORKS EP-6', hud: 'depth', pod: 'drill', extra: 'canister' },
   bnm: { shape: 'hex', frame: '#16181d', trim: '#c9a246', glow: '#ff8a24', ret: 'starmap', brand: 'BOOMNIMYTE', hud: 'analog', pod: 'top', extra: 'dial' },
   knm: { shape: 'round', frame: '#3a3830', trim: '#8a9694', glow: '#40d8ff', ret: 'turbine', brand: 'THUNDERHAWK KNIGHTMARE', hud: 'lock', pod: 'turbine', extra: 'antenna' },
+  krk: { shape: 'round', frame: '#2a211c', trim: '#a8744a', glow: '#ff7a1c', ret: 'crater', brand: 'VOLCANIC LONGBLAST', hud: 'analog', pod: 'side', extra: 'dial' },
 };
 export function sightStyle(g, hasOptic, scope) { if (scope && RLS[g]) return 'rls'; if (scope) return SCOPE[g] || 'tube'; if (STYLE[g]) return STYLE[g]; const k = OPTK[g]; return hasOptic && (!k || k[0] !== 'i') ? 'win' : 'irons'; }
 export function createSights(THREE) {
@@ -232,6 +233,10 @@ export function createSights(THREE) {
     else if (kind === 'star') { for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, l = k % 2 ? 0.1 : 0.2; L(cx + Math.cos(a) * R * 0.04, cy + Math.sin(a) * R * 0.04, cx + Math.cos(a) * R * l, cy + Math.sin(a) * R * l); } x.beginPath(); x.arc(cx, cy, R * 0.32, 0, 7); x.stroke(); }
     else if (kind === 'teeth') { for (let k = -3; k <= 3; k++) { if (!k) continue; const xx = cx + k * R * 0.06; L(xx - R * 0.025, cy - R * 0.2, xx, cy - R * 0.12); L(xx, cy - R * 0.12, xx + R * 0.025, cy - R * 0.2); L(xx - R * 0.025, cy + R * 0.2, xx, cy + R * 0.12); L(xx, cy + R * 0.12, xx + R * 0.025, cy + R * 0.2); } dot(2.5); }
     else if (kind === 'turbine') { for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 - t * 1.5; x.beginPath(); x.arc(cx, cy, R * 0.28, a, a + 0.5); x.stroke(); } L(cx - R * 0.12, cy, cx + R * 0.12, cy); L(cx, cy - R * 0.12, cx, cy + R * 0.12); dot(2); }
+    else if (kind === 'crater') {   // Krakatoa: broken crater rim, three lava fissures running to the aim point, embers drifting up
+      for (let k = 0; k < 9; k++) { const a = k * 0.698 + 0.1, r = R * (0.27 + 0.012 * Math.sin(k * 2.7)); x.beginPath(); x.arc(cx, cy, r, a, a + 0.48); x.stroke(); }
+      for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2.094; x.beginPath(); for (let i = 0; i <= 6; i++) { const r = R * (0.25 - i * 0.031), q = a + (i % 2 ? 0.1 : -0.1) * (1 - i / 6); i ? x.lineTo(cx + Math.cos(q) * r, cy + Math.sin(q) * r) : x.moveTo(cx + Math.cos(q) * r, cy + Math.sin(q) * r); } x.stroke(); }
+      for (let k = 0; k < 7; k++) { const f = (t * 0.35 + k * 0.143) % 1; x.globalAlpha *= 1; x.beginPath(); x.arc(cx + Math.sin(k * 5.1 + f * 4) * R * 0.2, cy + R * (0.2 - f * 0.45), 1.5 * (1 - f) + 0.4, 0, 7); x.fill(); } dot(2.2); }
     else if (kind === 'kanji') { x.beginPath(); x.arc(cx, cy, R * 0.26, 0, 7); x.stroke(); L(cx - R * 0.4, cy, cx - R * 0.3, cy); L(cx + R * 0.3, cy, cx + R * 0.4, cy); L(cx, cy + R * 0.3, cx, cy + R * 0.4); dot(2); }
     else { L(cx - 12, cy, cx + 12, cy); L(cx, cy - 12, cx, cy + 12); }
     x.shadowBlur = 0; }

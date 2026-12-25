@@ -39,7 +39,7 @@ function wearTex(THREE) {   // shared procedural wear: grain, brushed streaks, s
   return (WEAR = { map: t1, rough: t2 });
 }
 export function buildRlsUnit(THREE, g, box) {
-  const sk = RLS[g]; if (!sk || g === 'knm' || box.isEmpty()) return null;  // knm carries its own side display
+  const sk = RLS[g]; if (!sk || g === 'knm' || g === 'krk' || box.isEmpty()) return null;  // knm and krk carry their own side sights
   const V = (a, b, c) => new THREE.Vector3(a, b, c), L = box.max.y - box.min.y, c = box.getCenter(V());
   const W = THREE.MathUtils.clamp(L * 0.075, 0.05, 0.085), H = W * (sk.shape === 'round' ? 1 : sk.shape === 'eye' ? 0.55 : 0.68), D = W * 0.45, F = W * 0.1;
   const WT = wearTex(THREE), std = (hex, met = 0.55, rough = 0.42, em) => new THREE.MeshStandardMaterial({ color: hex, metalness: met, roughness: Math.min(1, rough * 1.6), ...(em ? {} : { map: WT.map, roughnessMap: WT.rough }), ...(em ? { emissive: em, emissiveIntensity: 1.6 } : {}) });

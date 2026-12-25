@@ -503,6 +503,11 @@ const MYS = {
     shot: [['boom', 1.0, 1.0, 0, 0], ['whoosh', 0.8, 0.6, 0.01, 0], ['tail', 0.85, 0.4, 0.02, 3200], ['zap', 0.9, 0.18, 0, 0]],
     magout: [['out', 0.8, 0.85, 0, 0]], magin: [['load', 0.85, 0.95, 0, 0]], rack: [['close', 0.85, 0.95, 0, 0], ['zap', 1.2, 0.15, 0.05, 0]], equip: [['equip', 0.85, 0.7, 0, 0], ['zap', 1.0, 0.2, 0.1, 0]],
     impact: [['impact', 0.9, 1.0, 0, 0]] },
+  // KRAKATOA: slow deep launch thump, long tube whoosh, room tail and a low lava burn under it
+  krk: { real: 1, files: { boom: 'mgc_boom.wav', whoosh: 'mgc_whoosh.wav', tail: 'mgc_tail.wav', out: 'mgc_out.wav', load: 'mgc_load.wav', close: 'mgc_close.wav', equip: 'mgc_equip.wav', impact: 'mgc_impact.wav', burn: 'bjx_burn.ogg' },
+    shot: [['boom', 0.84, 0.95, 0, 0], ['whoosh', 0.72, 0.55, 0.015, 0], ['tail', 0.8, 0.4, 0.02, 2800], ['burn', 0.7, 0.12, 0.03, 0]],
+    magout: [['out', 0.75, 0.8, 0, 0]], magin: [['load', 0.78, 0.9, 0, 0]], rack: [['close', 0.8, 0.9, 0, 0]], equip: [['equip', 0.8, 0.65, 0, 0], ['burn', 0.9, 0.08, 0.1, 0]],
+    impact: [['impact', 0.8, 0.95, 0, 0]] },
   // ---- Mythic guns: real recordings (CC0 Free Firearm Sound Library + airsoft/equipment foley), layered like AAA shooters:
   //      body (close dry shot) + punch (subKick) + tail (room recording, separate) + mech (the gun's own action) + one quiet signature sweetener
   // ABSOLUTE COLD: dry Mosin Nagant crack, long Tikka room tail, heavy bolt cycled 0.62 s after the shot, faint ice crack
@@ -565,7 +570,7 @@ function trimLead(buf) { let pk = 0; const C = []; for (let c = 0; c < buf.numbe
 // a gun's own recordings load when that gun is picked up (they used to load all at once: 60 MB of files, ~150 MB of memory); the last 10 guns stay
 const PREP = new Map();
 export function sfxPrep(g) { if (!MYS[g] || !MYS[g].files) return; if (!AC) { PREP.delete(g); PREP.set(g, 0); return; } const had = PREP.get(g); PREP.delete(g); PREP.set(g, 1); if (had) return;
-  for (const [k, ext] of Object.entries(MYS[g].files)) fetch('sfx/myth/' + g + '_' + k + '.' + ext + '?v=42v').then((r) => r.arrayBuffer()).then((b) => AC.decodeAudioData(b)).then((buf) => { if (PREP.has(g)) MYB[g + '_' + k] = trimLead(buf); }).catch(() => {});
+  for (const [k, ext] of Object.entries(MYS[g].files)) fetch('sfx/myth/' + (ext.includes('.') ? ext : g + '_' + k + '.' + ext) + '?v=42v').then((r) => r.arrayBuffer()).then((b) => AC.decodeAudioData(b)).then((buf) => { if (PREP.has(g)) MYB[g + '_' + k] = trimLead(buf); }).catch(() => {});
   while (PREP.size > 10) { const o = PREP.keys().next().value; PREP.delete(o); for (const k in MYS[o].files) delete MYB[o + '_' + k]; } }
 function mythLoad() { for (const g of [...PREP.keys()]) sfxPrep(g); }
 function mythPlay(g, act) { if (!MYS[g] || !MYS[g].real) return false; const L = MYS[g] && MYS[g][act]; if (!L) return false; let ok = false;
