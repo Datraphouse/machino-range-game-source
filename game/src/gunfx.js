@@ -44,12 +44,14 @@ const needleGeo = (() => { const a = new THREE.CylinderGeometry(0.12, 1, 0.75, 6
 // ---- casings: lathe profiles (metres), origin pushed toward the base so the tumble pivots off-centre
 function lathe(prof, k) { const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r * k, y * k)), 10); g.translate(0, -prof[prof.length - 1][1] * k * 0.32, 0); return g; }
 const CASE = {
+  link: (() => { const s = new THREE.Shape(); s.moveTo(-0.011, -0.005); s.lineTo(0.011, -0.005); s.lineTo(0.011, 0.002); s.lineTo(0.007, 0.006); s.lineTo(-0.007, 0.006); s.lineTo(-0.011, 0.002); const h = new THREE.Path(); h.absarc(0, 0, 0.0035, 0, 6.283, true); s.holes.push(h); return new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false }); })(),
   rifle: lathe([[0, 0], [0.0062, 0], [0.0062, 0.0015], [0.0055, 0.002], [0.0057, 0.034], [0.0042, 0.039], [0.0032, 0.041], [0.0032, 0.047], [0, 0.047]], 1),
   pistol: lathe([[0, 0], [0.0049, 0], [0.0049, 0.0012], [0.0045, 0.0016], [0.0048, 0.019], [0.0046, 0.0195], [0, 0.0195]], 1),
   big: lathe([[0, 0], [0.0075, 0], [0.0075, 0.002], [0.0068, 0.0026], [0.007, 0.05], [0.0052, 0.058], [0.0042, 0.06], [0.0042, 0.068], [0, 0.068]], 1),
   shell: lathe([[0, 0], [0.0112, 0], [0.0112, 0.0016], [0.0104, 0.0022], [0.0104, 0.066], [0.0096, 0.07], [0, 0.07]], 1),
 };
 const brass = new THREE.MeshStandardMaterial({ color: 0xc9a040, metalness: 1, roughness: 0.28, emissive: 0x000000 });
+const linkM = new THREE.MeshStandardMaterial({ color: 0x8a8e92, metalness: 1, roughness: 0.32 });
 const hull = new THREE.MeshStandardMaterial({ color: 0xa82418, metalness: 0.1, roughness: 0.55 });
 
 export function createGunFX(opts = {}) {
@@ -109,11 +111,11 @@ export function createGunFX(opts = {}) {
   }
   // ---------- shells
   function shell(scene, pos, right, up, back, kind = 'rifle', o = {}) {
-    const geo = CASE[kind] || CASE.rifle, mats = kind === 'shell' ? [hull] : [brass.clone()];
+    const geo = CASE[kind] || CASE.rifle, mats = kind === 'link' ? [linkM.clone()] : kind === 'shell' ? [hull] : [brass.clone()];
     const m = new THREE.Mesh(geo, mats[0]); m.castShadow = false; m.position.copy(pos); m.rotation.set(R() * 6, R() * 6, R() * 6); scene.add(m);
     if (kind === 'shell') { const base = new THREE.Mesh(new THREE.CylinderGeometry(0.0113, 0.0113, 0.016, 10).translate(0, -0.07 * 0.32 + 0.008, 0), brass); m.add(base); }
     const v = right.clone().multiplyScalar(rr(1.6, 2.6) * (o.pow || 1)).addScaledVector(up, rr(1.2, 2.2)).addScaledVector(back, rr(0.2, 0.7));
-    addP({ o: m, t: 0, life: o.life || 5, kind: 'shell', v, w: new THREE.Vector3(rr(-30, 30), rr(-8, 8), rr(-30, 30)), hot: kind !== 'shell', ground: o.ground ?? 0.012, onBounce: o.onBounce, b: 0 });
+    addP({ o: m, t: 0, life: o.life || 5, kind: 'shell', v, w: new THREE.Vector3(rr(-30, 30), rr(-8, 8), rr(-30, 30)), hot: kind !== 'shell' && kind !== 'link', ground: o.ground ?? 0.012, onBounce: o.onBounce, b: 0 });
   }
   // ---------- impact
   function impact(scene, p, n, surface = 'concrete', o = {}) {

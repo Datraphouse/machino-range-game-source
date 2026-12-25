@@ -2,7 +2,7 @@ import { GRIPS, RIGHT_FINGERS } from './grips.js';
 import { loadCity, SUN_DIR } from './citymap.js';
 import HOLDT from './hold.json';
 import HANDT from './handpose.json';
-import { createFP, studioEnv, reloadSpec, RL_SHELL, RL_HC, RL_SLOT, CSW_STRIP, meshIn } from './fp.js';
+import { createFP, studioEnv, reloadSpec, RSTY, RL_SHELL, RL_HC, RL_SLOT, CSW_STRIP, meshIn } from './fp.js';
 import { music } from './music.js';
 import { sfx as SFXP, sfxGun, sfxCls, sfxPrep, sfxMyth, sfxWorld, sfxMove, sfxFly, audioStart } from './sfx.js';
 import { createCrosshair, archOf } from './crosshair.js';
@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { upgradeOptic } from './optics3d.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { unpackGLB } from './mq.js';
+import { beltInit, beltTick } from './belt.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 // a lit screen seen only from its front: keep the triangles facing the way the screen faces (drops the side walls of its cells, so a sight stays clear from behind)
@@ -295,7 +296,9 @@ const GUNS = {
   pcm: { label: "PEACEMAKER — navy SWAT badge assault rifle", base: 'rifle', bd: 1, leg: 1, lfx: 1, cls: 'ar', gcol: 0x40e8ff, fcol: 0x40e8ff, gcol2: 0xff2a2a, anchor: [-581.7, -71.6], lt: [-319.9, -110.4], muzzle: [0, 0], sight: [-509.0, 46.0], auto: 0.09, flash: 0.45, mag: 30, rate: 0.09, mech: 'none', parts: { Trigger: 'trigger', Mag: 'mag' }, groups: { Barrel: 'upper', Guard: 'upper', Receiver: 'upper', Optic: 'upper', Rear: 'upper', Decals: 'upper', Lower: 'lower', Grip: 'lower', Trigger: 'lower', Mag: 'lower', Stock: 'attach' }, hide: [] },
   pkh: { label: "PACKIN HEAT — navy filigree canister energy pistol", base: 'pistol', bd: 1, leg: 1, lfx: 1, cls: 'carbine', ltf: [-0.0004, 0.2701, -0.0491], pistolClass: 1, gcol: 0x2ae0d8, fcol: 0x2ae0d8, gcol2: 0xff2a2a, anchor: [-194.9, -52.2], muzzle: [0, 0], sight: [-207.0, 32.0], auto: 0, flash: 0.45, mag: 14, rate: 0.2, mech: 'none', parts: { Trigger: 'trigger' }, groups: { Shroud: 'upper', Receiver: 'upper', Rear: 'upper', Sight: 'upper', Decals: 'upper', Frame: 'lower', Grip: 'lower', Trigger: 'lower', Canister: 'attach' }, hide: [] },
   lhu: { label: "LIL HUSTLA — candy-blue lowrider pistol", base: 'pistol', bd: 1, leg: 1, lfx: 1, cls: 'carbine', ltf: [-0.0004, 0.2701, -0.0491], pistolClass: 1, gcol: 0xffb84a, fcol: 0xffb84a, gcol2: 0xff7a1a, anchor: [-174.0, -39.0], muzzle: [0, 0], sight: [-187.0, 17.6], auto: 0, flash: 0.4, mag: 17, rate: 0.16, mech: 'none', parts: { Trigger: 'trigger', Mag: 'mag' }, groups: { Slide: 'upper', Sights: 'upper', Decals: 'upper', Frame: 'lower', Grip: 'lower', Trigger: 'lower', Controls: 'lower', Mag: 'attach' }, hide: [] },
-  lbs: { label: "LIL BESSIE — Old Gatler rope-wrapped heavy MG", base: 'rifle', bd: 1, leg: 1, lfx: 1, cls: 'ar', gcol: 0xff7a2a, fcol: 0xff7a2a, anchor: [-917.2, -90.4], lt: [-514.1, -73.1], muzzle: [0, 0], sight: [-821.0, 110.0], auto: 0.075, flash: 0.55, mag: 100, rate: 0.075, mech: 'none', parts: { Trigger: 'trigger', Mag: 'mag' }, groups: { Jacket: 'upper', Receiver: 'upper', Rope: 'upper', Flag: 'upper', Sight: 'upper', Decals: 'upper', Handguard: 'lower', Stock: 'lower', Grip: 'lower', Guard: 'lower', Trigger: 'lower', Mag: 'attach' }, hide: [] },
+  lbs: { label: "LIL BESSIE — Old Gatler belt-fed heavy MG", base: 'rifle', bd: 1, leg: 1, lfx: 1, env: 1.0, cls: 'lmg', gcol: 0x30e0c0, fcol: 0xff7a2a, gcol2: 0x0c6a5c, anchor: [-890, -80], lt: [-487, -102], muzzle: [0, 0], sight: [-803, 104], auto: 0.075, flash: 0.55, mag: 100, rate: 0.075, mech: 'none', parts: { Trigger: 'trigger', Mag: 'mag' },
+    belt: { pitch: 27.8, stub: 285, at: [54, 28], magc: [0, -150, -47], path: [[-2, 27, 0], [26, 27.5, 0], [54, 28, 0], [193, 30.5, 0], [212, 25, 2], [224, 10, 5], [222, -10, 9], [207, -25, 13], [182, -34, 17], [157, -42, 20], [137, -57, 20], [128, -80, 20], [126, -112, 20]] },
+    groups: { Barrel: 'upper', Body: 'upper', Flag: 'upper', Clamps: 'upper', Under: 'upper', Forend: 'upper', GlowCyan: 'upper', Glow2: 'upper', OpticGlass: 'upper', Receiver: 'lower', Rear: 'lower', Trigger: 'lower', Grip: 'lower', Stock: 'lower', Belt: 'lower', Sight: 'lower', Rope: 'attach', Mag: 'attach' }, hide: [] },
   knm: { label: "KNIGHTMARE — Thunderhawk turbine rocket launcher", base: 'rifle', bd: 1, leg: 1, lfx: 1, env: 1.0, cls: 'launcher', gcol: 0x40e8ff, fcol: 0x40e8ff, gcol2: 0x7fd8ff, anchor: [-366, -137], lt: [-86, -182], muzzle: [0, 0], sight: [-320, 56], auto: 0, flash: 1.0, mag: 4, rate: 0.9, mech: 'none', parts: { Trigger: 'trigger', Magazine: 'mag' }, groups: { Shell: 'upper', Barrel: 'upper', Rails: 'upper', Bracket: 'upper', Sight: 'upper', Mech: 'upper', GlowCyan: 'upper', Glow2: 'upper', Lower: 'lower', Magazine: 'lower', Trigger: 'lower', Grip: 'lower', Stock: 'lower', Neck: 'attach', Body: 'attach', Turbine: 'attach' }, hide: [] },
   krk: { label: "KRAKATOA — Volcanic Longblast rocket launcher", base: 'rifle', bd: 1, leg: 1, lfx: 1, env: 1.0, cls: 'launcher', gcol: 0xff7a1c, fcol: 0xff6a14, gcol2: 0xff4010, anchor: [-638, -122], lt: [-345, -128], muzzle: [-10, 0], sight: [-519, 82], auto: 0, flash: 2.0, mag: 1, rate: 1.1, mech: 'none', parts: { Trigger: 'trigger' }, groups: { Tube: 'upper', Wrap: 'upper', GlowCyan: 'upper', Glow2: 'upper', Tray: 'lower', Keel: 'lower', Receiver: 'lower', Trigger: 'lower', Grip: 'lower', Foregrip: 'lower', Cheek: 'lower', Yoke: 'attach', Hood: 'attach', Scopes: 'attach' }, hide: [] },
   irbk: { label: "I-RIFLE BLACK — I-Rifle Pro smart carbine", base: 'rifle', bd: 1, leg: 1, lfx: 1, cls: 'ar', gcol: 0x3cf2ff, fcol: 0x3cf2ff, anchor: [-585.0, -71.2], lt: [-241.2, -33.0], muzzle: [0, 0], sight: [-562.0, 80.0], auto: 0.09, flash: 0.35, mag: 30, rate: 0.09, mech: 'none', parts: { Trigger: 'trigger', Mag: 'mag' }, groups: { Body: 'upper', Housing: 'upper', Barrel: 'upper', Cover: 'upper', Rail: 'upper', Pods: 'upper', Rod: 'upper', Irons: 'upper', HoloGlass: 'upper', Decals: 'upper', Lower: 'lower', Handguard: 'lower', Grip: 'lower', Trigger: 'lower', Stock: 'lower', Pad: 'lower', Mag: 'attach' }, hide: [] },
@@ -873,6 +876,7 @@ t.userData = { u: 'm2_' + f + '.webp?v=' + BUILD };
     sock.add(root); root.position.set(0, 0, 0); root.quaternion.identity(); root.scale.set(1, 1, 1);
     const piv = {}; if (name === 'revolver') for (const s of moving) { const p = root.getObjectByName(s.name.slice(`SOCKET_${name}_`.length)); if (p) piv[p.name] = p.position.clone(); }
     for (const s of moving) { const p = root.getObjectByName(s.name.slice(`SOCKET_${name}_`.length)); if (p) { s.add(p); p.position.set(0, 0, 0); p.quaternion.identity(); p.scale.set(1, 1, 1); } }
+    if (cfg.belt) beltInit(name, cfg.belt, root, man.getObjectByName('SOCKET_' + name + '_Mag'));
     gunRoots[name] = { root, parts: moving };
     if (TUBEDEF[name]) buildTubeFx(name, cfg, root);
     if (FIREDEF[name]) buildFireFx(name, cfg, root);
@@ -1924,7 +1928,7 @@ function casing(g) {
   if (!GUNS[g].energy) { const cl = gunCls(g), kind = g === 'shotgun' || g === 'defender' || cl === 'pump' ? 'shell' : ['sniper', 'marksman', 'battle', 'lmg', 'hcannon'].includes(cl) || g === 'amr' ? 'big' : GUNS[g].pistolClass || g === 'pistol' || cl === 'sidearm' || cl === 'smg' ? 'pistol' : 'rifle';
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion), up = new THREE.Vector3(0, 1, 0), back = camera.getWorldDirection(new THREE.Vector3()).negate();
     const p = S.fp ? camera.getWorldPosition(new THREE.Vector3()).addScaledVector(right, 0.2).addScaledVector(back, -0.55).addScaledVector(up, -0.14) : v1.clone().add(v2.set(0, 0.05, 0));
-    GFX.shell(scene, p, S.fp ? right : new THREE.Vector3(-1, 0, 0).applyQuaternion(man.quaternion), up, back, kind, { ...(S.fp ? { pow: 0.8 } : {}), onBounce: (n, v) => { if (n <= 2 && v > 0.6) sfxWorld(kind === 'shell' ? 'cas_s' : Math.random() < 0.5 ? 'cas_a' : 'cas_b', S.fp ? 1.5 : 3, kind === 'big' ? 0.85 : kind === 'pistol' ? 1.15 : 1); } }); return; }
+    GFX.shell(scene, p, S.fp ? right : new THREE.Vector3(-1, 0, 0).applyQuaternion(man.quaternion), up, back, kind, { ...(S.fp ? { pow: 0.8 } : {}), onBounce: (n, v) => { if (n <= 2 && v > 0.6) sfxWorld(kind === 'shell' ? 'cas_s' : Math.random() < 0.5 ? 'cas_a' : 'cas_b', S.fp ? 1.5 : 3, kind === 'big' ? 0.85 : kind === 'pistol' ? 1.15 : 1); } }); if (GUNS[g].belt) GFX.shell(scene, p.clone().addScaledVector(up, -0.03), S.fp ? right : new THREE.Vector3(-1, 0, 0).applyQuaternion(man.quaternion), up, back, 'link', { pow: S.fp ? 0.5 : 0.7, life: 3 }); return; }   // belt guns also drop the empty link
   const m = new THREE.Mesh(caseGeo, g === 'shotgun' || g === 'defender' ? new THREE.MeshStandardMaterial({ color: g === 'defender' ? 0x203a70 : 0xa02018, roughness: 0.5 }) : GUNS[g].energy ? cellMat : caseMat); m.position.copy(v1).add(v2.set(0, 0.05, 0));
   if (g === 'shotgun' || g === 'defender') m.scale.set(2.2, 2, 2.2); if (g === 'reissue') m.scale.set(1.25, 1.6, 1.25); if (GUNS[g].energy) m.scale.set(1.5, 1.3, 1.5); m.castShadow = false; scene.add(m);
   const side = new THREE.Vector3(-1, 0, 0).applyQuaternion(man.quaternion);
@@ -2066,6 +2070,7 @@ function step(dt) {
   for (let i = casings.length - 1; i >= 0; i--) { const c = casings[i]; c.t += dt; c.v.y -= 9.8 * dt; c.m.position.addScaledVector(c.v, dt); c.m.rotation.x += c.w.x * dt; c.m.rotation.z += c.w.y * dt;
     if (c.m.position.y < 0.01) { c.m.position.y = 0.01; c.v.multiplyScalar(0.35); c.v.y = Math.abs(c.v.y) * 0.5; c.w.multiplyScalar(0.5); }
     if (c.t > 6) { scene.remove(c.m); casings.splice(i, 1); } }
+  { const g = S.gun, c = GUNS[g]; if (c && c.belt) beltTick(g, dt, S.ammo[g], c.mag, S.busy && S.reloadKind === g && S.time - S.reloadT < S.reloadDur ? (S.time - S.reloadT) : -1, RSTY.lmg, S.airborne ? 0 : Math.hypot(S.vel.x, S.vel.z), [bones[g + '_mag'], fp && fp.vb[g + '_mag']]); }   // visible ammo belts
   stepGrenades(dt);
   for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.t += dt; s.v.y -= 9.8 * dt; s.m.position.addScaledVector(s.v, dt); s.m.scale.setScalar(Math.max(0.01, 1 - s.t * 3)); if (s.t > 0.35) { scene.remove(s.m); sparks.splice(i, 1); } }
   for (const t of targets) if (t.userData.hit > 0) { t.userData.hit = Math.max(0, t.userData.hit - dt * 3); t.rotation.x = -t.userData.hit * 0.5; }

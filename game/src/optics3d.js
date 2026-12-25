@@ -4,7 +4,7 @@
 // battery cap and buttons. Guns whose optic has no glass but is not a slab get glass lenses fitted to both ends of the optic.
 // Frame: built along +X (to the muzzle), +Y up, +Z side, then rotated onto the gun's own axes (measured from its meshes).
 import { OPTK } from './scopes.js';
-export const SLAB_OPT = new Set(['bab', 'bzg', 'dlt', 'gsx', 'hgg', 'lbs', 'ltl', 'mse', 'mxs', 'ofb', 'snp', 'vld']);
+export const SLAB_OPT = new Set(['bab', 'bzg', 'dlt', 'gsx', 'hgg', 'ltl', 'mse', 'mxs', 'ofb', 'snp', 'vld']);
 const OPTRE = /^(Optic|Scope|Sight)(?!s)/, GLASSRE = /Lens|Glass|Frost|Tint|Dot|Holo|Reticle/;
 
 let WEAR = null;
@@ -28,7 +28,7 @@ function textTex(THREE, txt, col) { const c = document.createElement('canvas'); 
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 
 export function upgradeOptic(THREE, g, root, gcol = 0x60e0ff, keep = SLAB_OPT.has(g) ? 0 : 1) {
-  const k = OPTK[g]; if (!k || k[0] === 'i' || ['lkc', 'lbt', 'krk', 'knm', 'kgp', 'jsm', 'jkg', 'imc', 'hgg', 'gti', 'gdn', 'fou', 'ftl', 'ezm', 'dkh', 'ddo', 'dgm', 'nob', 'fcb', 'cnb', 'brb', 'bdl', 'bls', 'bkc', 'bab', 'bel', 'bcb', 'azz', 'asm', 'art', 'ana', 'abd', 'asr', 'wdm', 'wke', 'vsp', 'thc', 'tmk', 'shi', 'rbz', 'rwb', 'pnk', 'ops', 'mna', 'mse', 'mam', 'lzb', 'kbl', 'hyl', 'hgl', 'hns', 'fng', 'fal', 'dom', 'dog', 'cyc', 'cob', 'bdg', 'bby', 'atm', 'anr', 'lot', 'ltm', 'icn', 'dyb', 'pat', 'pain', 'vgd', 'crs', 'bhn', 'jir', 'bmx', 'spz', 'wkb', 'irb', 'ots', 'bfb', 'nby', 'six', 'mag', 'tkd', 'tim', 'wdc', 'ped', 'hmb', 'gsx', 'wkl', 'ykz', 'asg', 'smx', 'aru', 'hak', 'dio', 'ol2', 'dgs', 'grd', 'b11', 'dnd', 'fen', 'lmu', 'clm', 'omn', 'vpr', 'cga', 'cgs', 'bps', 'c6', 'src', 'odr', 'cdb', 'lch'].includes(g)) return null;
+  const k = OPTK[g]; if (!k || k[0] === 'i' || ['lbs', 'lkc', 'lbt', 'krk', 'knm', 'kgp', 'jsm', 'jkg', 'imc', 'hgg', 'gti', 'gdn', 'fou', 'ftl', 'ezm', 'dkh', 'ddo', 'dgm', 'nob', 'fcb', 'cnb', 'brb', 'bdl', 'bls', 'bkc', 'bab', 'bel', 'bcb', 'azz', 'asm', 'art', 'ana', 'abd', 'asr', 'wdm', 'wke', 'vsp', 'thc', 'tmk', 'shi', 'rbz', 'rwb', 'pnk', 'ops', 'mna', 'mse', 'mam', 'lzb', 'kbl', 'hyl', 'hgl', 'hns', 'fng', 'fal', 'dom', 'dog', 'cyc', 'cob', 'bdg', 'bby', 'atm', 'anr', 'lot', 'ltm', 'icn', 'dyb', 'pat', 'pain', 'vgd', 'crs', 'bhn', 'jir', 'bmx', 'spz', 'wkb', 'irb', 'ots', 'bfb', 'nby', 'six', 'mag', 'tkd', 'tim', 'wdc', 'ped', 'hmb', 'gsx', 'wkl', 'ykz', 'asg', 'smx', 'aru', 'hak', 'dio', 'ol2', 'dgs', 'grd', 'b11', 'dnd', 'fen', 'lmu', 'clm', 'omn', 'vpr', 'cga', 'cgs', 'bps', 'c6', 'src', 'odr', 'cdb', 'lch'].includes(g)) return null;
   root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert();
   const bbOf = (o) => { o.geometry.computeBoundingBox(); return o.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld)); };
   const om = [], all = new THREE.Box3(), ob = new THREE.Box3(); let glass = false; const named = {};
