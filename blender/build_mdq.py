@@ -1,4 +1,3 @@
-import faulthandler; faulthandler.dump_traceback_later(150, exit=True)
 # MARCHING TO DAETH SMG (game id mtd, build id mdq): photo-camera rebuild. Parts in mdq_parts.py. Ref: Rare Grade/mdq_ref.jpg
 import os, math, random
 import bpy, bmesh
