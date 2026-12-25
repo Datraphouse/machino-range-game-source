@@ -1,4 +1,3 @@
-import faulthandler; faulthandler.dump_traceback_later(150, exit=True)
 # PLATINUM LASER (game id ptl, build id plq): photo-camera rebuild. Parts in plq_parts.py. Ref: Rare Grade/plq_ref.jpg
 import os, math, random
 import bpy, bmesh
@@ -15,7 +14,7 @@ SHOTS = {'side': (rel(0.0, 2.0, 0.0), C0), 'hero': (rel(1.0, 1.1, 0.3), C0),
          'front': (rel(2.0, 0.0, 0.0), C0), 'rear': (rel(-2.0, 0.0, 0.0), C0),
          'top': (rel(0.0, 0.001, 2.0), C0), 'under': (rel(0.0, 0.001, -2.0), C0),
          'zmid': ((-0.14, 0.25, 0.0), (-0.14, 0, -0.02)), 'zfront': ((0.0, 0.2, 0.0), (-0.05, 0, 0.0)), 'zrear': ((-0.25, 0.2, -0.05), (-0.25, 0, -0.06))}
-GROUPS = {'upper': ['Front', 'Nose', 'Barrel', 'Torch', 'Frame'], 'lower': ['Receiver', 'Cables', 'Stock', 'Optic', 'GlowCyan', 'Glow2', 'OpticGlass'], 'attach': ['Magazine', 'Grip', 'Trigger', 'GlassTubes']}
+GROUPS = {'upper': ['Front', 'Nose', 'Barrel', 'Torch', 'Frame'], 'lower': ['Receiver', 'Cables', 'Stock', 'Optic', 'GlowCyan', 'Glow2', 'OpticGlass'], 'attach': ['Magazine', 'Grip', 'Trigger', 'GlassTubes', 'Glow3']}
 exec(open(os.path.join(_d, 'fcb_helpers.txt'), encoding='utf8').read())
 exec(open(os.path.join(_d, 'leg_detail.py'), encoding='utf8').read())
 _src = open(os.path.join(_d, 'form3d.py'), encoding='utf8').read()
