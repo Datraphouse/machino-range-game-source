@@ -1,4 +1,3 @@
-import faulthandler; faulthandler.dump_traceback_later(150, exit=True)
 # PORTABLE DEFENSE WEAPON (game id pdw, build id pdq): photo-camera rebuild. Parts in pdq_parts.py. Ref: Rare Grade/pdq_ref.jpg
 import os, math, random
 import bpy, bmesh
