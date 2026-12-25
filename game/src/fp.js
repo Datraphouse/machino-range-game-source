@@ -120,6 +120,7 @@ if (FPG.bel) Object.assign(FPG.bel, { near: 0.042 });   // Belial: low stock, cl
 if (FPG.bps) Object.assign(FPG.bps, { adsZ: 0.17, zoom: 1.45 });   // Blue Steel: holo sits far forward on the receiver - bring the gun in so the window reads
 if (FPG.ftl) Object.assign(FPG.ftl, { near: 0.03, adsZ: 0.2, pipAds: 1, pip: { r: 0.0172, zoom: 3, gain: 1.7, col: 0x40f0e8 } });   // closed scope tube: the live magnified picture stays in the modelled eyepiece at ADS
 if (FPG.fou) Object.assign(FPG.fou, { near: 0.03, adsZ: 0.24 });
+if (FPG.gdn) Object.assign(FPG.gdn, { near: 0.03, zoom: 1.35 });
 if (FPG.ezm) Object.assign(FPG.ezm, { near: 0.03, adsZ: 0.2, zoom: 1.3 });
 if (FPG.dkh) Object.assign(FPG.dkh, { near: 0.03 });
 if (FPG.ddo) Object.assign(FPG.ddo, { near: 0.03, adsZ: 0.2, zoom: 1.4 });
@@ -368,7 +369,7 @@ export function createFP(C) {
   scopeEl.innerHTML = '<div style="position:absolute;left:50%;top:19vmin;bottom:19vmin;width:1px;background:#000"></div><div style="position:absolute;top:50%;left:calc(50% - 31vmin);right:calc(50% - 31vmin);height:1px;background:#000"></div><div style="position:absolute;left:calc(50% - 2px);top:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#e22"></div>';
   document.body.appendChild(scopeEl);
   // ADS reticles: per gun lens meshes (clip window), dot meshes (hidden while the overlay reticle is up), style + colour
-  const NOTUN = new Set(['fou', 'ftl', 'ezm', 'dkh', 'ddo', 'dgm', 'nob', 'fcb', 'cnb', 'brb', 'bdl', 'bls', 'bkc', 'bab', 'bel', 'bcb', 'azz', 'asm', 'art', 'ana', 'abd', 'asr', 'wdm', 'wke', 'vsp', 'thc', 'tmk', 'shi', 'rbz', 'rwb', 'pnk', 'ops', 'mna', 'mse', 'mam', 'lzb', 'kbl', 'hyl', 'hgl', 'hns', 'fng', 'fal', 'dom', 'dog', 'cyc', 'cob', 'bdg', 'bby', 'atm', 'anr', 'lot', 'ltm', 'icn', 'dyb', 'pat', 'pain', 'vgd', 'crs', 'bhn', 'jir', 'bmx', 'hol', 'spz', 'wkb', 'bfb', 'ddn', 'tkd', 'tim', 'wdc', 'mag', 'six', 'cpk', 'cga', 'bps', 'src', 'odr', 'cdb', 'hmb', 'bal', 'ped']);   // open modelled sights: nothing is cut out of the view, the reticle floats in the real window
+  const NOTUN = new Set(['gdn', 'fou', 'ftl', 'ezm', 'dkh', 'ddo', 'dgm', 'nob', 'fcb', 'cnb', 'brb', 'bdl', 'bls', 'bkc', 'bab', 'bel', 'bcb', 'azz', 'asm', 'art', 'ana', 'abd', 'asr', 'wdm', 'wke', 'vsp', 'thc', 'tmk', 'shi', 'rbz', 'rwb', 'pnk', 'ops', 'mna', 'mse', 'mam', 'lzb', 'kbl', 'hyl', 'hgl', 'hns', 'fng', 'fal', 'dom', 'dog', 'cyc', 'cob', 'bdg', 'bby', 'atm', 'anr', 'lot', 'ltm', 'icn', 'dyb', 'pat', 'pain', 'vgd', 'crs', 'bhn', 'jir', 'bmx', 'hol', 'spz', 'wkb', 'bfb', 'ddn', 'tkd', 'tim', 'wdc', 'mag', 'six', 'cpk', 'cga', 'bps', 'src', 'odr', 'cdb', 'hmb', 'bal', 'ped']);   // open modelled sights: nothing is cut out of the view, the reticle floats in the real window
   const SIGHTS = createSights(THREE), OPT = {};
   const TUN = { uTunR: { value: 0 }, uTunC: { value: new THREE.Vector2() } }, TUN_R = 0.11;   // sight window radius (fraction of screen height)
   let TUNG = null; const tunPatch = (mt) => { if (!mt || mt.userData.tun) return; mt.userData.tun = 1; const prev = mt.onBeforeCompile;
