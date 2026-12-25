@@ -1,4 +1,3 @@
-import faulthandler; faulthandler.dump_traceback_later(150, exit=True)
 # ONE OF THE BEST (game id otb, build id obq): photo-camera rebuild. Parts in obq_parts.py. Ref: Rare Grade/obq_ref.jpg
 import os, math, random
 import bpy, bmesh
