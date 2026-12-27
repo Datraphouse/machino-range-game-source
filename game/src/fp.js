@@ -140,6 +140,7 @@ if (FPG.ptl) Object.assign(FPG.ptl, { near: 0.03 });
 if (FPG.ptb) Object.assign(FPG.ptb, { near: 0.03 });
 if (FPG.pdw) Object.assign(FPG.pdw, { near: 0.03 });
 if (FPG.prd) Object.assign(FPG.prd, { near: 0.03, scope: 0 });
+if (FPG.phm) Object.assign(FPG.phm, { near: 0.03 });
 if (FPG.mmv) Object.assign(FPG.mmv, { near: 0.03, adsZ: 0.12, pipAds: 1, pip: { r: 0.0096, zoom: 4, gain: 1.7, col: 0xa060ff } });
 if (FPG.lkc) Object.assign(FPG.lkc, { near: 0.03 });
 if (FPG.lbt) Object.assign(FPG.lbt, { near: 0.03 });

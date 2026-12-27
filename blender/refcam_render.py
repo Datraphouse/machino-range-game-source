@@ -23,8 +23,15 @@ for m_ in bpy.data.materials:                                                   
     nt.links.new(lw.outputs['Facing'], mr_.inputs[0]); nt.links.new(mr_.outputs[0], mx_.inputs[0]); nt.links.new(tr.outputs[0], mx_.inputs[1]); nt.links.new(pb.outputs[0], mx_.inputs[2]); nt.links.new(mx_.outputs[0], ou.inputs[0])
 if g == 'icx' and bg:   # white studio: bright all round, like the photo
     e[0].color = (.3, .3, .31, 1); q.color = (.2, .2, .21, 1); q.position = .5; bg.inputs[1].default_value = 1.35
-if g in ('prq',) and bg:   # softbox studio with true colours: metal shows as metal
+if g in ('prq', 'phq') and bg:   # softbox studio with true colours: metal shows as metal
     e[0].color = (.16, .16, .17, 1); q.color = (.5, .5, .52, 1); e[1].color = (1, 1, 1, 1); bg.inputs[1].default_value = 1.1; s.view_settings.view_transform = 'Standard'
+if g == 'phq':
+    for o_ in bpy.data.objects:
+        if o_.type == 'LIGHT': o_.data.energy *= .16
+    bg.inputs[1].default_value = .95
+    while len(cr.color_ramp.elements) > 1: cr.color_ramp.elements.remove(cr.color_ramp.elements[-1])   # white sweep below, dark flags and a softbox band: the photo's reflections
+    cr.color_ramp.elements[0].position = 0; cr.color_ramp.elements[0].color = (.66, .65, .65, 1)
+    for a_, v_ in ((.3, .62), (.42, .5), (.48, .32), (.53, .42), (.59, .8), (.66, .4), (.74, .45), (.84, .9), (1., .8)): cr.color_ramp.elements.new(a_).color = (v_, v_, v_, 1)
 s.camera = c; s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = W, H, 100; s.render.film_transparent = True; s.render.filepath = bpy.path.abspath('//') + f'refcam/{g}_r.png'
 s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGBA'
 if s.render.engine == 'CYCLES': s.cycles.samples = 24
