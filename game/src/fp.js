@@ -409,10 +409,10 @@ export function createFP(C) {
     mt.onBeforeCompile = (sh, r) => { if (prev) prev.call(mt, sh, r); sh.uniforms.uTunR = TUN.uTunR; sh.uniforms.uTunC = TUN.uTunC;
       sh.fragmentShader = 'uniform float uTunR; uniform vec2 uTunC;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n  if (uTunR > 0.0 && distance(gl_FragCoord.xy, uTunC) < uTunR) discard;'); };
     const k = mt.customProgramCacheKey ? mt.customProgramCacheKey.bind(mt) : () => ''; mt.customProgramCacheKey = () => k() + '|tun'; mt.needsUpdate = true; };
-  for (const g of ORDER) { const lenses = [], dots = [], om = [], holo = []; let opt = false;
-    sock[g].forEach((s) => s && s.traverse((o) => { if (!o.isMesh) return; if (/^(Optic|Scope|Sight)(?!s)/.test(o.name) && !/Dot/.test(o.name)) om.push(o); if (/^OpticLens/.test(o.name) || ((g === 'irbk' || g === 'otb' || g === 'ptl' || g === 'ptb' || g === 'pcm' || g === 'pkh' || g === 'prd') && o.name === 'OpticGlass')) lenses.push(o); if ((g === 'otb' || g === 'ptl') && /^(Glow2|GlowAlt)/.test(o.name)) holo.push(o); if ((g === 'pdw' || g === 'prd') && /^Glow3/.test(o.name)) holo.push(o); if (o.name === 'OpticDot') dots.push(o); if (/^(Optic|OpticLens|OpticDot|Scope)$/.test(o.name)) opt = true; }));
+  for (const g of ORDER) { const lenses = [], dots = [], om = [], holo = [], eye = []; let opt = false;
+    sock[g].forEach((s) => s && s.traverse((o) => { if (!o.isMesh) return; if (/^(Optic|Scope|Sight)(?!s)/.test(o.name) && !/Dot/.test(o.name)) om.push(o); if (/^OpticLens/.test(o.name) || ((g === 'irbk' || g === 'otb' || g === 'ptl' || g === 'ptb' || g === 'pcm' || g === 'pkh' || g === 'prd') && o.name === 'OpticGlass')) lenses.push(o); if ((g === 'otb' || g === 'ptl') && /^(Glow2|GlowAlt)/.test(o.name)) holo.push(o); if ((g === 'pdw' || g === 'prd') && o.name === 'Glow3') holo.push(o); if (o.name === 'Glow3b') { eye.push(o); o.visible = false; } if (o.name === 'OpticDot') dots.push(o); if (/^(Optic|OpticLens|OpticDot|Scope)$/.test(o.name)) opt = true; }));
     const cf = C.GUNS[g] || {}, col = cf.rcol ? cf.rcol : g === 'harrow' ? 0xffa818 : g === 'src' ? 0x30e0c0 : cf.purple ? 0xb070ff : cf.energy && cf.fcol ? cf.fcol : 0xff3a28;
-    const sty = sightStyle(g, opt, !!FPG[g].scope); OPT[g] = { lenses, dots, om, holo, glass: om.filter((m) => /Glass|Lens/.test(m.name)).concat(lenses), style: FPG[g].win ? 'win' : sty === 'win' && NOTUN.has(g) ? 'holo' : sty, col }; }
+    const sty = sightStyle(g, opt, !!FPG[g].scope); OPT[g] = { lenses, dots, om, holo, eye, glass: om.filter((m) => /Glass|Lens/.test(m.name)).concat(lenses), style: FPG[g].win ? 'win' : sty === 'win' && NOTUN.has(g) ? 'holo' : sty, col }; }
 
   function eul(p, y, r) { return new THREE.Quaternion().setFromEuler(new THREE.Euler(p, y, r, 'YXZ')); }
   function track(keys, t) {                                // keyframes [t, px,py,pz, rp,ry,rr], smooth between keys
@@ -671,6 +671,7 @@ export function createFP(C) {
       if (HGRID.has(g)) {   // drawn hologram grids fade while aiming so their lines never clutter the target
         if (!o.grid) { o.grid = []; sock[g].forEach((q) => q && q.traverse((m) => { if (m.isMesh && /^Glow/.test(m.name) && !Array.isArray(m.material)) { m.material = m.material.clone(); m.material.transparent = true; o.grid.push([m.material, m.material.opacity]); } })); }
         for (const [mt, op] of o.grid) mt.opacity = op * (1 - 0.88 * THREE.MathUtils.smoothstep(F.ads, 0.3, 0.9)); }
+      if (o.eye && o.eye.length) for (const m of o.eye) m.visible = F.ads >= 0.55;   // the shooter-facing reticle of a projected sight takes its place
       if (o.holo && o.holo.length) for (const m of o.holo) m.visible = F.ads < 0.55;   // projected panel folds away while aiming
       SIGHTS.update({ g, cls: (LEG[g] && LEG[g][1]) || '', zoom: P.zoom * F.zl, ammo: S.ammo[g], mag: C.GUNS[g].mag, label: C.GUNS[g].label, gcol: C.GUNS[g].gcol, gcol2: C.GUNS[g].gcol2, rs: !!P.rsight, style: o.style, ads: F.ads, col: o.col, lenses: o.lenses, cam: vmCam, scoped: out.scoped(), off: [sp.x * innerWidth / 2, -sp.y * innerHeight / 2], tun: tr, tc: [(sp.x * 0.5 + 0.5) * innerWidth, (0.5 - sp.y * 0.5) * innerHeight] }); }
     pipStep(g, mainCam);
