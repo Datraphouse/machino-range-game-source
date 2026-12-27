@@ -3,6 +3,7 @@
 // weapon-driven (the gun transform is decided first, both hands are IK'd onto it), and every gun gets its own layered
 // procedural set: hip/ADS offsets with the real sight on the view axis, sprint pose, sway/inertia, bob, breathing,
 // spring recoil (gun + camera), draw/put-away, reloads (tactical vs empty), and an inspect.
+import FIT from './adsfit.json';
 import * as THREE from 'three';
 import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import HOLDJ from './hold.json';
@@ -114,7 +115,7 @@ for (const g of RLS_GUNS) if (FPG[g]) Object.assign(FPG[g], { hip: SHOULDER_HIP.
     const cls = (LEG[g] && LEG[g][1]) || UC_CLASS[g] || ''; const z = Z[cls] || (/pistol|revolver/.test(S3B[g] || '') ? 2.5 : 3);
     Object.assign(P, { scope: true, fov: 30, vfov: 48, zoom: z, avf: 30, adsZ: Math.max(P.adsZ || 0.3, 0.3) }); } }
 if (FPG.ryu) FPG.ryu.rlAds = [0.25, -0.15, -0.16];   // short tube: pull it forward so it still shows beside the screen sight
-// D2 sidearms / hand cannons: one-handed at hip (support hand drops out of view), two hands for ADS and reloads
+// small pistols: both hands wrapped at hip and ADS (v645, was one-handed at hip)
 for (const g of ['pistol', 'revolver', 'response', 'hvr', 'cba', 'ae9', 'utr', 'hxr']) if (FPG[g]) Object.assign(FPG[g], { oneHand: 1, draw: 'flip' });
 if (FPG.bel) Object.assign(FPG.bel, { near: 0.042 });   // Belial: low stock, closer clip so the cut never shows
 if (FPG.bps) Object.assign(FPG.bps, { adsZ: 0.17, zoom: 1.45 });   // Blue Steel: holo sits far forward on the receiver - bring the gun in so the window reads
@@ -156,7 +157,11 @@ if (FPG.brb) Object.assign(FPG.brb, { adsZ: 0.18, near: 0.03, zoom: 1.4 });   //
 if (FPG.bzg) Object.assign(FPG.bzg, { hip: [0.39, -0.52, -0.54], adsZ: 0.38, mass: 1.7, draw: 'heavy' });   // Blazing Gatler: fat drum, sits lower and further out
 // D2 hand-cannon recoil: big muzzle flip + roll that snaps back with one small overshoot
 for (const g of ['revolver', 'hvr', 'utr', 'hxr', 'response']) if (FPG[g]) FPG[g].rec = [0.055, 0.36, 0.11, 0.03, 0.022, 170, 15, 0.035];   // D2 sidearm draw: comes up from below, muzzle rolling up
-export const FP_TUNING = FPG;
+for (const g in FIT) if (FPG[g]) Object.assign(FPG[g], FIT[g]);   // measured aim view per gun (adsqa: __fitAll): real sights kept, aim point clear, sight filling the view
+for (const g in FPG) if (!FPG[g].scope) FPG[g].zoom = Math.max(FPG[g].zoom || 1, 1.6);   // even the shortest irons pull the view in
+const HGRID = new Set(['tgm', 'mam', 'dom', 'atm', 'anr', 'bby', 'thc', 'jkg', 'jsm', 'kbl', 'lot', 'hgl', 'pat', 'wke', 'mse', 'shi', 'rgl', 'dch', 'aac', 'imc', 'pbx']);
+export const ZLV = [1, 1.4, 2];   // aim zoom levels
+export const FP_TUNING = FPG; window.__FPT = FPG;
 
 // ---- reload choreography per weapon class, measured frame by frame off the user's D2 reference video (2026-12-01,
 // see refs/reloadvid/RELOAD_SPRINT_BREAKDOWN.md). Times are seconds of the nominal reload (scaled if the gameplay time differs).
@@ -403,7 +408,7 @@ export function createFP(C) {
   for (const g of ORDER) { const lenses = [], dots = [], om = [], holo = []; let opt = false;
     sock[g].forEach((s) => s && s.traverse((o) => { if (!o.isMesh) return; if (/^(Optic|Scope|Sight)(?!s)/.test(o.name) && !/Dot/.test(o.name)) om.push(o); if (/^OpticLens/.test(o.name) || ((g === 'irbk' || g === 'otb' || g === 'ptl' || g === 'ptb' || g === 'prd') && o.name === 'OpticGlass')) lenses.push(o); if ((g === 'otb' || g === 'ptl') && /^(Glow2|GlowAlt)/.test(o.name)) holo.push(o); if ((g === 'pdw' || g === 'prd') && /^Glow3/.test(o.name)) holo.push(o); if (o.name === 'OpticDot') dots.push(o); if (/^(Optic|OpticLens|OpticDot|Scope)$/.test(o.name)) opt = true; }));
     const cf = C.GUNS[g] || {}, col = cf.rcol ? cf.rcol : g === 'harrow' ? 0xffa818 : g === 'src' ? 0x30e0c0 : cf.purple ? 0xb070ff : cf.energy && cf.fcol ? cf.fcol : 0xff3a28;
-    const sty = sightStyle(g, opt, !!FPG[g].scope); OPT[g] = { lenses, dots, om, holo, style: sty === 'win' && NOTUN.has(g) ? 'holo' : sty, col }; }
+    const sty = sightStyle(g, opt, !!FPG[g].scope); OPT[g] = { lenses, dots, om, holo, glass: om.filter((m) => /Glass|Lens/.test(m.name)).concat(lenses), style: FPG[g].win ? 'win' : sty === 'win' && NOTUN.has(g) ? 'holo' : sty, col }; }
 
   function eul(p, y, r) { return new THREE.Quaternion().setFromEuler(new THREE.Euler(p, y, r, 'YXZ')); }
   function track(keys, t) {                                // keyframes [t, px,py,pz, rp,ry,rr], smooth between keys
@@ -413,8 +418,9 @@ export function createFP(C) {
   }
   out.inspect = () => { if (!S.gun || S.busy || S.ads || S.sprint) return; F.inspectT = S.time; sfx('cloth'); };
   out.resize = (w, h) => { vmCam.aspect = w / h; vmCam.updateProjectionMatrix(); };
+  const zl = () => F.zl || 1;   // zoom level picked with the wheel while aiming (x1 / x1.4 / x2), glides between levels
   out.fov = () => { const g = S.gun, sp = 7 * THREE.MathUtils.clamp(F.sprint, 0, 1.1) * (1 - F.ads);   // sprint widens the view a little (speed read)
-    return (g ? lerp(72, 2 * Math.atan(Math.tan(36 * Math.PI / 180) / FPG[g].zoom) * 180 / Math.PI, F.ads) : 72) + sp; };   // Destiny-style: ADS FOV = hip FOV / zoom magnification (tan-space)
+    return (g ? lerp(72, 2 * Math.atan(Math.tan(36 * Math.PI / 180) / (FPG[g].zoom * zl())) * 180 / Math.PI, F.ads) : 72) + sp; };   // Destiny-style: ADS FOV = hip FOV / zoom magnification (tan-space)
   out.under = (th, gl) => { const k = Math.min(1, th + 0.35 * gl) * (0.9 + 0.1 * Math.sin(F.t * 43)); rim.intensity = 1.4 + 2.6 * k; rim.position.set(-2 + 2 * k, 1.2 - 4.2 * k, -3 + 2 * k); rim.color.setRGB(0.48 - 0.2 * k, 0.63, 1); };   // boot jets light the gun from below
   out.scoped = () => S.gun && FPG[S.gun].scope && F.ads > 0.93;
 
@@ -546,7 +552,7 @@ export function createFP(C) {
     { // blade the torso (rifle stance): turn the shoulder line about the right shoulder until the support arm keeps a real bend
       // (~86% reach, elbow ~120 deg) instead of locking straight across the screen on long handguards
       const Rp = vb.mixamorigRightArm.getWorldPosition(V());
-      F.blade = window.__hold ? hb : THREE.MathUtils.damp(F.blade || 0, P.oneHand ? 0 : hb, 8, dt); F.hz = window.__hold ? hz : THREE.MathUtils.damp(F.hz || 0, hz, 8, dt);
+      F.blade = window.__hold ? hb : THREE.MathUtils.damp(F.blade || 0, P.oneHand && P.solo ? 0 : hb, 8, dt); F.hz = window.__hold ? hz : THREE.MathUtils.damp(F.hz || 0, hz, 8, dt);
       vm.position.sub(Rp).applyAxisAngle(_Y, F.blade).add(Rp); vm.rotateOnWorldAxis(_Y, F.blade); vm.position.z += F.hz; vm.updateMatrixWorld(true); }
     { // reach: slide the shoulder anchor forward until both grips are within 94% of arm length (body leans into the gun),
       // so the hands never fall short of the gun and the gun never floats off the hand
@@ -582,7 +588,7 @@ export function createFP(C) {
     const L = M.clone(); if (REST[g + '_pump']) L.multiply(new THREE.Matrix4().makeTranslation(0, vb[g + '_pump'].position.y - REST[g + '_pump'][0].y, 0)); L.multiply(GL);
     const lp = V(), lq = new THREE.Quaternion(); L.decompose(lp, lq, V());
     F.lw = THREE.MathUtils.damp(F.lw || 0, RL ? RL.lw : 0, 16, dt); if (RL && RL.lt) F.ltFn = RL.lt;
-    F.oh = THREE.MathUtils.damp(F.oh || 0, P.oneHand && !inspecting ? 1 - F.ads : 0, 10, dt);
+    F.oh = THREE.MathUtils.damp(F.oh || 0, P.oneHand && P.solo && !inspecting ? 1 - F.ads : 0, 10, dt);   // two hands always (user's MW/Tarkov video); P.solo = 1 brings the one-handed hip hold back
     const home = lp.clone().add(V(-0.05, -0.36, 0.12).multiplyScalar(F.oh));   // where the support hand rests (off-screen when one-handed)
     const lw = F.lw < 1e-3 ? 0 : F.lw, lt = lw && F.ltFn ? F.ltFn(home) : lp;
     F.lqw = THREE.MathUtils.damp(F.lqw || 0, RL ? RL.lqw || 0 : 0, 14, dt); F.lroll = THREE.MathUtils.damp(F.lroll || 0, RL ? RL.lroll || 0 : 0, 12, dt);
@@ -637,7 +643,8 @@ export function createFP(C) {
     if (S.charging) { vb[g + '_muzzle'].getWorldPosition(flash.position); flash.visible = true; flash.material.color.set(0x9050ff); flash.scale.setScalar(0.05 + Math.random() * 0.08); }
     const sd = V().subVectors(sun.position, sun.target.position).normalize().applyQuaternion(mainCam.quaternion.clone().invert()); key.position.copy(sd.multiplyScalar(5));
     vmScene.environmentRotation.setFromQuaternion(mainCam.quaternion, 'YXZ'); vmScene.environmentRotation.z = 0; if (C.lux) C.lux.rot.copy(vmScene.environmentRotation);   // reflections slide across the metal as you look around
-    vmCam.fov = lerp(54, P.avf, F.ads);   // Destiny-style ADS: viewmodel zooms around the sight so the optic fills the centre and arms push off-screen
+    F.zl = THREE.MathUtils.damp(F.zl || 1, S.zoomLv ? ZLV[S.zoomLv[g] || 0] : 1, 14, dt);
+    vmCam.fov = lerp(54, 2 * Math.atan(Math.tan(P.avf * Math.PI / 360) / Math.pow(F.zl, 0.45)) * 180 / Math.PI, F.ads);   // Destiny-style ADS: viewmodel zooms around the sight so the optic fills the centre and arms push off-screen
     vmCam.near = lerp(0.05, P.near || 0.11, F.ads); vmCam.updateProjectionMatrix();   // ADS: stock butt clips at the cheek instead of filling the screen
     scopeEl.style.display = 'none'; vm.visible = !out.scoped() || !!P.rsight;
     for (const k in RLU) if (k !== g && RLU[k]) RLU[k].visible = false;
@@ -653,11 +660,15 @@ export function createFP(C) {
           for (let i = 0; i < 8; i++) { q.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(mm.matrixWorld).project(vmCam);
             if (q.z < 1) m = Math.max(m, Math.hypot((q.x * 0.5 + 0.5) * innerWidth - cx, (0.5 - q.y * 0.5) * innerHeight - cy)); } }
         tR = Math.min(0.3 * innerHeight, Math.max(tR, m * 1.06)); window.__TUNM = m / innerHeight; }
-      const tr = out.scoped() || P.rsight || NOTUN.has(g) ? 0 : Math.max(0, Math.min(1, (F.ads - 0.6) / 0.3)) * tR, pr = renderer.getPixelRatio();
+      const tr = out.scoped() || P.rsight || P.clean || (NOTUN.has(g) && !P.win) ? 0 : Math.max(0, Math.min(1, (F.ads - 0.6) / 0.3)) * tR, pr = renderer.getPixelRatio();
       TUN.uTunR.value = tr * pr; TUN.uTunC.value.set((sp.x * 0.5 + 0.5) * innerWidth * pr, (sp.y * 0.5 + 0.5) * innerHeight * pr);
       if (tr > 0 && !(TUNG = TUNG || new Set()).has(g)) { TUNG.add(g); [vm, ...sock[g]].forEach((s) => s && s.traverse((m) => { if (m.isMesh) for (const mt of [].concat(m.material)) tunPatch(mt); })); }   // once per gun, not the whole 187-gun scene every frame
+      if (P.clean) for (const m of o.glass) m.visible = F.ads < 0.55;   // coated glass turns fully clear while aiming (the overlay adds the tint)
+      if (HGRID.has(g)) {   // drawn hologram grids fade while aiming so their lines never clutter the target
+        if (!o.grid) { o.grid = []; sock[g].forEach((q) => q && q.traverse((m) => { if (m.isMesh && /^Glow/.test(m.name) && !Array.isArray(m.material)) { m.material = m.material.clone(); m.material.transparent = true; o.grid.push([m.material, m.material.opacity]); } })); }
+        for (const [mt, op] of o.grid) mt.opacity = op * (1 - 0.88 * THREE.MathUtils.smoothstep(F.ads, 0.3, 0.9)); }
       if (o.holo && o.holo.length) for (const m of o.holo) m.visible = F.ads < 0.55;   // projected panel folds away while aiming
-      SIGHTS.update({ g, cls: (LEG[g] && LEG[g][1]) || '', zoom: P.zoom, ammo: S.ammo[g], mag: C.GUNS[g].mag, label: C.GUNS[g].label, gcol: C.GUNS[g].gcol, gcol2: C.GUNS[g].gcol2, rs: !!P.rsight, style: o.style, ads: F.ads, col: o.col, lenses: o.lenses, cam: vmCam, scoped: out.scoped(), off: [sp.x * innerWidth / 2, -sp.y * innerHeight / 2], tun: tr, tc: [(sp.x * 0.5 + 0.5) * innerWidth, (0.5 - sp.y * 0.5) * innerHeight] }); }
+      SIGHTS.update({ g, cls: (LEG[g] && LEG[g][1]) || '', zoom: P.zoom * F.zl, ammo: S.ammo[g], mag: C.GUNS[g].mag, label: C.GUNS[g].label, gcol: C.GUNS[g].gcol, gcol2: C.GUNS[g].gcol2, rs: !!P.rsight, style: o.style, ads: F.ads, col: o.col, lenses: o.lenses, cam: vmCam, scoped: out.scoped(), off: [sp.x * innerWidth / 2, -sp.y * innerHeight / 2], tun: tr, tc: [(sp.x * 0.5 + 0.5) * innerWidth, (0.5 - sp.y * 0.5) * innerHeight] }); }
     pipStep(g, mainCam);
     const x = document.getElementById('x'); if (x) x.style.opacity = F.ads > 0.5 || F.sprint > 0.5 ? 0 : 1; const hd = document.getElementById('hud'); if (hd) hd.style.opacity = F.ads > 0.5 ? 0.12 : 1;   // help panel fades out of the sight picture
   };
@@ -707,7 +718,7 @@ export function createFP(C) {
   out.sunK = (k) => { key.intensity = 2.2 - 1.55 * k; };
   out.render = () => { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); renderer.autoClear = true; };
   out.hide = () => { TUN.uTunR.value = 0; scopeEl.style.display = 'none'; SIGHTS.update(null); const x = document.getElementById('x'); if (x) x.style.opacity = 1; };
-  out.tpsSight = tpsSight; out.THREE = THREE; out.sock = sock; out.MUZ = MUZ; out.ARMQ = ARMQ; out.HP = HP; out.state = F; out.vb = vb; out.vmCam = vmCam; out.vmScene = vmScene;
+  out.tpsSight = tpsSight; out.OPT = OPT; out.SIGHT = SIGHT; out.THREE = THREE; out.sock = sock; out.MUZ = MUZ; out.ARMQ = ARMQ; out.HP = HP; out.state = F; out.vb = vb; out.vmCam = vmCam; out.vmScene = vmScene;
 
   // ---- reloads (timed to the gameplay reload: S.reloadT .. +S.reloadDur)
   // Rebuilt 2026-12-01 from the user's D2 reference video, frame by frame (refs/reloadvid/RELOAD_SPRINT_BREAKDOWN.md): the gun

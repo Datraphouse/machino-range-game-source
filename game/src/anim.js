@@ -2,13 +2,14 @@ import { GRIPS, RIGHT_FINGERS } from './grips.js';
 import { loadCity, SUN_DIR } from './citymap.js';
 import HOLDT from './hold.json';
 import HANDT from './handpose.json';
-import { createFP, studioEnv, reloadSpec, RSTY, RL_SHELL, RL_HC, RL_SLOT, CSW_STRIP, meshIn } from './fp.js';
+import { createFP, ZLV, FP_TUNING, studioEnv, reloadSpec, RSTY, RL_SHELL, RL_HC, RL_SLOT, CSW_STRIP, meshIn } from './fp.js';
 import { music } from './music.js';
 import { sfx as SFXP, sfxGun, sfxCls, sfxPrep, sfxMyth, sfxWorld, sfxMove, sfxFly, audioStart } from './sfx.js';
 import { createCrosshair, archOf } from './crosshair.js';
 import { createGunFX } from './gunfx.js';
 import { createFlightFX } from './flightfx.js';
 import { createMoveFeel } from './movefeel.js';
+import { createBoomFX } from './boomfx.js';
 import { createDebug } from './debug.js';
 let fp = null;
 const BUILD = typeof __BUILD__ !== 'undefined' ? __BUILD__ : (document.currentScript && (/v=(\w+)/.exec(document.currentScript.src) || [])[1]) || Date.now();   // same version = browser cache is reused
@@ -55,7 +56,7 @@ const GUNS = {
     parts: { Cylinder: 'cylinder', Trigger: 'trigger', Latch: 'aux' },
     groups: { Slide: 'upper', Barrel: 'upper', Cylinder: 'upper', Frame: 'lower', Trigger: 'lower', Latch: 'lower', Sights: 'attach', Cables: 'attach', Glow: 'attach' }, hide: [] },
   // ---- third series (build_hvr / build_vpr / build_amr)
-  hvr: { label: 'HV-50 — THE HAMMER heavy revolver', base: 'revolver', ltf: [-0.1875, 0.2228, 0.0552], pistolClass: 1, anchor: [-472, -14], muzzle: [0, 0], sight: [-441.3, 73.6], auto: 0, flash: 0.5, mag: 6, rk: 'swing', rate: 0.55, mech: 'revolver', parts: { Cylinder: 'cylinder', Trigger: 'trigger', Hammer: 'aux' }, groups: { Barrel: 'upper', Shroud: 'upper', Frame: 'lower', Grip: 'lower', Trigger: 'lower', Hammer: 'lower', Cylinder: 'attach' }, hide: [] },
+  hvr: { label: 'HV-50 — THE HAMMER heavy revolver', base: 'revolver', ltf: [-0.0420, 0.2228, 0.0250], pistolClass: 1, anchor: [-472, -14], muzzle: [0, 0], sight: [-441.3, 73.6], auto: 0, flash: 0.5, mag: 6, rk: 'swing', rate: 0.55, mech: 'revolver', parts: { Cylinder: 'cylinder', Trigger: 'trigger', Hammer: 'aux' }, groups: { Barrel: 'upper', Shroud: 'upper', Frame: 'lower', Grip: 'lower', Trigger: 'lower', Hammer: 'lower', Cylinder: 'attach' }, hide: [] },
   vpr: { label: 'SIX-NINER — VIPER-9X FANG bullpup carbine', base: 'rifle', anchor: [-410, -78], lt: [-262, -112], muzzle: [0, 0], sight: [-421.1, 90.2], auto: 0.075, flash: 0.3, mag: 32, rate: 0.075, mech: 'bolt', boltT: 0.03, parts: { Magazine: 'mag', Trigger: 'trigger', Bolt: 'bolt' }, groups: { Barrel: 'upper', Handguard: 'upper', Foregrip: 'upper', Mount: 'upper', Tube: 'upper', Receiver: 'lower', Grip: 'lower', Stock: 'lower', Magazine: 'lower', Trigger: 'lower', Optic: 'attach', Bolt: 'attach', Carabiner: 'attach' }, hide: [] },
   amr: { label: 'SAGE — GHOST anti-materiel rifle', base: 'rifle', ltf: [0.0016, -0.0013, 0.0261], anchor: [-1141, -100], lt: [-600, -40], muzzle: [0, 0], sight: [-1127.6, 146.7], auto: 0, flash: 0.8, mag: 5, parts: { Magazine: 'mag', Trigger: 'trigger', Bolt: 'bolt', Monopod: 'aux' }, groups: { Barrel: 'upper', Handguard: 'upper', Scope: 'upper', Receiver: 'lower', Lower: 'lower', Stock: 'lower', Grip: 'lower', Trigger: 'lower', Magazine: 'attach', Bolt: 'attach', Monopod: 'attach' }, hide: [] },
   // rest of series 3 (generic mechanics via cfg.mech: slide | revolver | pump | bolt | boltaction | none)
@@ -226,9 +227,9 @@ const GUNS = {
   upc: { label: "UPPER CLASS — Aegis Core drum rifle", base: 'rifle', bd: 1, leg: 1, lfx: 1, cls: 'ar', gcol: 0xa060ff, fcol: 0xa060ff, gcol2: 0x9a9ca4, anchor: [-411.7, -53.9], lt: [-226.4, -227.0], muzzle: [0, 0], sight: [-496, 94], auto: 1, flash: 2.4, mag: 36, rate: 0.11, mech: 'none', parts: { Trigger: 'trigger', Drum: 'cylinder' }, groups: { Barrel: 'upper', Receiver: 'upper', Optic: 'upper', Frame: 'lower', Trigger: 'lower', Drum: 'lower', Stock: 'attach' }, hide: [] },
   ttr: { label: "TOTALLY TUBULAR ROCKET — First Timer JR-02", base: 'rifle', bd: 1, leg: 1, lfx: 1, cls: 'launcher', gcol: 0x8acc30, fcol: 0x8acc30, gcol2: 0xf07018, anchor: [-764.2, -20.0], lt: [-420.3, -155.8], muzzle: [0, 0], sight: [-527, 75], auto: 0, flash: 2.6, mag: 1, rate: 0.8, mech: 'none', parts: { Trigger: 'trigger' }, groups: { Barrel: 'upper', Receiver: 'upper', Optic: 'upper', Body: 'lower', Trigger: 'lower', Fore: 'lower', Stock: 'attach' }, hide: [] },
   tok: { label: "THE ONE THAT KNOCKS — Voidhawk Model IV", base: 'rifle', bd: 1, leg: 1, lfx: 1, cls: 'launcher', gcol: 0xa050ff, fcol: 0xa050ff, gcol2: 0xc8a058, anchor: [-465.7, -94.0], lt: [-256.2, -365.8], muzzle: [0, 0], sight: [-817, 167], auto: 0, flash: 3.2, mag: 1, rate: 0.8, mech: 'none', parts: { Trigger: 'trigger' }, groups: { Tube: 'upper', Receiver: 'upper', Optic: 'upper', Frame: 'lower', Trigger: 'lower', Fore: 'lower', Rear: 'attach' }, hide: [] },
-  tgm: { label: "TARGETMASTER — Voidfall Mark IX", base: 'rifle', bd: 1, leg: 1, lfx: 1, cls: 'ar', gcol: 0xa050ff, fcol: 0xa050ff, gcol2: 0xc8a058, anchor: [-417.4, -20.0], lt: [-229.6, -121.5], muzzle: [0, 0], sight: [-530, 290], auto: 1, flash: 2.2, mag: 30, rate: 0.1, mech: 'none', parts: { Trigger: 'trigger', Mag: 'mag' }, groups: { Barrel: 'upper', Guard: 'upper', Receiver: 'upper', Optic: 'upper', Lower: 'lower', Trigger: 'lower', Mag: 'lower', Stock: 'attach' }, hide: [] },
+  tgm: { label: "TARGETMASTER — Voidfall Mark IX", base: 'rifle', bd: 1, leg: 1, lfx: 1, cls: 'ar', gcol: 0xa050ff, fcol: 0xa050ff, gcol2: 0xc8a058, anchor: [-417.4, -20.0], lt: [-229.6, -121.5], muzzle: [0, 0], sight: [-540, 128], auto: 1, flash: 2.2, mag: 30, rate: 0.1, mech: 'none', parts: { Trigger: 'trigger', Mag: 'mag' }, groups: { Barrel: 'upper', Guard: 'upper', Receiver: 'upper', Optic: 'upper', Lower: 'lower', Trigger: 'lower', Mag: 'lower', Stock: 'attach' }, hide: [] },
   sam: { label: "SMALL AND MIGHTY — Voidhawk crystal pistol", base: 'pistol', bd: 1, leg: 1, lfx: 1, cls: 'hcannon', ltf: [-0.0004, 0.2701, -0.0491], pistolClass: 1, gcol: 0x9a50ff, fcol: 0x9a50ff, gcol2: 0xc8a058, anchor: [-192.1, -56.9], muzzle: [0, 0], sight: [-172, 44], auto: 0, flash: 1.8, mag: 8, rate: 0.7, mech: 'none', parts: { Trigger: 'trigger' }, groups: { Slide: 'upper', Comp: 'upper', Optic: 'upper', Frame: 'lower', Trigger: 'lower', Grip: 'attach' }, hide: [] },
-  skm: { label: "SKYMASTER — Aetherborn launcher", base: 'rifle', bd: 1, leg: 1, lfx: 1, cls: 'launcher', gcol: 0x30f4f0, fcol: 0x30f4f0, gcol2: 0x3a2a62, anchor: [-596.7, -117.0], lt: [-587.7, 75.8], muzzle: [0, 0], sight: [-754, 60], auto: 0, flash: 3.0, mag: 1, rate: 0.8, mech: 'none', parts: { Trigger: 'trigger' }, groups: { Tube: 'upper', Handle: 'upper', Optic: 'upper', Receiver: 'lower', Trigger: 'lower', Rear: 'lower', Grips: 'attach' }, hide: [] },
+  skm: { label: "SKYMASTER — Aetherborn launcher", base: 'rifle', bd: 1, leg: 1, lfx: 1, cls: 'launcher', gcol: 0x30f4f0, fcol: 0x30f4f0, gcol2: 0x3a2a62, anchor: [-596.7, -117.0], lt: [-485, -190], muzzle: [0, 0], sight: [-754, 60], auto: 0, flash: 3.0, mag: 1, rate: 0.8, mech: 'none', parts: { Trigger: 'trigger' }, groups: { Tube: 'upper', Handle: 'upper', Optic: 'upper', Receiver: 'lower', Trigger: 'lower', Rear: 'lower', Grips: 'attach' }, hide: [] },
   sho: { label: "SHINING ONE — Aurora Vanguard-7", base: 'rifle', bd: 1, leg: 1, lfx: 1, cls: 'ar', gcol: 0x70f0ff, fcol: 0x70f0ff, gcol2: 0xd8dcec, anchor: [-586.1, -20.0], lt: [-228.6, -73.6], muzzle: [0, 0], sight: [-598, 105], auto: 1, flash: 1.6, mag: 30, rate: 10, mech: 'none', parts: { Trigger: 'trigger', Mag: 'mag' }, groups: { Front: 'upper', Receiver: 'upper', Rail: 'upper', Lower: 'lower', Trigger: 'lower', Mag: 'lower', Stock: 'attach' }, hide: [] },
   rfd: { label: "ROOKIE'S FIRST DEFENDER — Crime-Killer HK-44", base: 'pistol', bd: 1, leg: 1, lfx: 1, cls: 'hcannon', ltf: [-0.0004, 0.2701, -0.0491], pistolClass: 1, gcol: 0x30e8f8, fcol: 0x30e8f8, gcol2: 0x1e2a48, anchor: [-183.5, -31.1], muzzle: [0, 0], sight: [-157, 17], auto: 0, flash: 1.4, mag: 12, rate: 0.5, mech: 'none', parts: { Trigger: 'trigger' }, groups: { Slide: 'upper', Cell: 'upper', Frame: 'lower', Trigger: 'lower', Light: 'lower', Grip: 'attach' }, hide: [] },
   rk3: { label: "ROCKET III — Celestial Forge launcher", base: 'rifle', bd: 1, leg: 1, lfx: 1, cls: 'launcher', gcol: 0xa050ff, fcol: 0xa050ff, gcol2: 0x9a96b8, anchor: [-579.9, -131.1], lt: [-318.9, -161.8], muzzle: [0, 0], sight: [-680, 146], auto: 0, flash: 3.0, mag: 1, rate: 0.8, mech: 'none', parts: { Trigger: 'trigger' }, groups: { Tube: 'upper', Top: 'upper', Optic: 'upper', Lower: 'lower', Trigger: 'lower', Rear: 'lower', Grips: 'attach' }, hide: [] },
@@ -323,6 +324,7 @@ let QUAL = (() => { const u = (/[?&]q=(low|med|high)/.exec(location.search) || [
   if (/SwiftShader|llvmpipe|Basic Render|Mali|Adreno|PowerVR/i.test(GPUN) || mem <= 4 || cores <= 4 || /Intel.*(HD|UHD) Graphics/i.test(GPUN)) return 'low';
   return /NVIDIA|GeForce|RTX|GTX|Radeon (RX|Pro)|Arc\(TM\) [AB]\d|Apple M\d/i.test(GPUN) ? 'high' : 'med'; })();
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: HQ || (QUAL !== 'low' && devicePixelRatio < 1.5), powerPreference: 'high-performance' });
+{ const rr0 = renderer.render.bind(renderer); renderer.render = (a, b) => { if (window.__noR) { a.updateMatrixWorld(); if (!b.parent) b.updateMatrixWorld(); } else rr0(a, b); }; }   // QA: simulate without drawing
 renderer.setPixelRatio(HQ ? Math.min(devicePixelRatio, 2) : 1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = HQ ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1b1e22); scene.fog = new THREE.Fog(0x1b1e22, 18, 45);
@@ -633,6 +635,23 @@ function twoBoneIK(up, lo, hand, t, w) {
   const d = new THREE.Quaternion().setFromUnitVectors(_vc.sub(_va).normalize(), _vt.copy(t).sub(_va).normalize());
   rotWorld(up, new THREE.Quaternion().slerp(d, w));
 }
+// ---- shoulders: a collarbone never hangs below its natural line (measured in the chest's own frame, so leaning is fine).
+// Clips and the support-hand reach can drag it down; this lifts it back, keeps the hand where it was, and is undone before the next mixer step.
+const SHF = { min: -9, soft: 5, bind: null, u: null, up: new THREE.Vector3(), q: new THREE.Quaternion(), d: new THREE.Vector3(), c: new THREE.Vector3(), a: new THREE.Vector3(), h: new THREE.Vector3(), q1: new THREE.Quaternion(), q2: new THREE.Quaternion() };
+function chestUp() { return SHF.up.copy(Y_UP).applyQuaternion(SHF.q.copy(SHF.bind).premultiply(bones.mixamorigSpine2.getWorldQuaternion(SHF.q1))); }   // bind = inverse bind-pose chest turn
+function clavDeg(side) { const c = bones['mixamorig' + side + 'Shoulder'].getWorldPosition(SHF.c), a = bones['mixamorig' + side + 'Arm'].getWorldPosition(SHF.a); return Math.asin(THREE.MathUtils.clamp(SHF.d.subVectors(a, c).normalize().dot(chestUp()), -1, 1)) * 57.29578; }
+function shoulderSave() { SHF.u = ['Left', 'Right'].flatMap((s) => ['Shoulder', 'Arm', 'ForeArm', 'Hand'].map((n) => { const b = bones['mixamorig' + s + n]; return [b, b.quaternion.clone()]; })); }
+function shoulderUndo() { if (!SHF.u) return; for (const [b, q] of SHF.u) b.quaternion.copy(q); SHF.u = null; }
+function shoulderFix() {
+  if (!SHF.bind) return; if (!SHF.u) shoulderSave(); man.updateMatrixWorld(true);
+  for (const s of ['Left', 'Right']) { const e = clavDeg(s), x = (SHF.min - e) / SHF.soft, lift = SHF.soft * (x > 20 ? x : Math.log1p(Math.exp(x))); if (lift < 0.05) continue;   // smooth floor: no pop when a clip crosses the line
+    const sh = bones['mixamorig' + s + 'Shoulder'], ar = bones['mixamorig' + s + 'Arm'], fo = bones['mixamorig' + s + 'ForeArm'], ha = bones['mixamorig' + s + 'Hand'];
+    const hp = ha.getWorldPosition(SHF.h).clone(), hq = ha.getWorldQuaternion(new THREE.Quaternion()), aq = ar.getWorldQuaternion(new THREE.Quaternion());
+    const ax = SHF.d.clone().cross(SHF.up).normalize(); rotWorld(sh, SHF.q2.setFromAxisAngle(ax, lift / 57.29578));
+    ar.quaternion.copy(sh.getWorldQuaternion(SHF.q1).invert().multiply(aq)); ar.updateMatrixWorld(true);
+    twoBoneIK(ar, fo, ha, hp, 1); ha.quaternion.copy(fo.getWorldQuaternion(SHF.q1).invert().multiply(hq)); ha.updateMatrixWorld(true); }
+}
+window.__SHF = SHF; window.__shoulders = () => { man.updateMatrixWorld(true); return { L: +clavDeg('Left').toFixed(1), R: +clavDeg('Right').toFixed(1), ok: clavDeg('Left') > -15 && clavDeg('Right') > -15 }; };
 let gripW = 0, seatW = 0;
 const NOGRIP = /reload|death|hit_react|boxing|pistol_fire|climb_wall|mantle_/;          // left hand free (right hand still holds the gun)
 const NOHOLD = /death|hit_react|boxing/;                                // gun not in the hand at all
@@ -687,7 +706,8 @@ function applyGrips(dt, clipName, act) {
     { // support shoulder protracts toward a far forend (clavicle swings forward, up to ~0.45 rad) before the hand gives ground
       const cl = bones.mixamorigLeftShoulder;
       for (let i = 0; i < 9 && p.distanceTo(bones.mixamorigLeftArm.getWorldPosition(sh)) > reach; i++) {
-        const c = cl.getWorldPosition(_vb), a = sh.clone().sub(c), b = p.clone().sub(c), ax = a.clone().cross(b); if (ax.lengthSq() < 1e-10) break;
+        const c = cl.getWorldPosition(_vb), a = sh.clone().sub(c), b = p.clone().sub(c), u = chestUp(), k = a.clone().cross(b).dot(u); if (Math.abs(k) < 1e-5) break; const ax = u.clone().multiplyScalar(Math.sign(k));   // swings forward only, never down
+       
         cl.getWorldQuaternion(_qa); _qb.setFromAxisAngle(ax.normalize(), 0.05).multiply(_qa); cl.parent.getWorldQuaternion(_qa).invert(); cl.quaternion.copy(_qa.multiply(_qb)); cl.updateMatrixWorld(true); }
       bones.mixamorigLeftArm.getWorldPosition(sh); }
     const back = _vc.set(0, 1, 0).transformDirection(r.matrixWorld);
@@ -809,6 +829,7 @@ t.userData = { u: 'm2_' + f + '.webp?v=' + BUILD };
     clips.mx_walk_right = c; }
   mixer = new THREE.AnimationMixer(man);
   man.updateMatrixWorld(true);
+  man.updateMatrixWorld(true); SHF.bind = bones.mixamorigSpine2.getWorldQuaternion(new THREE.Quaternion()).invert();
   for (const n of ['mixamorigNeck', 'mixamorigHead']) HEADREST[n] = bones[n].getWorldQuaternion(new THREE.Quaternion());   // bind pose = looking straight ahead
   const SB = await (await fetch('guns.bin?v=' + BUILD)).arrayBuffer(), SH = new DataView(SB).getUint32(0, true), SI = JSON.parse(new TextDecoder().decode(new Uint8Array(SB, 4, SH))); let nb = performance.now();
   for (const name of [...ORDER]) {
@@ -1129,7 +1150,7 @@ const MV = { walk: 173.5 * HU, sprint: 260 * HU, crouch: 80 * HU, accel: 10, fri
   fatMin: 0.15, fatMax: 0.75, fatFrac: 0.3, hopLoss: 50 * HU,                                    // jump fatigue: x0.3 height right after landing -> full at 0.75 s; hops bleed speed above sprint
   lurFull: 0.2, lurEnd: 0.4, lurK: 0.75, lurLoss: 0.06, lurMax: 14,                              // lurch: a NEW direction press just after a jump bends the momentum
   climbV: 4.0, climbMax: 0.45, mantleReach: 1.35, step: 0.45, radius: 0.32, wbOut: 6.2, wbUp: 6.4, wbWin: 0.14,
-  airCap: 60 * HU, airAccel: 14, slideMin: 200 * HU, slideAirH: 90 * HU, slideAirV: 200 * HU, slideBoost: 150 * HU, slideCap: 400 * HU, slideCD: 2.0, slideFlat: 0.45, slideFric: 1.1, slideSteer: 2.5,
+  airCap: 60 * HU, airAccel: 14, slideMin: 200 * HU, slideAirH: 90 * HU, slideAirV: 200 * HU, slideBoost: 150 * HU, slideCap: 400 * HU, slideCD: 2.0, slideFlat: 0.95, slideFric: 1.25, slideSteer: 2.5,
   coyote: 0.2, jbuf: 0.14, sgWin: 0.3, sgSpeed: 9.0,                                             // sgWin: jump in the last 30% of a mantle = superglide
   // Destiny 2-style lift + glide: jump press in the air = launch (front-loaded, eases off as energy drains), then a float that sinks faster as it empties.
   // Hold = flies while held. Tap = stays on until the next tap. Cut it and restart it on whatever energy is left; landing refills.
@@ -1204,7 +1225,7 @@ function apexMove(dt, wd, ws) {
     if (S.fly) endFly(true); if (S.flyFuel < MV.flyFuel || S.flyGl < MV.flyGlide) refuel();
     S.gT = (S.gT || 0) + dt;
     if (S.move === 'slide') {
-      S.moveT += dt; friction(0.12 + (MV.slideFric - 0.12) * THREE.MathUtils.smoothstep(S.moveT, MV.slideFlat * 0.6, MV.slideFlat + 0.5), dt);   // glides, then bites progressively (no kink)
+      S.moveT += dt; friction(0.12 + (MV.slideFric - 0.12) * THREE.MathUtils.smoothstep(S.moveT, MV.slideFlat * 0.7, MV.slideFlat + 0.45), dt);   // glides, then bites progressively (no kink)
       if (wd.lengthSq()) accelerate(wd, MV.crouch, MV.slideSteer, dt, 1.0);
       if (hsp() < MV.crouch * 1.05) { S.move = 'normal'; S.crouch = true; S.ck = 1; }   // already low: settle straight into the crouch, never half-stand first
     } else {
@@ -1217,7 +1238,7 @@ function apexMove(dt, wd, ws) {
   const hit = collide(); S.climbing = false;
   if (!S.airborne) { const g = groundAt(man.position.x, man.position.z, man.position.y);
     if (g < man.position.y - 0.06) { S.airborne = true; S.vy = 0; S.airT = 0; S.coyoteT = S.time; S.jumped = false; if (S.move === 'slide') S.move = 'normal'; }   // walked / slid off an edge
-    else man.position.y = g; }                                                                                          // step up onto low boxes
+    else { const st = g - man.position.y; if (Math.abs(st) > 0.03 && Math.abs(st) < 0.6) S.stepY = THREE.MathUtils.clamp((S.stepY || 0) - st, -0.6, 0.6); man.position.y = g; } }                                                                                          // step up onto low boxes
   else if (hit && keys.KeyW && !S.dead) {
     const fwd = new THREE.Vector3(Math.sin(S.yaw), 0, Math.cos(S.yaw)), facing = -fwd.dot(hit.n), rel = hit.b.max.y - man.position.y;
     if (facing > 0.7) {
@@ -1764,7 +1785,7 @@ function stepSolars(dt) {
   for (let i = solars.length - 1; i >= 0; i--) { const B = solars[i]; B.t += dt; const u = Math.min(1, B.t / B.T);
     B.sp.position.lerpVectors(B.a, B.end, u); B.sp.position.y += Math.sin(u * Math.PI) * 0.12; B.sp.material.rotation += dt * 9; B.sp.scale.setScalar(0.3 + Math.random() * 0.12);
     B.trailT -= dt; if (B.trailT <= 0) { B.trailT = 0.02; spark(B.sp.position.clone(), v2.set((Math.random() - 0.5), -0.3, (Math.random() - 0.5)).normalize(), SOLAR[B.g][(Math.random() * 3) | 0]); }
-    if (u >= 1) { scene.remove(B.sp); B.sp.material.dispose(); solars.splice(i, 1); solarBurst(B.g, B.end); } }
+    if (u >= 1) { scene.remove(B.sp); B.sp.material.dispose(); solars.splice(i, 1); solarBurst(B.g, B.end); if (S.time - (S.solB || -9) > 0.12) { S.solB = S.time; blast(B.end, B.g, 0.5, { quiet: 1 }); } } }
 }
 const MICRO = ['srk'];   // micro-rocket rifles: small self-propelled rockets with a small blast
 // what leaves the barrel: energy when the gun is one (sciOf) or its shot colour isn't a fire colour; a small coloured light on the gun (gcol) alone still means bullets
@@ -1799,62 +1820,23 @@ function rocket(g, end, k = 1) {
 function lob(g, end) {
   const a = beamStart(g, new THREE.Vector3()), big = g === 'thc' || g === 'kbl' || g === 'bdl', gc = GUNS[g].gcol;
   const m = new THREE.Mesh(new THREE.CapsuleGeometry(big ? 0.028 : 0.022, 0.04, 4, 10), new THREE.MeshStandardMaterial({ color: g === 'thc' ? 0x2a3a48 : 0x5e6040, metalness: 0.5, roughness: 0.45, emissive: gc || 0x000000, emissiveIntensity: gc ? 0.6 : 0 }));
-  m.castShadow = false; scene.add(m); grenades.push({ m, from: a.clone(), end: end.clone(), T: Math.max(0.25, a.distanceTo(end) / 32), t0: S.time, glow: gc });
-}
-function boomAt(p, col = 0xffb070, size = 1, g = null) {
-  if (g) sfxMyth(g, 'impact'); else sfx('boom'); const fb = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: col }));
-  fb.position.copy(p); scene.add(fb); const L = lightGet(); L.color.setHex(0xffa040); L.intensity = 400 * size; L.position.copy(p).add(v2.set(0, 0.3, 0)); booms.push({ fb, L, t: 0, size });
-  for (let k = 0; k < 60 * size; k++) spark(p, v2.set(0, 1, 0), k % 3 ? 0xffa040 : 0x808080);
-  for (let k = 0; k < 10 * size; k++) puff(p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, Math.random() * 0.4, (Math.random() - 0.5) * 0.6)), 0.6 + Math.random() * 0.6, 1.6);
+  m.castShadow = false; scene.add(m); grenades.push({ g, m, from: a.clone(), end: end.clone(), T: Math.max(0.25, a.distanceTo(end) / 32), t0: S.time, glow: gc });
 }
 function splash(g, p, direct, rad = 3) {                     // blast damage: full at the centre, none at the edge
   for (const t of targets) { if (t === direct || t.userData.world || t.userData.surface !== 'wood') continue; const d = t.position.distanceTo(p); if (d >= rad) continue;
     const n = Math.round(dmgAt(g, 0, false) * 0.8 * (1 - d / rad)); if (n < 1) continue; t.userData.hit = 1; dmgPop(n, false); S.dmgLog = (S.dmgLog || []).concat([[g, n, 'splash']]).slice(-50); } }
-// full high-explosive blast (micro-rockets): white flash, rolling fireballs that cool orange -> red -> black smoke, shock ring, ember streaks, flying debris
-const blasts = [];
-const ringTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 40, 64, 64, 64);
-  gr.addColorStop(0, 'rgba(255,240,210,0)'); gr.addColorStop(0.75, 'rgba(255,235,200,0.75)'); gr.addColorStop(0.9, 'rgba(255,220,180,0.25)'); gr.addColorStop(1, 'rgba(255,220,180,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
-// burning billow: domain-warped noise through a black-body ramp (soot -> red -> orange -> yellow-white), ragged edge. heat 1 = fresh fire, 0.45 = cooling, 0 = soot smoke
-const fireTex = (heat, seed) => { const N = 128, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), im = x.createImageData(N, N), D = im.data;
-  const h = (a, b) => { const q = Math.sin(a * 127.1 + b * 311.7 + seed * 74.7) * 43758.5453; return q - Math.floor(q); };
-  const vn = (a, b) => { const i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v); return (h(i, j) * (1 - su) + h(i + 1, j) * su) * (1 - sv) + (h(i, j + 1) * (1 - su) + h(i + 1, j + 1) * su) * sv; };
-  const fb = (a, b) => vn(a, b) * 0.5 + vn(a * 2.1, b * 2.1) * 0.27 + vn(a * 4.3, b * 4.3) * 0.15 + vn(a * 8.7, b * 8.7) * 0.08;
-  const R = [[0, 14, 11, 10], [0.28, 46, 20, 12], [0.45, 150, 34, 8], [0.62, 240, 96, 14], [0.8, 255, 184, 52], [1, 255, 246, 200]];
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = (i / N - 0.5) * 2, b = (j / N - 0.5) * 2, w = fb(a * 2 + 9, b * 2 + 4), n = fb(a * 2.6 + w * 2.4, b * 2.6 - w * 2.2), r = Math.hypot(a, b);
-    const ridge = 1 - Math.abs(2 * n - 1), body = Math.max(0, Math.min(1, (1.02 - r - (n - 0.5) * 1.1) * 2.6)), t = Math.max(0, Math.min(1, (ridge * 1.25 - 0.42 + (0.35 - r * 0.55)) * heat + (1 - heat) * ridge * 0.16));
-    let k = 0; while (k < 4 && t > R[k + 1][0]) k++; const A = R[k], B = R[k + 1], u = (t - A[0]) / (B[0] - A[0]), o = (j * N + i) * 4, edge = Math.max(0, Math.min(1, (0.98 - r) * 6));
-    for (let q = 0; q < 3; q++) D[o + q] = A[q + 1] + (B[q + 1] - A[q + 1]) * u; D[o + 3] = 255 * body * edge; }
-  x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
-const FT = [[1, 1], [1, 2], [0.95, 3]].map((a) => fireTex(...a)), FTC = [[0.62, 1], [0.6, 2], [0.58, 3]].map((a) => fireTex(...a)), FTS = [fireTex(0, 5), fireTex(0.12, 6)];
-function blast(p0, g, K = 1) {
-  sfxMyth(g, 'impact'); const toEye = camera.position.clone().sub(p0).normalize(), p = p0.clone().addScaledVector(toEye, 0.7), rr = (a, b) => a + Math.random() * (b - a);
-  const add = (tex, o) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0, rotation: o.rot ?? rr(0, 6.28), toneMapped: !o.hot, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending }));
-    sp.position.copy(p).add(o.off || v2.set(0, 0, 0)); sp.scale.setScalar(0.01); sp.visible = false; scene.add(sp); blasts.push({ sp, t: -(o.at || 0), ...o }); };
-  add(flashTex, { kind: 'flash', life: 0.11, s0: 4 * K, s1: 6.5 * K, add: 1, hot: 1 }); add(ringTex, { kind: 'ring', life: 0.28, s0: 0.8 * K, s1: 9 * K, add: 1, hot: 1 });
-  add(flashTex, { kind: 'glow', life: 0.55, s0: 3 * K, s1: 5.5 * K, add: 1, hot: 1 });
-  for (let i = 0; i < 9; i++) { const d = new THREE.Vector3(rr(-1, 1), rr(0, 1), rr(-1, 1)).normalize();
-    add(FTS[i % 2], { kind: 'smoke', life: rr(1.3, 2.3), at: rr(0.1, 0.3), s0: 1.6 * K, s1: rr(3.2, 4.8) * K, off: d.clone().multiplyScalar(0.7), vel: d.multiplyScalar(rr(0.6, 1.8)).add(new THREE.Vector3(0, 1.1, 0)), spin: rr(-0.5, 0.5) }); }
-  for (let i = 0; i < 22; i++) { const d = new THREE.Vector3(rr(-1, 1), rr(-0.4, 1), rr(-1, 1)).normalize(), m = Math.sqrt(i / 22), life = rr(0.4, 0.8) * (1.25 - 0.4 * m), v = i % 3, at = rr(0, 0.04), off = d.clone().multiplyScalar(0.5 * m), vel = d.multiplyScalar(rr(3, 5.5) * m * K), spin = rr(-1.2, 1.2), s1 = rr(1.7, 2.9) * (1.15 - 0.45 * m) * K, rot = rr(0, 6.28);
-    add(FTC[v], { kind: 'cool', life: life * 1.35, at, s0: 0.5 * K, s1, hot: 1, off, vel: vel.clone(), spin, rot }); add(FT[v], { kind: 'fire', life, at, s0: 0.5 * K, s1, hot: 1, off, vel, spin, rot }); }   // same billow twice: hot skin fades off the cooling one
-  for (let i = 0; i < 46; i++) spark(p, v2.set(rr(-1, 1), rr(-0.1, 1.2), rr(-1, 1)).normalize().multiplyScalar(rr(1, 3.2)), i % 4 === 3 ? 0x282420 : i % 2 ? 0xffb040 : 0xff6a18);
-  const L = lightGet(); L.color.setHex(0xff9038); L.intensity = 900 * K; L.position.copy(p).addScaledVector(toEye, 0.6); const fb = new THREE.Sprite(new THREE.SpriteMaterial({ visible: false })); scene.add(fb); booms.push({ fb, L, t: 0, size: 2.2 });
-  const d = p.distanceTo(camera.position); if (d < 18) shakeBlast(1 - d / 18); }
+// every explosive goes through here (rockets, grenades, micro-rockets, firework bombs): boomfx.js draws it
+const BOOM = window.__boom = createBoomFX(scene, camera, { ground: groundAt, sun, light: lightGet, free: lightPut, low: () => QUAL === 'low' });
+function blast(p, g, K = 1, o = {}) { if (o.quiet) { /* the caller already played it */ } else if (o.snd) sfx(o.snd); else sfxMyth(g, 'impact'); BOOM.blast(p, K, o); const d = p.distanceTo(camera.position), R = 14 + 6 * K; if (d < R) shakeBlast((1 - d / R) * Math.min(1.3, 0.5 + 0.5 * K)); }
+const BOOMK = (g) => (gunCls(g) === 'launcher' ? 1.35 : MICRO.includes(g) ? 0.85 : 1.05);
+const hitN = (R) => (R && R.h && R.h.face ? R.h.face.normal.clone().transformDirection(R.h.object.matrixWorld) : null);
 function shakeBlast(k) { SHK.a = Math.min(0.035, SHK.a + 0.03 * k); SHK.f = Math.max(SHK.f, 2.4 * k); }
-function tickBlasts(dt) {
-  for (let i = blasts.length - 1; i >= 0; i--) { const B = blasts[i]; B.t += dt; if (B.t < 0) continue; const u = B.t / B.life; if (u >= 1) { scene.remove(B.sp); B.sp.material.dispose(); blasts.splice(i, 1); continue; }
-    const m = B.sp.material, e = 1 - Math.pow(1 - u, 3); B.sp.visible = true; B.sp.scale.setScalar(B.s0 + (B.s1 - B.s0) * e);
-    if (B.vel) { B.sp.position.addScaledVector(B.vel, dt * (1 - u)); m.rotation += B.spin * dt; if (B.sp.position.y < 0.3) B.sp.position.y = 0.3; }
-    if (B.kind === 'fire') m.opacity = Math.min(1, u * 14) * Math.pow(1 - u, 0.8);
-    else if (B.kind === 'cool') { m.opacity = Math.min(1, u * 14) * (u > 0.5 ? (1 - u) / 0.5 : 1); m.color.setScalar(1 - 0.75 * Math.max(0, (u - 0.35) / 0.65)); }
-    else if (B.kind === 'smoke') m.opacity = 0.42 * Math.min(1, u * 5) * (1 - u);
-    else if (B.kind === 'glow') m.opacity = 0.55 * (1 - u) * (1 - u);
-    else m.opacity = B.kind === 'ring' ? 0.8 * (1 - u) : 1 - u * u; } }
 function puff(p, s0, life) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, depthWrite: false, opacity: 0.55 })); sp.position.copy(p); sp.scale.setScalar(s0); scene.add(sp); puffs.push({ sp, s0, life, t: 0 }); }
-function stepRockets(dt) { tickBlasts(dt);
+function stepRockets(dt) { BOOM.tick(dt);
   for (let i = rockets.length - 1; i >= 0; i--) { const R = rockets[i]; R.v = R.k < 1 ? Math.min(150, R.v + dt * 420) : Math.min(70, R.v + dt * 160); R.s = Math.min(R.dist, R.s + R.v * dt);
     R.grp.position.copy(R.a).addScaledVector(R.d, R.s); R.grp.rotateZ(dt * 12); R.fl.scale.setScalar(0.3 + Math.random() * 0.2);
     R.puffT -= dt; if (R.puffT <= 0) { R.puffT = 0.012; puff(R.grp.position.clone().addScaledVector(R.d, -0.3 * (R.k || 1)), 0.12 * (R.k || 1), 0.9); }
-    if (R.s >= R.dist) { scene.remove(R.grp); rockets.splice(i, 1); if (R.k < 1) blast(R.end, R.g); else boomAt(R.end, 0xffb070, 1.3, null); if (R.res) { impact(R.g, R.res); splash(R.g, R.end, R.res.h && R.res.h.object); } } }
+    if (R.s >= R.dist) { scene.remove(R.grp); rockets.splice(i, 1); blast(R.end, R.g, BOOMK(R.g), { n: hitN(R.res), snd: R.k < 1 ? null : 'boom' }); if (R.res) { impact(R.g, R.res); splash(R.g, R.end, R.res.h && R.res.h.object, R.k < 1 ? 3 : 4.5); } } }
   for (let i = puffs.length - 1; i >= 0; i--) { const P = puffs[i]; P.t += dt; const u = P.t / P.life; P.sp.scale.setScalar(P.s0 * (1 + u * 4)); P.sp.material.opacity = 0.55 * (1 - u); P.sp.position.y += dt * 0.3;
     if (u >= 1) { scene.remove(P.sp); P.sp.material.dispose(); puffs.splice(i, 1); } }
 }
@@ -1884,7 +1866,8 @@ function shot0(g) { if (LFX[g]) LFX[g].surge = 0.9; fireBurst(g);
   const n0 = tracers.length; projectile(g, R[0].point.clone());
   if (shotgun) tracers.slice(n0).forEach((t, i) => { const q = R[i % R.length]; t.d.copy(q.point).sub(t.a); t.dist = t.d.length(); t.d.normalize(); });   // one streak per real pellet, muzzle -> where that pellet lands
   for (const t of tracers.slice(n0)) t.spd = t.dist / Math.max(R[0].t, 1 / 90);   // streak flies at the bullet's real speed
-  if (MICRO.includes(g)) { const K = rockets[rockets.length - 1]; if (K && K.g === g) { K.res = R[0]; K.v = 55; } }   // the rocket carries its damage and detonates on arrival
+  if (GL_IDS.includes(g)) { const K = grenades[grenades.length - 1]; if (K && K.g === g) K.res = R[0]; }
+  else if (MICRO.includes(g) || cl === 'launcher') { const K = rockets[rockets.length - 1]; if (K && K.g === g) { K.res = R[0]; if (K.k < 1) K.v = 55; } }   // the rocket carries its damage and detonates on arrival
   else if (!GL_IDS.includes(g) && cl !== 'launcher') for (const r of R) waitT(r.t).then(() => impact(g, r));
 }
 const cellMat = new THREE.MeshStandardMaterial({ color: 0x30383c, emissive: 0x30e0d0, emissiveIntensity: 0.8, metalness: 0.6, roughness: 0.4 });
@@ -1895,12 +1878,12 @@ function grenade() {
   const end = h ? h.point.clone() : camera.getWorldPosition(new THREE.Vector3()).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(30));
   const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.02, 0.03, 4, 8), new THREE.MeshStandardMaterial({ color: 0x5e6040, metalness: 0.4, roughness: 0.5 })); m.castShadow = false; scene.add(m);
   if (h && !h.object.userData.world) h.object.userData.hit = 1;
-  grenades.push({ m, from: v1.clone(), end, T: Math.max(0.2, v1.distanceTo(end) / 40), t0: S.time }); if (window.__shotHook) window.__shotHook('trusted');
+  grenades.push({ g: 'trusted', m, from: v1.clone(), end, T: Math.max(0.2, v1.distanceTo(end) / 40), t0: S.time }); if (window.__shotHook) window.__shotHook('trusted');
 }
 function stepGrenades(dt) {
   for (let i = grenades.length - 1; i >= 0; i--) { const g = grenades[i], u = Math.min((S.time - g.t0) / g.T, 1);
     g.m.position.lerpVectors(g.from, g.end, u); g.m.position.y += Math.sin(u * Math.PI) * g.T * 1.2; g.m.rotation.x += dt * 20;
-    if (u >= 1) { scene.remove(g.m); grenades.splice(i, 1); boomAt(g.end, g.glow ? 0x9fe8ff : 0xffb070, 1); } }
+    if (u >= 1) { scene.remove(g.m); grenades.splice(i, 1); blast(g.end, g.g, BOOMK(g.g), { n: hitN(g.res), snd: 'boom', tint: g.glow && !fireHue(g.glow) ? 1 : 0 }); if (g.res) { impact(g.g, g.res); splash(g.g, g.end, g.res.h && g.res.h.object, 4); } } }
   for (let i = booms.length - 1; i >= 0; i--) { const b = booms[i]; b.t += dt; b.fb.scale.setScalar((1.6 + 7 * Math.sqrt(b.t)) * (b.size || 1)); b.fb.material.opacity = Math.max(0, 1 - b.t * 1.8); b.L.intensity = 400 * Math.max(0, 1 - b.t * 2.5);
     if (b.t > 0.6) { scene.remove(b.fb); b.fb.material.dispose(); lightPut(b.L); booms.splice(i, 1); } }
 }
@@ -1970,15 +1953,21 @@ canvas.addEventListener('mousedown', (e) => {
 });
 addEventListener('mouseup', (e) => { if (e.button === 0) S.trigger = false; if (e.button === 2) setAds(false); });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-addEventListener('mousemove', (e) => { if (document.pointerLockElement !== canvas) return; S.yaw -= e.movementX * 0.0022; S.pitch = THREE.MathUtils.clamp(S.pitch - e.movementY * 0.0022, -0.6, 0.6); });
-addEventListener('wheel', (e) => !INS.on && equip(ORDER[(ORDER.indexOf(S.loadWant || S.want || S.gun) + (e.deltaY > 0 ? 1 : ORDER.length - 1)) % ORDER.length]));
+addEventListener('mousemove', (e) => { if (document.pointerLockElement !== canvas) return; const ms = 0.0022 * lookK(); S.yaw -= e.movementX * ms; S.pitch = THREE.MathUtils.clamp(S.pitch - e.movementY * ms, -0.6, 0.6); });
+// zoomed views turn slower by the same factor the picture is magnified, so a flick covers the same distance on screen at every zoom level
+function lookK() { return S.ads ? Math.min(1, Math.tan(camera.fov * Math.PI / 360) / Math.tan((S.fp ? 72 : 55) * Math.PI / 360)) : 1; }
+S.zoomLv = {}; let zoomEl = null, zoomTo = 0;
+function zoomStep(d) { const n = THREE.MathUtils.clamp((S.zoomLv[S.gun] || 0) + d, 0, ZLV.length - 1); if (n === (S.zoomLv[S.gun] || 0)) return; S.zoomLv[S.gun] = n; sfx('cloth');
+  if (!zoomEl) { zoomEl = document.createElement('div'); zoomEl.style.cssText = 'position:fixed;left:50%;bottom:16%;transform:translateX(-50%);z-index:6;font:600 15px monospace;color:#fff;background:rgba(0,0,0,.45);padding:4px 10px;border-radius:4px;transition:opacity .25s;pointer-events:none'; document.body.appendChild(zoomEl); }
+  zoomEl.textContent = 'ZOOM ' + ((S.fp ? FP_TUNING[S.gun].zoom : 1.4) * ZLV[n]).toFixed(1) + 'x'; zoomEl.style.opacity = 1; clearTimeout(zoomTo); zoomTo = setTimeout(() => { zoomEl.style.opacity = 0; }, 900); }
+addEventListener('wheel', (e) => !INS.on && (S.ads && S.gun) ? zoomStep(e.deltaY < 0 ? 1 : -1) : !INS.on && equip(ORDER[(ORDER.indexOf(S.loadWant || S.want || S.gun) + (e.deltaY > 0 ? 1 : ORDER.length - 1)) % ORDER.length]));
 
 let toastEl = null, toastT = 0;
 function toast(t) { if (!toastEl) { toastEl = document.createElement('div'); toastEl.style.cssText = 'position:fixed;left:50%;top:24px;transform:translateX(-50%);background:#000b;padding:7px 14px;border-radius:6px;font-size:15px;pointer-events:none;transition:opacity .25s'; document.body.append(toastEl); } toastEl.textContent = t; toastEl.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => { toastEl.style.opacity = 0; }, 1300); }
 window.__music = music;
 function hud() {
   if (!S.gun) return; const c = GUNS[S.gun];
-  hudEl.innerHTML = `<b>${c.label}</b><span>${S.ammo[S.gun]} / ${c.mag}${S.loadWant ? ' · loading ' + GUNS[S.loadWant].label.split(' — ')[0] : ''}</span><div class=k>M: music on/off · , . music volume · I: animation inspector · 1-9 0 - / Q E / wheel: weapon · LMB fire${c.auto ? ' (hold)' : ''} · RMB aim · R reload · WASD move · Shift sprint (any direction) · C crouch / slide while sprinting · Space jump · Space again in the air: FLY (hold = fly while held, tap = on / off, floats when empty, lands = refill) · Space while climbing: wall bounce · new direction right after a jump: lurch · jump at the top of a mantle: superglide · jump into a ledge + W: mantle · W into a wall in the air: climb · H hit · K die/get up · V first/third person · F inspect (first person) · F2 developer tools · G graphics: ${QUAL}</div><div class=k>arms: ${S.upperAct ? S.upperAct.getClip().name.replace('_up', '') : ''} | ${S.vel.length().toFixed(1)} m/s</div>`;
+  hudEl.innerHTML = `<b>${c.label}</b><span>${S.ammo[S.gun]} / ${c.mag}${S.loadWant ? ' · loading ' + GUNS[S.loadWant].label.split(' — ')[0] : ''}</span><div class=k>M: music on/off · , . music volume · I: animation inspector · 1-9 0 - / Q E / wheel: weapon (wheel while aiming: zoom level) · LMB fire${c.auto ? ' (hold)' : ''} · RMB aim · R reload · WASD move · Shift sprint (any direction) · C crouch / slide while sprinting · Space jump · Space again in the air: FLY (hold = fly while held, tap = on / off, floats when empty, lands = refill) · Space while climbing: wall bounce · new direction right after a jump: lurch · jump at the top of a mantle: superglide · jump into a ledge + W: mantle · W into a wall in the air: climb · H hit · K die/get up · V first/third person · F inspect (first person) · F2 developer tools · G graphics: ${QUAL}</div><div class=k>arms: ${S.upperAct ? S.upperAct.getClip().name.replace('_up', '') : ''} | ${S.vel.length().toFixed(1)} m/s</div>`;
 }
 
 // ---------------------------------------------------------------- loop
@@ -2017,7 +2006,7 @@ function step(dt) {
   if (INS.on) { inspectorFrame(dt); renderer.render(scene, camera); return; }
   S.time += dt; for (let i = S.timers.length - 1; i >= 0; i--) if (S.time >= S.timers[i][0]) { const res = S.timers[i][1]; S.timers.splice(i, 1); res(); }
   const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
-  if (S.dead || S.fullAct) { slideUndo(); S.vel.multiplyScalar(Math.exp(-dt * 8)); locomotion(dt, 0, 0); blend(dt); mixer.update(dt); placeHolstered(); enforceGun(); draw(); return; }
+  if (S.dead || S.fullAct) { shoulderUndo(); slideUndo(); S.vel.multiplyScalar(Math.exp(-dt * 8)); locomotion(dt, 0, 0); blend(dt); mixer.update(dt); placeHolstered(); enforceGun(); draw(); return; }
   const moving = f || r;
   const sprint = S.move === 'normal' && !S.fly && keys.ShiftLeft && f > 0 && !S.ads && !S.crouch && !(S.trigger && S.gun) && !(performance.now() / 1000 < (S.noSprint || 0));
   S.sprintFwd = f > 0 && !r;
@@ -2030,9 +2019,9 @@ function step(dt) {
   apexMove(dt, dir, moving ? speed : 0);
   if (S.time - (S.bloomT || 0) > 0.12) S.bloom = Math.max(0, (S.bloom || 0) - dt * 2.5);
   if (S.trigger && S.gun && GUNS[S.gun].auto) fire();
-  climbUndo(); flyUndo(); slideUndo();
+  climbUndo(); flyUndo(); slideUndo(); shoulderUndo();
   blend(dt);
-  mixer.update(dt);
+  mixer.update(dt); shoulderSave();
   if (S.airborne) {                                         // physics owns the height: keep the clip's hips from adding its own rise
     const h = bones.mixamorigHips; man.updateMatrixWorld(true); const wp = h.getWorldPosition(new THREE.Vector3());
     const dy = wp.y - (man.position.y + 0.93); if (dy > 0) { wp.y -= dy; h.position.copy(h.parent.worldToLocal(wp)); h.updateMatrixWorld(true); }
@@ -2043,7 +2032,7 @@ function step(dt) {
   chestFix(Math.max(S.cfix, S.slW || 0), S.one ? S.one.getClip().name.replace('_up', '') : S.poseName);
   bodyMotion(dt);                                           // weight: turn lag, strafe lean, ADS lean, crouch hunch (springs, before the hands lock on)
   lookForward(S.pitch);                                     // lean/look first, then lock the hands onto the gun
-  wrist();
+  wrist(); shoulderFix();
   hW = THREE.MathUtils.damp(hW, handTarget(), 30, dt);
   applyGrips(dt, S.upperAct && S.upperAct.getClip().name, S.upperAct);
   aimAtCrosshair(dt);
@@ -2079,7 +2068,8 @@ function step(dt) {
   if (S.fp && fp) {                                       // first person: steady eye at the body (no head-bone jitter) + recoil kick
     S.eyeH = THREE.MathUtils.damp(S.eyeH || 1.62, S.move === 'slide' ? 0.95 : 1.62 - 0.47 * (S.ck || 0), 16, dt);
     const cb = fp.cam || { y: 0, roll: 0 };                 // footstep head bob / sprint roll from the viewmodel (subtle)
-    camPos.set(man.position.x, man.position.y + S.eyeH + cb.y + FL_.y, man.position.z); camera.position.copy(camPos);
+    S.stepY = THREE.MathUtils.damp(S.stepY || 0, 0, 13, dt); if (S.airborne) S.stepY *= 0.8;   // kerbs and stairs glide under the camera instead of snapping it
+    camPos.set(man.position.x, man.position.y + S.eyeH + cb.y + FL_.y + S.stepY, man.position.z); camera.position.copy(camPos);
     SHK.t += dt * 60; SHK.a *= Math.exp(-dt * 18); SHK.f *= Math.exp(-dt * 14);
     const p = S.pitch + FL_.pitch + fp.kick.p + SHK.a * Math.sin(SHK.t * 1.7) * (S.ads ? 0.5 : 1), y = S.yaw + fp.kick.y + SHK.a * Math.sin(SHK.t * 2.3 + 1) * (S.ads ? 0.5 : 1);
     camLook.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)).add(camPos); camera.lookAt(camLook); camera.rotateZ((cb.roll || 0) + FL_.roll); camera.near = 0.05;
@@ -2093,7 +2083,7 @@ function step(dt) {
     camera.position.lerp(camPos, 1 - Math.exp(-dt * 18)); camLook.copy(camera.position).add(fw); camera.lookAt(camLook); camera.rotateZ(FL_.roll * 0.5); camera.near = 0.05;
   }
   { const v = Math.hypot(S.vel.x, S.vel.z, S.fly ? S.vy : 0), aw = S.fp && fp && fp.state ? fp.state.ads : (S.ads ? 1 : 0); S.fovK = THREE.MathUtils.damp(S.fovK || 0, (1 - 0.85 * aw) * (THREE.MathUtils.clamp((v - MV.sprint) / 5, 0, 1) * 7 + (S.fly ? 3 : 0) + 7 * (S.flyKick || 0)), 7, dt); }
-  camera.fov = THREE.MathUtils.lerp(camera.fov, (S.fp && fp ? fp.fov() : S.ads ? (S.gun === 'sniper' ? 25 : 40) : 55) + S.fovK, 1 - Math.exp(-dt * 12)) + SHK.f * (S.ads ? 0.4 : 1) * 0.35; camera.updateProjectionMatrix();   // shot punch widens the view for a beat
+  camera.fov = THREE.MathUtils.lerp(camera.fov, (S.fp && fp ? fp.fov() : S.ads ? 2 * Math.atan(Math.tan(20 * Math.PI / 180) / ((S.gun === 'sniper' ? 1.65 : 1) * ZLV[S.zoomLv[S.gun] || 0])) * 180 / Math.PI : 55) + S.fovK, 1 - Math.exp(-dt * 12)) + SHK.f * (S.ads ? 0.4 : 1) * 0.35; camera.updateProjectionMatrix();   // shot punch widens the view for a beat
   sun.position.set(man.position.x + 4, 8, man.position.z - 3); sun.target.position.copy(man.position);
   if (CITY) { sun.position.y = man.position.y + 8; const g = groundAt(man.position.x, man.position.z, man.position.y); shadowCatch.position.set(man.position.x, g + 0.03, man.position.z); CITY.lod = HQ ? 1 : THREE.MathUtils.damp(CITY.lod, THREE.MathUtils.clamp(0.55 + 0.45 * (renderer.getPixelRatio() - 0.6) / 0.4, 0.55, 1), 1, dt); CITY.tick(DBG.on && DBG.cam || camera, S.time);   // slow machine: the resolution scaler also pulls the small-detail distance in
     if ((S.shN = (S.shN || 0) + 1) % 6 === 0 && CITY.ready) S.shade = CITY.cast(_shR.set(man.position.x, man.position.y + 1.5, man.position.z), SUN_DIR, 0.3, 120) ? 1 : 0;                       // in a building's shadow or indoors: the character and gun lose the sun too
@@ -2173,8 +2163,9 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Space') { e.preventDefault(); insEl.querySelector('#iplay').click(); }
 });
 function inspectorFrame(dt) {
+  shoulderUndo();
   mixer.update(INS.playing ? dt * INS.speed : 0);
-  if (!/death|jump|hit|boxing/.test(INS.clipName)) { lookForward(0); applyGrips(null, INS.clipName, INS.act); }
+  if (!/death|jump|hit|boxing/.test(INS.clipName)) { lookForward(0); shoulderFix(); applyGrips(null, INS.clipName, INS.act); }
   const c = INS.act.getClip(), f = Math.round(INS.act.time * FPS), n = Math.round(c.duration * FPS);
   if (INS.playing) insEl.querySelector('#iscrub').value = INS.act.time / c.duration * 1000;
   insEl.querySelector('#itime').textContent = `frame ${f} / ${n}   ${INS.act.time.toFixed(2)} s / ${c.duration.toFixed(2)} s`;
@@ -2209,7 +2200,7 @@ init().then(async () => { fixMuzzles(); fp = createFP({ studio: STUDIO, lux: LUX
     window.__skShared = shared; }
   window.__fp = fp; window.__renderer = renderer; window.__scene = scene; try { const bad = fp.reloadAudit(); for (const g of Object.keys(fp.sock)) { const a = reloadSpec(g, gunCls(g), true, GUNS[g] || {}, (p) => meshIn(bones[g + "_" + p])).st, b = fp.styleOf(g); if (a !== b) bad.push([g, b, "gameplay reload style " + a + " != hands " + b]); } if (bad.length) console.error("RELOAD GATE FAIL", JSON.stringify(bad)); window.__reloadAudit = bad; } catch (e) { console.error("reload gate", e); } if (location.search.includes('fp')) S.fp = true; await Promise.all(['pistol', 'rifle'].map(ensureGun));
   loadEl.textContent = 'WARMING UP'; try { setGunVisible('rifle', true); await Promise.race([Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(fp.vmScene, fp.vmCam)]), new Promise((r) => setTimeout(r, 6000))]); } catch (e) {}   // compile shaders now, not on the first frame of first person
-  loadEl.style.display = 'none'; holsterTo('pistol', 'H'); equip('rifle'); frame(); if (location.search.includes('inspect')) setTimeout(() => insToggle(true), 50); DBG.start(); window.__S = S; window.__man = man; window.__mixer = mixer; window.__equip = equip; window.__fire = fire; window.__reload = reload; window.__clips = clips; window.__bones = bones; window.__GRIP = GRIP; window.__jump = jump; window.__startSlide = startSlide; window.__W = W; window.__slotOf = slotOf; window.__camera = camera; window.__step = step; window.__keys = keys; })
+  loadEl.style.display = 'none'; holsterTo('pistol', 'H'); equip('rifle'); frame(); if (location.search.includes('inspect')) setTimeout(() => insToggle(true), 50); DBG.start(); window.__ORDER = ORDER; window.__rend = renderer; window.__S = S; window.__man = man; window.__mixer = mixer; window.__equip = equip; window.__fire = fire; window.__reload = reload; window.__clips = clips; window.__bones = bones; window.__GRIP = GRIP; window.__jump = jump; window.__startSlide = startSlide; window.__W = W; window.__slotOf = slotOf; window.__camera = camera; window.__step = step; window.__keys = keys; })
   .catch((e) => { loadEl.textContent = 'LOAD ERROR: ' + e.message; console.error(e); });
 // weapon archetype for sounds / tracers: Rare `cls`, Uncommon class from fp.js, else the base-gun table
 const SHAKE = { ar: [0.0045, 0.9], carbine: [0.004, 0.8], pulse: [0.004, 0.8], battle: [0.007, 1.4], smg: [0.003, 0.6], lmg: [0.0055, 1.1], marksman: [0.009, 1.8],
