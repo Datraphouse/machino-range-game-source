@@ -145,6 +145,7 @@ if (FPG.mmv) Object.assign(FPG.mmv, { near: 0.03, adsZ: 0.12, pipAds: 1, pip: { 
 if (FPG.lkc) Object.assign(FPG.lkc, { near: 0.03 });
 if (FPG.lbt) Object.assign(FPG.lbt, { near: 0.03 });
 if (FPG.krk) Object.assign(FPG.krk, { near: 0.03 });
+if (FPG.pru) Object.assign(FPG.pru, { near: 0.03, rlHip: [0.21, -0.13, 0.26], rlAds: [0.32, -0.19, 0.34] });   // long tube: further back on the shoulder so the left hand reaches the real foregrip
 if (FPG.knm) Object.assign(FPG.knm, { near: 0.03 });
 if (FPG.kgp) Object.assign(FPG.kgp, { near: 0.03 });
 if (FPG.ezm) Object.assign(FPG.ezm, { near: 0.03, adsZ: 0.2, zoom: 1.3 });
