@@ -1055,16 +1055,17 @@ function four(f, r, F, B, L, R) {            // 4-way set: diagonals blend the t
   const s = []; if (f > 0) s.push([F, f]); if (f < 0) s.push([B, -f]); if (r > 0) s.push([R, r]); if (r < 0) s.push([L, -r]);
   const t = s.reduce((a, x) => a + x[1], 0); return s.map(([n, w]) => [n, w / t]); }
 const eight = (f, r) => [['mx_omni_run_' + (f > 0 ? 'f' : f < 0 ? 'b' : '') + (r > 0 ? 'r' : r < 0 ? 'l' : ''), 1]];
-const PST = (f, r) => four(f, r, 'mx_pistol_run', 'mx_pistol_back', 'mx_pistol_left', 'mx_pistol_right');
+// pistols: the pistol clips have short strides (capped at 6.1 m/s forward, 2.7 back), so the legs use the long-stride run set and the arms keep the pistol run ([legs, weight, arms])
+const PST = (f, r) => eight(f, r).map(([n, w]) => [n, w, 'mx_pistol_run']);
 function plan(f, r) {                         // crouch is a 0-1 amount (S.ck): mid-transition the stand and crouch sets cross-fade, same phase, so the legs bend smoothly
   const ck = S.ck || 0; if (ck < 0.02) return planRaw(f, r, false); if (ck > 0.98) return planRaw(f, r, true);
   const a = planRaw(f, r, false), b = planRaw(f, r, true);
-  return { set: [...a.set.map(([n, w]) => [n, w * (1 - ck)]), ...b.set.map(([n, w]) => [n, w * ck])], V: a.V + (b.V - a.V) * ck, arms: ck < 0.5 ? a.arms : b.arms };
+  return { set: [...a.set.map(([n, w, u]) => [n, w * (1 - ck), u]), ...b.set.map(([n, w, u]) => [n, w * ck, u])], V: a.V + (b.V - a.V) * ck, arms: ck < 0.5 ? a.arms : b.arms };
 }
 function planRaw(f, r, crouch) {               // which clips drive the body, the speed wanted (m/s), and whether they also drive the arms
   const pist = K(S.gun) === 'pistol', hot = aiming() || S.trigger;
   if (crouch) return { set: f > 0 && r && clips.mx_crouch_fl ? [[r > 0 ? 'mx_crouch_fr' : 'mx_crouch_fl', 1]] : four(f, r, 'mx_crouch_fwd', 'mx_crouch_back', 'mx_crouch_left', 'mx_crouch_right'), V: LOCO.crouch, arms: !pist };
-  if (S.sprint) { if (f > 0 && !r) return { set: [[pist ? 'mx_pistol_run' : 'mx_rifle_sprint', 1]], V: LOCO.sprint, arms: true };
+  if (S.sprint) { if (f > 0 && !r) return { set: [['mx_rifle_sprint', 1, pist ? 'mx_pistol_run' : undefined]], V: LOCO.sprint, arms: true };
     return { set: pist ? PST(f, r) : eight(f, r), V: LOCO.sprintSide, arms: true }; }
   if (S.ads) return pist ? { set: four(f, r, 'mx_pistol_walk', 'mx_pistol_back', 'mx_pistol_left', 'mx_pistol_right'), V: LOCO.adsPistol, arms: true }
     : { set: four(f, r, 'mx_walk_fwd', 'mx_walk_back', 'mx_walk_left', 'mx_walk_right'), V: LOCO.ads, arms: true };
@@ -1072,7 +1073,8 @@ function planRaw(f, r, crouch) {               // which clips drive the body, th
 }
 // target ground speeds (m/s). Playback rate = target / clip speed (kept within 0.75-2x), and the body moves at rate x clip speed.
 // Apex Legends ground speeds (1 hammer unit = 1 inch): walk 173.5 hu/s, sprint 260, crouch 80, ADS ~half walk
-const LOCO = { jog: 4.41, jogPistol: 4.41, sprint: 6.6, sprintSide: 6.6, ads: 2.2, adsPistol: 2.2, crouch: 2.03 };
+// v647, user: faster-paced game -> about +17% over Apex (was 4.41 / 6.6 / 2.2 / 2.03); keep in step with MV below
+const LOCO = { jog: 5.15, jogPistol: 5.15, sprint: 7.75, sprintSide: 7.75, ads: 2.2, adsPistol: 2.2, crouch: 2.35 };
 function upperPose() {                         // standing / aiming pose of the arms when the legs don't drive them
   const k = K(S.gun); if (!S.gun) return 'mx_rifle_idle';
   if ((S.ck || 0) > 0.5 && k === 'rifle') return (aiming() || S.trigger) && clips.mx_crouch_aim_idle ? 'mx_crouch_aim_idle' : 'mx_crouch_idle';
@@ -1106,7 +1108,7 @@ function locomotion(dt, f, r) {
     if (P) {
       let sv = 0, si = 0; for (const [n, w] of P.set) { sv += w * NATIVE[n]; si += w / clips[n].duration; }
       target = THREE.MathUtils.clamp(P.V / sv, 0.75, 2) * sv; S.phase = (S.phase + dt * (S.vel.length() / sv) * si) % 1;
-      for (const [n, w] of P.set) { pose(mixer.clipAction(lower(n)), 'lo', w, 9).loco = true; if (P.arms) pose(mixer.clipAction(upper(n)), 'up', w, 9).loco = true; }
+      for (const [n, w, u] of P.set) { pose(mixer.clipAction(lower(n)), 'lo', w, 9).loco = true; if (P.arms) pose(mixer.clipAction(upper(u || n)), 'up', w, 9).loco = true; }
       armsLoco = P.arms; legsMove = true;
     } else { const lw = S.land > 0 ? 1 - S.land / J.landT : 1, ck = S.ck || 0;
       const up = !S.crouch, tn = up ? 'mx_crouch_to_stand' : 'mx_stand_to_crouch', tb = ck > 0.02 && ck < 0.98 && clips[tn] ? Math.min(1, 1.6 * Math.sin(Math.PI * ck)) : 0;
@@ -1145,12 +1147,12 @@ function moveDir() { const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), r = (k
 // slide: needs >= 200 hu/s, +150 hu/s boost capped at 400 hu/s with a cooldown, near-frictionless first ~0.55 s then bleeds to crouch speed;
 // slide-jump keeps all momentum; landing with crouch held at speed drops straight into a slide; a jump on the landing frame skips friction (b-hop).
 const HU = 0.0254;
-const MV = { walk: 173.5 * HU, sprint: 260 * HU, crouch: 80 * HU, accel: 10, friction: 6, stopSpd: 100 * HU,
+const MV = { walk: 5.15, sprint: 7.75, crouch: 2.35, accel: 10, friction: 6, stopSpd: 100 * HU,
   grav: 20.8, jumpV: 7.69,                                                                       // 56 hu high, 0.74 s in the air (research/movement_flight.md)
   fatMin: 0.15, fatMax: 0.75, fatFrac: 0.3, hopLoss: 50 * HU,                                    // jump fatigue: x0.3 height right after landing -> full at 0.75 s; hops bleed speed above sprint
   lurFull: 0.2, lurEnd: 0.4, lurK: 0.75, lurLoss: 0.06, lurMax: 14,                              // lurch: a NEW direction press just after a jump bends the momentum
   climbV: 4.0, climbMax: 0.45, mantleReach: 1.35, step: 0.45, radius: 0.32, wbOut: 6.2, wbUp: 6.4, wbWin: 0.14,
-  airCap: 60 * HU, airAccel: 14, slideMin: 200 * HU, slideAirH: 90 * HU, slideAirV: 200 * HU, slideBoost: 150 * HU, slideCap: 400 * HU, slideCD: 2.0, slideFlat: 0.95, slideFric: 1.25, slideSteer: 2.5,
+  airCap: 60 * HU, airAccel: 14, slideMin: 232 * HU, slideAirH: 90 * HU, slideAirV: 200 * HU, slideBoost: 150 * HU, slideCap: 460 * HU, slideCD: 2.0, slideFlat: 0.95, slideFric: 1.25, slideSteer: 2.5,
   coyote: 0.2, jbuf: 0.14, sgWin: 0.3, sgSpeed: 9.0,                                             // sgWin: jump in the last 30% of a mantle = superglide
   // Destiny 2-style lift + glide: jump press in the air = launch (front-loaded, eases off as energy drains), then a float that sinks faster as it empties.
   // Hold = flies while held. Tap = stays on until the next tap. Cut it and restart it on whatever energy is left; landing refills.
@@ -2055,7 +2057,7 @@ function step(dt) {
     if (fp && fp.under) fp.under(th, gl); const full = S.flyFuel >= MV.flyFuel - 1e-3 && !F; FUEL.style.opacity = full ? 0 : 1; FUEL.firstChild.style.width = (100 * (S.flyFuel > 0 ? S.flyFuel / MV.flyFuel : S.flyGl / MV.flyGlide)).toFixed(1) + '%'; FUEL.className = S.flyFuel > 0 ? '' : 'glide'; }
   { // footsteps by distance travelled on the ground: stride depends on gait; gear rattle on sprint steps; crouch toggle rustle
     const sp = Math.hypot(S.vel.x, S.vel.z), grounded = !S.airborne && S.move !== 'slide' && !S.climbing && !S.dead;
-    if (grounded && sp > 0.6) { S.stepAcc = (S.stepAcc || 0) + sp * dt; const stride = S.crouch ? 0.75 : S.sprint ? 1.7 : 1.25;
+    if (grounded && sp > 0.6) { S.stepAcc = (S.stepAcc || 0) + sp * dt; const stride = S.crouch ? 0.82 : S.sprint ? 1.85 : 1.36;
       if (S.stepAcc >= stride) { S.stepAcc = 0; if (S.crouch) sfxMove('crouchstep', 0.6); else { sfxMove('step', S.sprint ? 1.15 : 0.85); if (S.sprint || Math.random() < 0.3) sfxMove('gear', S.sprint ? 1 : 0.5); } } }
     else if (!grounded) S.stepAcc = 0.9;
     if (!!S.crouch !== !!S.wasCrouch) { S.wasCrouch = !!S.crouch; if (grounded) sfxMove('crouch', 0.8); } }
