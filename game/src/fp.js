@@ -145,6 +145,7 @@ if (FPG.mmv) Object.assign(FPG.mmv, { near: 0.03, adsZ: 0.12, pipAds: 1, pip: { 
 if (FPG.lkc) Object.assign(FPG.lkc, { near: 0.03 });
 if (FPG.lbt) Object.assign(FPG.lbt, { near: 0.03 });
 if (FPG.krk) Object.assign(FPG.krk, { near: 0.03 });
+if (FPG.pcm) Object.assign(FPG.pcm, { near: 0.03, adsZ: 0.19, zoom: 1.5, avf: 22, clean: 1, curl: 0.35 });   // Peacemaker: cheek forward of the folding butt cap, own open glass
 if (FPG.pru) Object.assign(FPG.pru, { near: 0.03, rlHip: [0.21, -0.13, 0.26], rlAds: [0.32, -0.19, 0.34] });   // long tube: further back on the shoulder so the left hand reaches the real foregrip
 if (FPG.knm) Object.assign(FPG.knm, { near: 0.03 });
 if (FPG.kgp) Object.assign(FPG.kgp, { near: 0.03 });
@@ -408,7 +409,7 @@ export function createFP(C) {
       sh.fragmentShader = 'uniform float uTunR; uniform vec2 uTunC;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n  if (uTunR > 0.0 && distance(gl_FragCoord.xy, uTunC) < uTunR) discard;'); };
     const k = mt.customProgramCacheKey ? mt.customProgramCacheKey.bind(mt) : () => ''; mt.customProgramCacheKey = () => k() + '|tun'; mt.needsUpdate = true; };
   for (const g of ORDER) { const lenses = [], dots = [], om = [], holo = []; let opt = false;
-    sock[g].forEach((s) => s && s.traverse((o) => { if (!o.isMesh) return; if (/^(Optic|Scope|Sight)(?!s)/.test(o.name) && !/Dot/.test(o.name)) om.push(o); if (/^OpticLens/.test(o.name) || ((g === 'irbk' || g === 'otb' || g === 'ptl' || g === 'ptb' || g === 'prd') && o.name === 'OpticGlass')) lenses.push(o); if ((g === 'otb' || g === 'ptl') && /^(Glow2|GlowAlt)/.test(o.name)) holo.push(o); if ((g === 'pdw' || g === 'prd') && /^Glow3/.test(o.name)) holo.push(o); if (o.name === 'OpticDot') dots.push(o); if (/^(Optic|OpticLens|OpticDot|Scope)$/.test(o.name)) opt = true; }));
+    sock[g].forEach((s) => s && s.traverse((o) => { if (!o.isMesh) return; if (/^(Optic|Scope|Sight)(?!s)/.test(o.name) && !/Dot/.test(o.name)) om.push(o); if (/^OpticLens/.test(o.name) || ((g === 'irbk' || g === 'otb' || g === 'ptl' || g === 'ptb' || g === 'pcm' || g === 'prd') && o.name === 'OpticGlass')) lenses.push(o); if ((g === 'otb' || g === 'ptl') && /^(Glow2|GlowAlt)/.test(o.name)) holo.push(o); if ((g === 'pdw' || g === 'prd') && /^Glow3/.test(o.name)) holo.push(o); if (o.name === 'OpticDot') dots.push(o); if (/^(Optic|OpticLens|OpticDot|Scope)$/.test(o.name)) opt = true; }));
     const cf = C.GUNS[g] || {}, col = cf.rcol ? cf.rcol : g === 'harrow' ? 0xffa818 : g === 'src' ? 0x30e0c0 : cf.purple ? 0xb070ff : cf.energy && cf.fcol ? cf.fcol : 0xff3a28;
     const sty = sightStyle(g, opt, !!FPG[g].scope); OPT[g] = { lenses, dots, om, holo, glass: om.filter((m) => /Glass|Lens/.test(m.name)).concat(lenses), style: FPG[g].win ? 'win' : sty === 'win' && NOTUN.has(g) ? 'holo' : sty, col }; }
 
