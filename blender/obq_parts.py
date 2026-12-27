@@ -1473,7 +1473,7 @@ WR = [(541, 299), (551, 296.6), (560, 297.4), (570, 292), (574, 284.6), (601, 28
 GR = [(360, 288.4), (366, 298), (441, 347), (475, 344.4), (523, 300), (525, 283)]
 def build_barrel():
     p = []; bv(p, cut(lxt(0, [(0, 9.6), (0, 14.6), (1, 15.6), (9, 15.6), (10, 14.8), (16, 14.8), (17, 13.6), (34, 13.6), (34, 9.6), (0, 9.6)], 0, 'gol', 72), *[yp(Q_([(-10, 345), (32, 345), (37.6, 348), (41, 354), (41, 362), (37.6, 368.6), (32, 372), (-10, 375)], 15), -40, 40, M['gdk'])]), .7, 1)
-    p.append(lxt(-20, [(0, 0), (0, 11.4), (330, 11.4), (330, 0)], 0, 'dkb', 48)); p.append(lring(-17, [(0, 13), (0, 17.8), (2.4, 17.8), (3, 17), (3, 13)], 0, 'gdk'))
+    p.append(lxt(-20, [(0, 0), (0, 8.6), (330, 8.6), (330, 0)], 0, 'dkb', 48)); p.append(lring(-17, [(0, 13), (0, 17.8), (2.4, 17.8), (3, 17), (3, 13)], 0, 'gdk'))
     for i in range(6): a = math.radians(30 + 60 * i); p.append(rl(axl((-32.6, 17 * math.cos(a), 17 * math.sin(a) * .9), (1, 0, 0), [(0, 0), (0, 1.8), (7.2, 1.8), (7.8, 1.2), (7.8, 0)], M['gol'], 16)))
     # bright chamber sleeve that shows behind the shroud
     a, b = ux(706), ux(790); c = ux(747, 262, 19); d = ux(731, 268, 19); p.append(lxt(a, [(0, 0), (0, 17.4), (a - d, 17.4), (a - d + .1, 19), (a - c, 19), (a - c + .1, 19.8), (a - b, 19.8), (a - b, 0)], 8.4, 'sil', 72))
@@ -1487,7 +1487,7 @@ def build_shroud():                                                             
     p.append(xprism(sec2([(16, 20), (21, 18), (21, -19), (14.4, -33), (0, -34.4)]), -32, -30, M['kkk']))
     # window lips
     for W_ in (WF, WR):
-        c_ = np.mean(W_, 0); L = [tuple(c_ + (np.array(q) - c_) * np.array([1.014, 1.03])) for q in W_]; g(L + L[:1], 2., 'wst', .5); L = [tuple(c_ + (np.array(q) - c_) * np.array([1.03, 1.075])) for q in W_]; g(L[17:] + L[:2], 1.2, 'kkk', .2)
+        c_ = np.mean(W_, 0); L = [tuple(c_ + (np.array(q) - c_) * np.array([1.014, 1.03])) for q in W_]; vg(p, T, L[17:] + L[:1], 1.5, .3, 'slh', 0, .6, 1); pr(p, rib_(W_[:18], 2.6), 22.6, 19.4, 22.95, 'stl', .4); L = [tuple(c_ + (np.array(q) - c_) * np.array([1.03, 1.075])) for q in W_]; vg(p, T, L[17:] + L[:2], 1.3, .04, 'kkk', 0, .01, 1)
     # outer bezel lines of the frame
     g(cr_([(135, 302), (134, 311), (139, 319), (152, 330), (262, 394), (282, 399), (437, 386.6)], 3), 1.4, 'wst', .3); g([(108, 323), (128, 324), (150, 336), (246, 391)], 1.4, 'wst', .3)
     g(cr_([(712, 268), (713, 281), (706, 292), (660, 340), (642, 362), (637, 376), (632, 393)], 3), 1.5, 'kkk', .2); g(cr_([(695, 274), (697, 284), (693, 294), (630, 357), (617, 368), (500, 380)], 3), 1.2, 'wst', .3)
@@ -1499,36 +1499,23 @@ def build_shroud():                                                             
     pr(p, [(434, 285), (467, 284), (466, 292), (460, 299), (446, 300), (436, 293)], 22.6, 13, 17, 'dkb', .5)
     # purple nose panel
     NP = [(62, 303.6), (93, 302), (94, 320.6), (110, 321), (126, 325), (150, 338), (246, 392.6), (256, 402), (260, 413), (259, 426.4), (72, 439)]; p += shell_(NP, SEC, 1., 'pur', X0 + .2, -100); q = tree(p[-2]); f = lambda L, w=1.3, m='gld', h=.3: on(p, q, L, w, m, h)
-    TR = [(71.6, 330), (124, 327.4), (150, 341), (234, 392.6), (80, 404.6)]; dbl(p, q, TR + TR[:1], 2.2)
-    for c, r, a0, a1 in (((116, 326), 28, .1, 2.9), ((116, 326), 22, .1, 2.9), ((116, 326), 16, .1, 2.9), ((80, 404), 20, -1.5, 0), ((80, 404), 14, -1.5, 0), ((80, 404), 9, -1.5, 0), ((160, 376), 30, 1.7, 4.4), ((160, 376), 24, 1.7, 4.4), ((196, 389), 24, 3.2, 5.6), ((196, 389), 18, 3.2, 5.6)): f([(c[0] + r * math.cos(a0 + (a1 - a0) * i / 16), c[1] + r * math.sin(a0 + (a1 - a0) * i / 16) * .9) for i in range(17)])
-    for L in ([(88, 330), (80, 347), (100, 372), (128, 366), (142, 351)], [(76, 368), (132, 400)], [(76, 360), (128, 394), (134, 390)], [(110, 382), (126, 364), (130, 376), (116, 388)], [(154, 346), (166, 372), (190, 368)], [(160, 346), (172, 371)], [(172, 380), (188, 396)], [(160, 396), (174, 380)], [(212, 386), (214, 394)], [(218, 387), (220, 393)]): f(L)
-    for a, w, m, h in ((0, 5.2, 'gol', 1.1), (0, 1.2, 'kkk', 1.3)): on(p, q, [(74, 417), (190, 407.6)], w, m, h)
+    orn(p, q, 'nos')
+    for a, w, m, h in ((0, 3.9, 'gol', 1.2), (0, .8, 'kkk', 1.3)): on(p, q, [(73, 417.4), (190.6, 408.4)], w, m, h)
     # maker's panel
     MP = [(752, 380.6), (757, 368), (761, 353), (770, 343), (824, 292.6), (836, 287.4), (977, 277.6), (984, 300), (993, 341), (987, 356), (976, 364.4)]; p += shell_(MP, SEC, 1.1, 'pur', -320, X1 - .3); q = tree(p[-2]); f = lambda L, w=1.2, m='let', h=.3: on(p, q, L, w, m, h); f(MP[1:8], 1.2, 'kkk', .2)
-    word_(p, q, 'AETHERIS', (884, 306.4), (971, 298.4), 9.6, 'let'); word_(p, q, 'FORGE', (904, 326.4), (958, 321.4), 8.6, 'let')
-    ST = [(839.6, 302.6), (861, 314), (873, 313), (865.6, 331), (835.6, 316)]; f(ST + ST[:1], 1.); f([ST[1], ST[3]], 1.); [cring(p, q, c, 1.6, 2.6, 'let', 14) for c in ST]; [cring(p, q, c, 1., 1.8, 'let', 12) for c in ((852, 296), (843.6, 330.4))]
-    for w, m, h in ((4.8, 'gol', 1.6), (1.1, 'gdk', 1.85)): on(p, q, [(785, 355.6), (991, 338.6)], w, m, h)
+    ftx(p, 'AETHERIS', (887, 306.8), (968, 299.4), 23.72, 9., 'let', .2); ftx(p, 'FORGE', (902.6, 327.6), (957.6, 322.6), 23.72, 8.3, 'let', -.15)
+    ST = [(839.6, 302.6), (861, 314), (873, 313), (865.6, 331), (835.6, 316)]; vg(p, q, ST + ST[:1], .8, .12, 'let', 0, .01, 1); vg(p, q, [ST[1], ST[3]], .8, .12, 'let', 0, .01, 1); [patch(p, q, [(c[0] + k * math.cos(a), c[1] + k * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16, endpoint=False)], .22, 'let', g=99) for c, k in [(c, 2.1) for c in ST] + [((852, 296), 1.7), ((843.6, 330.4), 1.4)]]
+    for w, m, h in ((5.2, 'gol', 1.6), (1., 'gdk', 1.85)): on(p, q, [(785, 355.6), (991, 338.6)], w, m, h)
     dq(p, 784, 355.6, 23.4, [(0, 0), (0, 4), (2, 4), (2.6, 3.4), (2.6, 2.2), (1.6, 2), (1.6, 0)], 'gol', 32); dq(p, 784, 355.6, 25.4, [(0, 0), (0, 1.6), (.6, 1.6), (.6, 0)], 'gdk', 20)
     # rivets along the belly bevel, dark spine under the sleeve
     xp_(p, sec2([(9, -34), (11, -36), (11, -42), (9, -44)]), ux(262, 430, 10), ux(900, 380, 10), 'dkb', 1.); xp_(p, sec2([(12, -35), (13.4, -37), (13.4, -40), (12, -41.4)]), ux(262, 430, 10), ux(356, 425, 10), 'gun', .8)
     p.append(bx(-306, -58, -1.2, 1.2, -31, 18, M['pud'], 0)); [p.append(bx(-306, -58, min(s, s * 13), max(s, s * 13), z, z + 1.6, M['pud'], 0)) for s in BOTH for z in (17.4, -24.6)]
     # energy core: coil, streaks
-    def coil(u0, v0, u1, v1, k0, k1, seed):
-        xa, za = q2(u0, v0, 0); xb = q2(u1, v1, 0)[0]; pit = (xb - xa) * 2; R_ = 14.2; P = []
-        for i in range(int((k1 - k0) * 40) + 1): t = k0 + i / 40; a = math.pi / 2 - 2 * math.pi * t; P.append((xa + pit * t, R_ * math.cos(a), -1 + R_ * math.sin(a)))
-        p.append(rl(tubes([P], 2.7, M['pvi'], 14))); W = []; n = len(P)
-        for i in range(n * 9):
-            t = i / 9; j = min(int(t), n - 2); c = np.array(P[j]) + (np.array(P[j + 1]) - np.array(P[j])) * (t - j); d = np.array(P[j + 1]) - np.array(P[j]); d = d / np.linalg.norm(d); e = np.cross(d, (1, 0, 0)); e = e / np.linalg.norm(e); h = np.cross(d, e); a = i * 2 * math.pi / 9; W.append(tuple(c + (e * math.cos(a) + h * math.sin(a)) * 3.0))
-        GLW.append(rl(tubes([W], .62, M['vio'], 5)))
-    coil(233, 316, 275, 382, -.35, 3.0, 1); coil(580, 296, 624, 352, -.8, 1.35, 2)
-    for a, b in ((-62, -186), (-206, -300)):
-        for y, z in ((12.4, 7), (12.6, -7), (9, 12.6), (6, -13)): [GLW.append(bx(b, a, s * y - .5, s * y + .5, z - .45, z + .45, M['vio'], 0)) for s in BOTH]
-    [p.append(lring(x, [(0, 11), (0, 12.6), (3, 12.6), (3, 11)], 0, 'gun', 48)) for x in range(-70, -305, -26)]
-    for s in BOTH: GLW.append(bx(-196, -152, s * 12.6 - .4, s * 12.6 + .4, -9, 11, M['vio'], 0)) if 0 else None
+    PP.clear(); core_(); p += PP
     return J('Shroud', p)
 def build_rib():                                                                                             # purple cap rail with a slotted steel sighting rib bridged over it
     p = []; X0, X1 = -14, ux(717, 255, 21); o = xprism(sec2([(20.4, 20), (23.8, 21.4), (24.2, 26), (22, 30.6), (16, 33.6), (0, 34)]), X1, X0, M['pur']); bv(p, o, .7, 1, 30); T = tree(p[0]); g = lambda L, w=1.3, m='gld', h=.3: on(p, T, L, w, m, h)
-    g([(92, 293), (690, 262.6)], 1.8); dbl(p, T, [(70, 279), (71, 295), (88, 294.6), (94, 286), (90, 278.6), (70, 279)], 1.6); cring(p, T, (82, 287), 5, 1.2, 'let', 20); g([(77, 287), (87, 287)]); g([(82, 281), (82, 292)])
+    vg(p, T, [(92, 293), (690, 262.6)], 1.5, .2, sm=0, end=1); dbl(p, T, [(70, 279), (71, 295), (88, 294.6), (94, 286), (90, 278.6), (70, 279)], 1.6); cring(p, T, (82, 287), 5, 1.2, 'let', 20); g([(77, 287), (87, 287)]); g([(82, 281), (82, 292)])
     g([(340, 280.6), (352, 266), (367, 264)], 1.4); g([(368, 279.4), (358, 266)], 1.4); [g([(346 + i * 5, 280 - i * .3), (352 + i * 4, 272 - i)], 1.) for i in range(4)]; g([(346, 273.4), (364, 272.6)], 1.)
     dbl(p, T, [(694, 246.6), (706, 245.6), (713, 252), (712, 259.6), (696, 260.4), (692, 254), (694, 246.6)], 1.6); cring(p, T, (702, 253), 4, 1., 'let', 18); g([(697, 257), (708, 249)], 1.)
     Y = 6.4; RP = [(58.6, 280), (58.6, 250), (60, 247.6), (74, 247), (262, 239.4), (712, 217.4), (722, 217.6), (732, 222), (738, 230), (738.6, 247), (727, 249), (727, 262), (720, 262)]; o = yp(Q_(RP, Y), -Y, Y, M['stl'])
@@ -1557,16 +1544,11 @@ PUM = [(356, 446), (366, 438), (440, 424), (560, 406), (890, 377), (894, 383), (
 PUB = {(612, 533), (572, 541), (540, 543.6), (338, 536.6), (690, 511), (762, 492), (800, 488)}
 def build_pump():                                                                                           # leather fore-end with raised hex pads, gold cup and twin buckle
     p = []; W = [(-38, 17), (-42, 21.4), (-49, 25), (-58, 26.6), (-68, 26.6), (-78, 24.4), (-88, 20), (-96, 13.6), (-104, 8)]; P = [q2(u, v, 11 if (u, v) in PUB else 24) for u, v in PUM]; o = bodyw(P, W, -106, -36, 'lea'); o = cut(o, lxt(-60, [(0, 0), (0, 15.6), (400, 15.6), (400, 0)], ZT, 'kkk', 48)); bv(p, o, 2.4, 3, 34); T = tree(p[0]); g = lambda L, w=1.4, m='gld', h=.3: on(p, T, L, w, m, h)
-    BR = [(352, 535), (358, 524), (361, 504), (368, 495), (414, 464), (428, 460.6), (694, 437.4), (703, 434), (714, 421.6), (722, 418.6), (768, 414.6), (776, 418), (790, 431), (791, 468), (786, 478), (776, 487)]; dbl(p, T, BR, 4.4)
-    sheet(p, T, [(372, 488), (378, 470), (386, 460), (412, 459.6), (409, 463.6)], .5, 'pud'); dbl(p, T, [(364, 494), (377, 470), (386, 460), (416, 459)], 2.); [g(L, 1.2) for L in ([(376, 484), (386, 466), (398, 460)], [(386, 479), (394, 468), (408, 460)], [(382, 474), (392, 473)], [(390, 466), (402, 465)])]
-    dbl(p, T, [(772, 414), (792, 412), (793, 428)], 1.8); [g(L, 1.1) for L in ([(778, 416), (790, 424)], [(784, 414), (791, 419)])]
-    # raised hexagons
-    def hx(c, r=17.6):
-        O_ = [(c[0] + r * math.sin(a) * 1.0, c[1] - r * math.cos(a) * 1.06 + 1.4 * math.sin(a) * -1) for a in np.radians(range(0, 360, 60))]; I_ = [(c[0] + (u - c[0]) * .7, c[1] + (v - c[1]) * .7) for u, v in O_]; x, z = q2(*c, 26); Y = ip(z, W)
-        for s in BOTH: p.append(rl(tidy(hull3([(q2(u, v, Y)[0], s * (ip(q2(u, v, Y)[1], W) - 5.5), q2(u, v, Y)[1]) for u, v in O_] + [(q2(u, v, Y)[0], s * (ip(q2(u, v, Y)[1], W) + 2.3), q2(u, v, Y)[1]) for u, v in I_], M['lea']))))
-    for c in ((424, 491), (468, 486), (511, 482), (554, 477.6), (595, 473.6), (635, 470), (674, 465.6), (717, 452.6), (758, 444)): hx(c)
-    for c in ((447, 518), (490, 514.6), (531, 511.6), (572, 507.6), (613, 502.6), (653, 497.6), (697, 488), (738, 477.6)): hx(c, 16.6)
-    word_(p, T, 'MODEL: VOIDHAWK-P // LEGENDARY GRADE', (604, 421), (792, 403.6), 4.8, 'let'); word_(p, T, 'SERIAL 0417-V', (604, 432), (676, 426), 4.8, 'let')
+    BR = [(352, 535), (358, 524), (361, 504), (368, 495), (414, 464), (428, 460.6), (694, 437.4), (703, 434), (714, 421.6), (722, 418.6), (768, 414.6), (776, 418), (790, 431), (791, 468), (786, 478), (776, 487)]; vg(p, T, BR, 2., .3, sm=2, end=1); vg(p, T, [(u + 4.6, v + 4.4) for u, v in BR[2:12]], 1.4, .2, sm=2, end=1)
+    patch(p, T, [(372, 488), (378, 470), (386, 460), (412, 459.6), (409, 463.6)], .06, 'pud'); dbl(p, T, [(364, 494), (377, 470), (386, 460), (416, 459)], 2.); [vg(p, T, L, 1.2, .2) for L in ([(376, 484), (386, 466), (398, 460)], [(386, 479), (394, 468), (408, 460)], [(382, 474), (392, 473)], [(390, 466), (402, 465)])]
+    dbl(p, T, [(772, 414), (792, 412), (793, 428)], 1.8); [vg(p, T, L, 1.2, .2) for L in ([(778, 416), (790, 424)], [(784, 414), (791, 419)])]
+    hxs(p, T)
+    word_(p, T, 'MODEL: VOIDHAWK-P // LEGENDARY GRADE', (604, 421), (786, 404.4), 4.5, 'let'); word_(p, T, 'SERIAL 0417-V', (604, 432), (676, 426), 4.8, 'let')
     sheet(p, T, [(489, 440.4), (514, 437.8), (514, 443), (489, 445.6)], .3, 'kkk'); [on(p, T, [(492 + i * 4, 443.4 - i * .4), (494 + i * 4, 441 - i * .4)], 1., 'let', .4) for i in range(5)]; on(p, T, [(518, 437), (524, 443)], 1.3, 'let', .3); on(p, T, [(524, 436.4), (518, 443.6)], 1.3, 'let', .3)
     [cring(p, T, c, r, 2.6, 'lil', 14) for c, r in (((479, 443.6), 2.4), ((487.4, 443), .8), ((537.4, 434.6), 1.4), ((539.6, 439.6), 1.8))]
     # gold cup
@@ -1583,8 +1565,7 @@ def build_cover():                                                              
     for i in range(38):
         x = xa + (xb - xa) * i / 37; z1 = float(np.interp(x, [a for a, _ in tp], [b for _, b in tp])); z0 = float(np.interp(x, [a for a, _ in lw], [b for _, b in lw])); w = 22.4 - (2.4 if i == 37 else 0) - max(0, 3 - i) * .8; h = z1 - z0; S_ = [(w - 1.6, z0), (w, z0 + 1.2), (w, z0 + h * .3), (w * .93, z0 + h * .52), (w * .78, z0 + h * .73), (w * .55, z0 + h * .88), (w * .28, z0 + h * .97)]; rows.append([(x, y, z) for y, z in S_ + [(0, z1)] + [(-y, z) for y, z in S_[::-1]]])
     p.append(rl(loftc(rows, 'pur'))); T = tree(p[0]); g = lambda L, w=1.4, m='gld', h=.3: on(p, T, L, w, m, h)
-    dbl(p, T, cr_([(782, 252), (776, 242), (770, 235.6)], 3) + [(806, 233)], 2.); dbl(p, T, cr_([(782, 252), (830, 249.6), (872, 247), (896, 239), (921, 232.6), (919, 222), (914, 217)], 3), 2.); dbl(p, T, cr_([(935, 229.6), (971, 229.4), (966, 221), (954, 216)], 3) + [(935, 229.6)], 1.8)
-    for L in ([(784, 250), (796, 246), (797, 238)], [(798, 240), (820, 248), (840, 246), (856, 232), (868, 222)], [(846, 246), (858, 236), (866, 226)], [(866, 230), (890, 228), (914, 232)], [(872, 224), (896, 218), (914, 218)], [(890, 238), (904, 230), (918, 224)], [(944, 226), (954, 222), (962, 224)], [(808, 236), (830, 240), (850, 230)]): g(cr_(L, 4))
+    orn(p, T, 'cov')
     # core block under the hump
     xp_(p, sec2([(14, 4), (15, 6), (15, 22), (12, 25)]), ux(770), ux(985), 'dkb', .8); q = [(866, 256), (930, 241), (975, 240), (975, 272), (868, 274)]; pr(p, q, 17, 10, 16, 'gdk', .6)
     x0, z0 = q2(777, 268, 19); x1, z1 = q2(866, 262, 19)
@@ -1608,16 +1589,14 @@ def build_receiver():                                                           
     # bolt
     pr(p, [(1044, 282), (1054, 274), (1150, 267), (1152.6, 270), (1152.6, 291), (1150, 293.6), (1048, 302), (1044, 298)], 22, 14, 21.6, 'gun', 1.); q = tree(p[-2]); sheet(p, q, [(1087, 281), (1152, 275), (1152, 286), (1087, 291.6)], .5, 'gbr'); on(p, q, [(1087, 291.6), (1152, 286)], 1.4, 'wst', .5); cring(p, q, (1057, 287.4), 5.4, 1.4, 'kkk', 26); on(p, q, [(1056, 274.6), (1150, 268)], 1.2, 'wst', .3)
     # charging block + ball
-    pr(p, [(1160.6, 279), (1171, 271.4), (1208, 269), (1209.4, 271), (1209.4, 297), (1172, 303.4), (1162, 298)], 27, 21, 30, 'gol', 1.6); dq(p, 1189, 286, 29.4, [(0, 0), (0, 5.2), (1.6, 5), (3.4, 3.8), (4.4, 2), (4.7, 0)], 'sil', 40); dq(p, 1189, 286, 29.4, [(0, 0), (0, 5.8), (.6, 5.8), (.6, 0)], 'gdk', 40)
+    pr(p, [(1160.6, 279), (1171, 271.4), (1208, 269), (1209.4, 271), (1209.4, 297), (1172, 303.4), (1162, 298)], 27, 21, 30, 'gol', 1.6); dq(p, 1189, 286, 29.4, [(0, 0), (0, 5.2), (1.6, 5), (3.4, 3.8), (4.4, 2), (4.7, 0)], 'stl', 40); dq(p, 1189, 286, 29.4, [(0, 0), (0, 5.8), (.6, 5.8), (.6, 0)], 'gdk', 40)
     # shoulder plate
-    RP = [(1166, 252), (1176, 250.6), (1272, 243.6), (1280, 248), (1280, 261), (1272, 267), (1212, 271), (1168, 268)]; pr(p, RP, 25.4, 20, 26.6, 'pur', 1.); q = tree(p[-2]); fr = [(1178, 256), (1276, 249), (1276, 258.4), (1178, 266), (1178, 256)]; dbl(p, q, fr, 1.6); runes(p, q, (1183, 261), (1272, 254), 6, 6, 'gld', .8, 11)
+    RP = [(1166, 252), (1176, 250.6), (1272, 243.6), (1280, 248), (1280, 261), (1272, 267), (1212, 271), (1168, 268)]; pr(p, RP, 25.4, 20, 26.6, 'pur', 1.); q = tree(p[-2]); fr = [(1178, 256), (1276, 249), (1276, 258.4), (1178, 266), (1178, 256)]; vg(p, q, fr, 1.4, .18, sm=0, end=1); runes(p, q, (1183, 261), (1272, 254), 6, 6, 'gld', .8, 11)
     # speaker holes
     for i in range(5):
         for j in range(5): cring(p, T, (1216 + i * 4.8 + (j % 2) * 1.6, 279 + j * 4.4 - i * .35), .9, 2., 'kkk', 10)
     # gold borders
-    dbl(p, T, [(1010, 247), (1058, 244.4), (1066, 245.4), (1088, 253), (1106, 256), (1166, 252.6)], 2.); dbl(p, T, [(1010, 247), (1010, 255), (1022, 257.6), (1028, 266), (1027.6, 318), (1060, 314.6), (1156, 306.8)], 2.); dbl(p, T, cr_([(1085, 253), (1082, 261), (1058, 262), (1042, 270), (1036, 284), (1036, 302), (1046, 314)], 4), 2.); dbl(p, T, [(1202, 303.6), (1316, 294.6), (1317, 268), (1300, 264), (1284, 252), (1280, 262)], 2.)
-    for L in ([(1014, 250), (1030, 251), (1036, 262), (1033, 280), (1033, 310)], [(1020, 249), (1036, 256), (1048, 262)], [(1036, 247), (1042, 256), (1056, 259)], [(1048, 247), (1062, 256), (1078, 257)], [(1060, 247), (1070, 253), (1066, 259)], [(1074, 251), (1080, 256)], [(1032, 310), (1040, 316)]): g(cr_(L, 4))
-    for L in ([(1240, 272), (1248, 286), (1240, 300)], [(1246, 271), (1254, 285), (1247, 299)], [(1256, 272), (1262, 284), (1276, 284), (1290, 268)], [(1262, 274), (1268, 280), (1284, 264)], [(1252, 298), (1262, 290), (1280, 288), (1296, 270), (1314, 270)], [(1258, 298), (1266, 293), (1282, 292)], [(1286, 254), (1296, 266), (1306, 276), (1302, 296)], [(1300, 296), (1312, 282), (1314, 272)], [(1306, 296), (1315, 288)]): g(cr_(L, 4))
+    orn(p, T, 'rcv')
     # lower band with the model line
     on(p, T, [(1023, 321), (1322, 298)], 1.6, 'pul', .5); on(p, T, [(1023, 323), (1322, 300)], 1., 'kkk', .2); word_(p, T, 'MODEL: VOIDHAWK-P // LEGENDARY GRADE', (1042, 333), (1188, 321), 5., 'let'); on(p, T, [(1008, 242), (1056, 239.6), (1072, 243), (1104, 250.6), (1280, 242)], 1.6, 'pul', .4)
     # rear gold ramp blocks
@@ -1625,11 +1604,10 @@ def build_receiver():                                                           
     a, b = ux(1196, 225, 9), ux(1266, 228, 9); p.append(bx(b, a, -9.6, 9.6, q2(1230, 232, 9)[1] - 6, q2(1230, 228, 9)[1], M['gdk'], .8)); return J('Receiver', p)
 def build_lower():                                                                                          # gunmetal lower, round end cap, guard
     p = []; W = [(-20, 23.6), (-52, 23.6), (-58, 21), (-64, 15)]; P = Q_([(1021, 336), (1308, 311), (1308, 372), (1290, 380), (1036, 401), (1010, 404), (1010, 340)], 23.6); o = bodyw(P, W, -80, -18, 'gun'); PK = [(1156, 363), (1187, 358), (1187, 366), (1176, 377), (1154, 379)]; o = cut(o, *[yp(Q_(PK, 23.6), min(s * 17, s * 40), max(s * 17, s * 40), M['kkk']) for s in BOTH]); bv(p, o, 1.6, 1, 28); T = tree(p[0]); g = lambda L, w=1.4, m='edg', h=.3: on(p, T, L, w, m, h)
-    g([(1022, 343.6), (1320, 317.4)], 1.2, 'wst'); g(cr_([(1136, 333), (1137, 346), (1142, 354), (1150, 356.6), (1250, 348), (1268, 346)], 4), 1.4, 'kkk'); [g(L, 2., 'wst', .5) for L in ([(1161, 338), (1276, 327.4)], [(1169, 345), (1276, 334.4)], [(1169, 351.4), (1276, 341.4)])]; g([(1154, 379.6), (1178, 377.6)], 1.6, 'wst', .4)
+    g([(1022, 343.6), (1320, 317.4)], 1.2, 'wst'); g(cr_([(1136, 333), (1137, 346), (1142, 354), (1150, 356.6), (1250, 348), (1268, 346)], 4), 1.4, 'kkk'); [g(L, 2., 'edg', .5) for L in ([(1161, 338), (1276, 327.4)], [(1169, 345), (1276, 334.4)], [(1169, 351.4), (1276, 341.4)])]; g([(1154, 379.6), (1178, 377.6)], 1.6, 'wst', .4)
     g(cr_([(1285, 320), (1284, 344), (1278, 364), (1268, 376)], 4), 1.4, 'kkk'); word_(p, T, 'RETINAL LINK READY', (1072, 352), (1127, 347), 4., 'let'); word_(p, T, 'SERIAL 0417-V', (1072, 361), (1113, 357.4), 4., 'let')
     dq(p, 1055, 358, 23, [(0, 0), (0, 5.8), (1.4, 5.8), (1.8, 5.2), (1.8, 0)], 'kkk', 40); dq(p, 1057, 357.6, 23.4, [(0, 0), (0, 4), (3.6, 4), (4.2, 3.4), (4.2, 0)], 'gol', 40); dq(p, 1046, 378, 23, [(0, 0), (0, 2), (1.4, 2), (1.8, 1.4), (1.8, 0)], 'gol', 24)
-    # rounded end cap: stations shrink toward the rear
-    st = [(q2(u, vt, 0)[0], w, q2(u, vt, 0)[1], q2(u, vb, 16)[1]) for u, vt, vb, w in ((1282, 233.6, 381, 22.4), (1294, 233.4, 380, 23.8), (1306, 236, 376, 23.8), (1316, 244, 369, 23.4), (1324, 256, 363, 22.4), (1328, 268, 352, 20.4), (1331, 280, 338, 17), (1333, 292, 322, 12.5))]; p.append(rl(loftc([[(x, y, z) for y, z in sup(w, a, b, 2.4, 48)] for x, w, a, b in st], 'gun'))); T2 = tree(p[-1]); on(p, T2, [(1321, 316), (1346, 313)], 1.6, 'kkk', .3); on(p, T2, cr_([(1286, 236), (1304, 239), (1318, 252), (1323, 270), (1322, 314)], 4), 1.6, 'edg', .4)
+    cap_(p); T2 = tree(p[-2])
     # guard
     G = [(1094, 390, 2), (1099, 397, 0), (1103, 419, 0), (1109, 432, 0), (1122, 441, 2), (1150, 445, 6), (1176, 442, 8), (1204, 434, 8), (1212, 420, 8), (1212, 386, 8)]; H_ = cr_([(1134, 404), (1141, 397), (1166, 394), (1198, 392), (1204, 398), (1203, 424), (1194, 433.6), (1156, 438), (1143, 434), (1134, 424)], 3, 1); o = yp(Q_(G, 8), -8, 8, M['gun']); o = cut(o, yp(Q_(H_, 8), -30, 30, M['gun'])); bv(p, o, 2.2, 2); T3 = tree(p[-1]); on(p, T3, cr_([(1143, 436), (1156, 440), (1194, 436), (1206, 426)], 3), 1.2, 'wst', .3)
     return J('Lower', p)
@@ -1637,15 +1615,10 @@ def build_trigger():
     p = []; o = yp(Q_(cr_([(1165, 390), (1190, 388), (1189, 412), (1186, 424), (1178, 434), (1171, 432), (1168, 426), (1172, 414), (1171, 402)], 3, 1), 4), -4, 4, M['gol']); bv(p, o, 1.2, 2); T = tree(p[0]); on(p, T, cr_([(1178, 392), (1180, 410), (1175, 428)], 4), 1.4, 'gdk', .3); boltn(p, T, 1184, 410.4, 1.5, 'gdk'); return J('Trigger', p)
 def build_grip():
     p = []; G = [(1204, 386, 14), (1291, 376, 10), (1291, 386, 10), (1281, 401, 10), (1279, 424, 10), (1286, 442, 10), (1337, 544, 10), (1333, 553, 11), (1272, 575, 14), (1234, 560, -12), (1228, 552, -12), (1204, 470, -12), (1198, 458, -8), (1184, 455, -4), (1174, 446, 0), (1171, 440, 0), (1190, 436, 6), (1202, 428, 6)]; P = [q2(*q) for q in G]
-    p.append(rl(pill(rcm(P, 1.), 15.4, 8, 'lea', 7, rc=2, sm=4))); T = tree(p[0]); g = lambda L, w=1.3, m='gld', h=.3: on(p, T, L, w, m, h)
-    dbl(p, T, cr_([(1176, 448), (1190, 452), (1206, 450), (1226, 440), (1240, 433), (1254, 434), (1264, 445), (1280, 490), (1298, 530), (1298, 542), (1286, 558), (1276, 566)], 4), 4.); dbl(p, T, [(1218, 391.6), (1282, 386.6), (1276, 402), (1274, 424), (1282, 446), (1312, 520), (1314, 540), (1302, 554), (1286, 564)], 2.); dbl(p, T, cr_([(1218, 391.6), (1217, 414), (1208, 438), (1226, 428), (1246, 423.6), (1262, 428), (1272, 442), (1290, 492), (1306, 530)], 3), 2.)
-    [g(spir(c, r_, a, n_, d_, 40, .2), 1.) for c, r_, a, n_, d_ in (((1251, 409), 13, 2.2, 1.5, 1), ((1251, 409), 9, 5.2, 1.1, 1), ((1229, 402), 6, .6, 1.2, -1), ((1274, 446), 5, 1, 1.2, 1), ((1305, 534), 7, 2., 1.4, 1), ((1296, 552), 4.6, 4, 1.2, -1))]
-    for k in range(5): g(cr_([(1236 + k * 3.4, 396 - k * .8), (1252 + k * 3.2, 392 + k * 1.4), (1266 + k * 1.2, 404 + k * 3), (1264 + k * 1.6, 424 + k * 1.4)], 5), 1.)
-    for k in range(4): g(cr_([(1219 + k * 1.2, 400 + k * 6), (1227 + k * 2, 408 + k * 4), (1236, 418 + k * 1.4), (1246 - k * 2, 421.6)], 4), 1.)
-    for k in range(9): c = (1279 + k * 3., 456 + k * 8.4); g(cr_([(c[0] - 4.4, c[1] + 2), (c[0] + 1, c[1] - 3.4 + (k % 3)), (c[0] + 6.6, c[1] + 2.6 + (k % 2) * 2)], 5), 1.); g(cr_([(c[0] - 3.4, c[1] + 5), (c[0] + 2, c[1] + 1), (c[0] + 8, c[1] + 7)], 4), 1.)
-    for L in ([(1224, 394), (1232, 408), (1220, 424)], [(1236, 392), (1238, 404), (1228, 420)], [(1262, 390), (1268, 404), (1264, 424)], [(1278, 450), (1288, 462)], [(1284, 476), (1296, 480)], [(1292, 492), (1300, 498)], [(1300, 512), (1310, 516)]): g(cr_(L, 4))
+    limb(p, [(1206, 384, 1291, 372, 13.4), (1205, 408, 1284, 396, 14.6), (1196, 430, 1280, 420, 15.4), (1176, 442, 1283, 436, 15.6), (1183, 454, 1289, 446, 15.6), (1201, 461, 1295, 455, 15.4), (1208, 478, 1302, 470, 15.2), (1215, 502, 1314, 497, 15), (1223, 528, 1327, 522, 15), (1231, 552, 1335, 540, 15.4), (1235, 571, 1333, 553, 15.2)], 'lea', e=2.7); T = tree(p[0]); g = lambda L, w=1.3, m='gld', h=.3: on(p, T, L, w, m, h)
+    vg(p, T, [(1170, 445), (1178, 450), (1192, 452), (1206, 450), (1222, 443), (1234, 435), (1246, 433), (1256, 435.6), (1262, 442), (1272, 468), (1284, 500), (1296, 530), (1297, 543), (1292, 553), (1282, 564), (1272, 567.6), (1256, 565.6), (1238, 560), (1230, 555.6)], 4.2, .6, sm=4, end=1); patch(p, T, BL_['grp'][1] + BL_['grp'][0][::-1][:-1], .05, 'hal', g=4.); orn(p, T, 'grp'); curls(p, T)
     # base plate with bright seam
-    B = [(1272, 571, 15), (1337, 545, 15), (1339, 552, 15), (1336, 558, 15), (1272, 592.6, 15), (1263, 590, 15), (1262, 572, 15)]; o = yp([q2(*q) for q in B], -16.4, 16.4, M['pud']); bv(p, o, 2.4, 2); T2 = tree(p[-1]); on(p, T2, [(1292, 571), (1328, 554)], 1.8, 'wst', .4); dbl(p, T, [(1330, 551), (1336, 543)], 1.6)
+    B = [(1272, 571, 15), (1337, 545, 15), (1339, 553, 15), (1336, 561, 15), (1272, 596.6, 15), (1263, 594, 15), (1262, 572, 15)]; o = yp([q2(*q) for q in B], -16.4, 16.4, M['pud']); bv(p, o, 2.4, 2); T2 = tree(p[-1]); on(p, T2, [(1292, 571), (1328, 554)], 1.8, 'wst', .4); dbl(p, T, [(1330, 551), (1336, 543)], 1.6)
     # lanyard spur
     o = yp(Q_(cr_([(1276, 428), (1290, 428.6), (1298, 434), (1299, 442), (1294, 450), (1284, 450)], 3, 1), 5), -5, 5, M['stl']); bv(p, o, 1.4, 2); x, z = q2(1290, 442, 5); disc_(p, x, z, 4.6, [(0, 0), (0, 1.6), (.7, 1.6), (.7, 0)], 'kkk', 20); return J('Grip', p)
 def build_optic():                                                                                          # open reflex: gold hood, glass, mount; projector for the floating grid
@@ -1664,11 +1637,484 @@ def build_optic():                                                              
     GLB_.append(tubes(L, t, M['tel'], 4)); [GLB_.append(rl(axl(F(y, z), (1, 0, 0), [(0, 0), (0, 3), (.4, 3), (.4, 0)], M['tel'], 28))) for y, z in ((2, 81), (-6, 71), (10, 70))]
     x, z = q2(995, 221, 0); GLB_.append(tubes([[(x, 0, z), F(y, z0)] for y in (-20, -10, 0, 10, 20)], .1, M['tel'], 4)); p.append(rl(axl((x, 0, z - 4), (0, 0, 1), [(0, 0), (0, 5), (3.6, 5), (4.4, 4), (4.4, 0)], M['gun'], 32))); GLB_.append(rl(axl((x, 0, z + .3), (0, 0, 1), [(0, 0), (0, 2.8), (.6, 2.4), (.6, 0)], M['tel'], 24)))
     return J('Optic', p)
+def inset(P, d):                                                                                              # outline moved inward by d px
+    A2 = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(P, P[1:] + P[:1])); o = []
+    for i, c in enumerate(P):
+        a, b = P[i - 1], P[(i + 1) % len(P)]; t = np.array([b[0] - a[0], b[1] - a[1]], float); t /= np.hypot(*t) or 1; n = np.array([-t[1], t[0]]) * (1 if A2 > 0 else -1); o.append((c[0] + n[0] * d, c[1] + n[1] * d))
+    return o
+
+# ---- PRECISION DEFINED: every outline is in photo pixels, laid through the solved camera
+def rs_(w, zt, zb, rt, rb, d=0):                                                                               # body cross-section: rounded shoulders on top, softer belly
+    w += d; zt += d; zb -= d; rt = min(rt + d, w - .5); rb = min(rb + d, w - .5); H = [(w - rb + rb * math.sin(a), zb + rb - rb * math.cos(a)) for a in np.linspace(0, math.pi / 2, 8)] + [(w - rt + rt * math.cos(a), zt - rt + rt * math.sin(a)) for a in np.linspace(0, math.pi / 2, 10)]
+    return H + [(-y, z) for y, z in H[::-1]]
+def tabf(T): return lambda x, d=0: [(x, y, z) for y, z in rs_(*[float(np.interp(-x, [-r[0] for r in T], [r[k] for r in T])) for k in range(1, 6)], d)]
+def hx(fn, x0, x1, d, m, n=12, X=()): return rl(loftc([fn(x, d) for x in sorted(set([x0, x1] + [x for x in X if x1 < x < x0] + list(np.linspace(x0, x1, n))), reverse=True)], m))
+def lay(P, d, fn, x0, x1, m, Y=32, b=.35, S=None, n=12):                                                        # skin d proud of the body, trimmed to a photo outline
+    if S is None: return bevel(rl(tidy(cut(hx(fn, x0, x1, d, m, n), yp(Q_(P, Y), -70, 70, M[m]), op='INTERSECT'))), b, 1, 30)
+    return [bevel(rl(tidy(cut(hx(fn, x0, x1, d, m, n), yp(Q_(P, Y), min(s * 6, s * 70), max(s * 6, s * 70), M[m]), op='INTERSECT'))), b, 1, 30) for s in S]
+def scr(p, T, u, v, r, m='stl', md='gol'):                                                                     # countersunk socket screw set in whatever wall is there
+    try: c, n_ = hit2(T, u, v)
+    except Exception: print('SCR MISS', u, v); return
+    for s in BOTH:
+        C_ = (c[0], s * c[1], c[2]); d = (0, s, 0); p.append(rl(axl(C_, d, [(-1.5, 0), (-1.5, r), (.35, r), (.35, r * .8), (-.1, r * .74), (-.1, 0)], M['kkk'], 28))); p.append(rl(axl(C_, d, [(-1, r * .3), (-1, r * .66), (.2, r * .66), (.35, r * .56), (.35, r * .3), (-1, r * .3)], M[md], 24)))
+def full(p, P, Y, w, m, b=1., segs=1, cuts=()):                                                                 # solid block right through the gun
+    o = yp(Q_(P, Y), -w, w, M[m]); o = cut(o, *cuts) if cuts else o; p.append(bevel(rl(tidy(o)), b, segs, 28)); return p[-1]
+def hyp(P, Y, w=90, m='kkk'): return yp(Q_(P, Y), -w, w, M[m])
+def path3(L, n=6):                                                                                             # smooth 3D path through photo points (u, v, y)
+    Q = [np.array(q3(*q)) for q in L]; Q = [2 * Q[0] - Q[1]] + Q + [2 * Q[-1] - Q[-2]]; o = []
+    for i in range(1, len(Q) - 2):
+        for t in np.linspace(0, 1, n, endpoint=False): a, b, c, d = Q[i - 1:i + 3]; o.append(.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return o + [Q[-2]]
+def rope(p, L, r, S=BOTH, k=3, pitch=12., n=6, w=.5, off=(0, 0)):                                              # braided cable: dark core, light strands wound both ways
+    P = np.array(path3(L, n)); P[:, 1] += off[0]; P[:, 2] += off[1]; D = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; N_ = max(8, int(D[-1] / pitch * 5)); t = np.linspace(0, D[-1], N_ + 1); C = np.stack([np.interp(t, D, P[:, i]) for i in range(3)], 1); T_ = np.gradient(C, axis=0); T_ /= np.linalg.norm(T_, axis=1)[:, None]
+    U = np.cross(T_, [0, 1., 0.]); U = np.where(np.linalg.norm(U, axis=1)[:, None] < .2, np.cross(T_, [0, 0, 1.]), U); U /= np.linalg.norm(U, axis=1)[:, None]; V_ = np.cross(T_, U)
+    for s in S:
+        f = lambda Q: [(q[0], s * q[1], q[2]) for q in Q]; p.append(rl(tubes([f(C[::2] if N_ % 2 == 0 else C)], r * .93, M['cbd'], 10)))
+        for h, m in ((1, 'cbl'), (-1, 'cbv')):
+            A = 2 * math.pi * t / pitch * h; W = [[C[i] + r * .97 * (U[i] * math.cos(A[i] + 2 * math.pi * j / k) + V_[i] * math.sin(A[i] + 2 * math.pi * j / k)) for i in range(N_ + 1)] for j in range(k)]; p.append(rl(tubes([f(q) for q in W], w, M[m], 3)))
+def gl(p, T, L, w=3.4, h=.45, m='gol', n=3): on(p, T, cr_(L, n) if n else L, w, m, h)
+def dbl(p, T, L, d=1.5, w=1.1, h=.4, n=3):                                                                     # twin hairline border
+    P = np.array(cr_(L, n) if n else L, float); t = np.gradient(P, axis=0); t /= np.hypot(t[:, 0], t[:, 1])[:, None] + 1e-9; N_ = np.c_[-t[:, 1], t[:, 0]]
+    for k in (-1, 1): on(p, T, [tuple(q) for q in P + N_ * d * k], w, 'gol', h)
+def vine(p, T, L, r0, r1, st, w=1.1, m='gol', h=.4, sd=1, both=1, stem=1):                                     # running acanthus: curls thrown off a stem, each with a leaf
+    P = np.array(cr_(L, 6), float); D = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; at = lambda d: np.array([np.interp(d, D, P[:, 0]), np.interp(d, D, P[:, 1])]); n = max(1, int(D[-1] / st))
+    if stem: on(p, T, [tuple(q) for q in P], w, m, h)
+    for i in range(n):
+        d = (i + .5) * D[-1] / n; c = at(d); t = at(min(D[-1], d + 1)) - at(max(0, d - 1)); t /= np.hypot(*t) + 1e-9; k = sd * (1 if i % 2 else -1) if both else sd; N_ = np.array([-t[1], t[0]]) * k; r = r0 + (r1 - r0) * i / max(1, n - 1); C = c + N_ * r * 1.02; a0 = math.atan2(-N_[1], -N_[0])
+        on(p, T, spir(tuple(C), r, a0, 1.35, k, 22, .16), w, m, h)
+        q = C + N_ * r * .5 + t * r * 1.25; on(p, T, cr_([tuple(c + t * r * .4), tuple(C + t * r * 1.15 - N_ * r * .3), tuple(q)], 3), w * 1.5, m, h)
+
+def glo(T, L, w, n=3, h=.5, m='vio', S=BOTH): on(GLW if m == 'vio' else GLB_, T, cr_(L, n) if n else L, w, m, h, 1, S)
+def cps(L, w, n=3):                                                                                           # capsule outline w px wide round a path
+    P = np.array(L, float); t = np.gradient(P, axis=0); t /= np.hypot(t[:, 0], t[:, 1])[:, None] + 1e-9; N_ = np.c_[-t[:, 1], t[:, 0]] * w / 2; f = lambda c, d, h: [tuple(c + h * (d * math.cos(a) + np.array([-d[1], d[0]]) * math.sin(a))) for a in np.linspace(math.pi / 2, -math.pi / 2, n + 2)[1:-1]]
+    return [tuple(q) for q in P + N_] + f(P[-1], t[-1], w / 2) + [tuple(q) for q in (P - N_)[::-1]] + f(P[0], -t[0], w / 2)
+def shs(p, T, P, h=.55, m='gld', S=BOTH):                                                                            # same, lighter mesh for small slots
+    o = []; U = [u for u, _ in P]; n = max(5, int((max(U) - min(U)) / 6.5) + 1); rows = []
+    for u in [min(U) + (max(U) - min(U)) * q for q in sorted(set([.006, .03, .97, .994] + list(np.linspace(.05, .95, n))))]:
+        vs = []
+        for (a, b), (c, d) in zip(P, P[1:] + P[:1]):
+            if (a - u) * (c - u) < 0: vs.append(b + (d - b) * (u - a) / (c - a))
+        if len(vs) < 2: continue
+        r = []
+        for t in np.linspace(0, 1, 5):
+            A_, B_ = Vector(V3(u, min(vs) + (max(vs) - min(vs)) * t, 80)), Vector(V3(u, min(vs) + (max(vs) - min(vs)) * t, -10)); q = T.ray_cast(A_, (B_ - A_).normalized())
+            if q[0]: nn = q[1] if q[1].dot(A_ - B_) > 0 else -q[1]; r.append((q[0] + nn * h, q[0] - nn * .4))
+        if len(r) == 5: rows.append(r)
+    V = [q[0] for r in rows for q in r] + [q[1] for r in rows for q in r]; N_ = len(rows) * 5; F = []
+    for i in range(len(rows) - 1):
+        for j in range(4): a = i * 5 + j; F += [(a, a + 1, a + 6, a + 5), (N_ + a, N_ + a + 5, N_ + a + 6, N_ + a + 1)]
+        for j in (0, 4): a = i * 5 + j; F.append((a, a + 5, N_ + a + 5, N_ + a))
+    for i in (0, len(rows) - 1):
+        for j in range(4): a = i * 5 + j; F.append((a, a + 1, N_ + a + 1, N_ + a))
+    for s in S:
+        q = mat(_mesh('blt', [(v.x, s * v.y, v.z) for v in V], F, M[m]), M[m]); b_ = bmesh.new(); b_.from_mesh(q.data); bmesh.ops.recalc_face_normals(b_, faces=b_.faces); b_.to_mesh(q.data); b_.free(); p.append(q)
+    return tree(p[-2] if len(S) > 1 else p[-1])
+
+import mathutils as _mu
+def slot3(p, T, L, w, m='vio', n=3, rim='gol', a=0., b=1., gw=.42):                                              # glowing slot: gold rim, black well, tube of light
+    P = np.array(cr_(L, n) if n else L, float); k = len(P); shs(p, T, cps(P, w), .3, rim); shs(p, T, cps(P, w * .72), .45, 'kkk'); Q = P[int(a * k):max(int(math.ceil(b * k)), int(a * k) + 2)]; shs(GLW if m == 'vio' else GLB_, T, cps(Q, w * gw), .7, 'vio' if m == 'vio' else m)
+
+def pad(p, T, u, v, ru, rv, h, m, n=6, a0=0., S=BOTH):                                                          # raised pebble with sloped sides, set in whatever wall is there
+    def hit_(T, a, b):
+        try: return hit2(T, a, b)
+        except Exception: return None
+    c = hit_(T, u, v); L = [hit_(T, u + ru * k * math.cos(a0 + 2 * math.pi * i / n), v + rv * k * math.sin(a0 + 2 * math.pi * i / n)) for k in (1, .84) for i in range(n)]
+    if c is None or any(q is None for q in L): return
+    N_ = Vector(c[1]); N_ = N_ if N_.y > 0 else -N_; V = [Vector(q[0]) - N_ * .25 for q in L[:n]] + [Vector(q[0]) + N_ * h for q in L[n:]]; F = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(range(n, 2 * n))]
+    for s in S: p.append(mat(_mesh('pad', [(v.x, s * v.y, v.z) for v in V], F if s > 0 else [f[::-1] for f in F], M[m]), M[m]))
+def inpoly(P, u, v): return sum((a[1] > v) != (b[1] > v) and u < (b[0] - a[0]) * (v - a[1]) / (b[1] - a[1]) + a[0] for a, b in zip(P, P[1:] + P[:1])) % 2 == 1
+
+def ck(P, n=2, keep=(), r=.25):                                                                                # corner-cutting: rounds a traced outline, corners listed in keep stay sharp
+    K = {tuple(P[i]) for i in keep}
+    for _ in range(n):
+        o = []
+        for i, c in enumerate(P):
+            if tuple(c) in K: o.append(c); continue
+            a, b = P[i - 1], P[(i + 1) % len(P)]; o += [(c[0] + (a[0] - c[0]) * r, c[1] + (a[1] - c[1]) * r), (c[0] + (b[0] - c[0]) * r, c[1] + (b[1] - c[1]) * r)]
+        P = o
+    return P
+
+def fil3(p, T, P, w, rmax, m, h=.3):                                                                           # engraved scrollwork: big double-line volutes first, then ever smaller curls until the panel is full
+    R = random.Random(int(P[0][0] * 7)); U = [a for a, _ in P]; V_ = [b for _, b in P]; E = np.array(list(zip(P, P[1:] + P[:1])), float); A, B = E[:, 0], E[:, 1]; D = B - A; Q = np.array([(R.uniform(min(U), max(U)), R.uniform(min(V_), max(V_))) for _ in range(2600)]); Q = Q[[inpoly(P, *q) for q in Q]]
+    t = np.clip(((Q[:, None] - A) * D).sum(2) / ((D ** 2).sum(1) + 1e-9), 0, 1); d = np.linalg.norm(Q[:, None] - A - t[..., None] * D, axis=2).min(1) - .7; C = []
+    while len(C) < 90:
+        i = int(np.argmax(d)); r = min(float(d[i]), rmax)
+        if r < 1.15: break
+        c = Q[i]; C.append((c[0], c[1], r)); d = np.minimum(d, np.linalg.norm(Q - c, axis=1) - r - .15)
+    for i, (u, v, r) in enumerate(C):
+        o = min((q for q in C if q[:2] != (u, v)), key=lambda q: math.hypot(q[0] - u, q[1] - v) - q[2], default=(u + 1, v, 0)); a = math.atan2(o[1] - v, o[0] - u); k = 1 if i % 2 else -1; big = r > 3.6
+        on(p, T, spir((u, v), r * .98, a, 2.1 if big else 1.2, k, 26 if big else 10, .14), w, m, h)
+        if big: on(p, T, [(u + r * 1.0 * math.cos(b), v + r * 1.0 * math.sin(b)) for b in np.linspace(a + .5, a + 5.6, 18)], w * .8, m, h)
+        if r > 2: s_ = a + k * 2.4; on(p, T, [(u + r * .62 * math.cos(s_), v + r * .62 * math.sin(s_)), (u + r * .34 * math.cos(s_ + .7 * k), v + r * .34 * math.sin(s_ + .7 * k))], w * 1.5, m, h)
+    return C
+
+def cw_(P): return P if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(P, P[1:] + P[:1])) > 0 else P[::-1]
+def msh_(V, F, m): o = fix_(mat(_mesh('rf', [tuple(map(float, q)) for q in V], F, m), m)); return o
+def roll(p, P, Y, w, R, m, n=7):                                                                                # solid whose edges are truly rounded over: outline stepped in along a quarter circle, both flanks
+    P = cw_([tuple(map(float, q)) for q in Q_(P, Y)]); N = len(P); A = np.linspace(0, math.pi / 2, n); S_ = [(R * (1 - math.cos(a)), -w + R - R * math.sin(a)) for a in A][::-1] + [(R * (1 - math.cos(a)), w - R + R * math.sin(a)) for a in A]
+    V = [(x, y, z) for d, y in S_ for x, z in inset(P, d)]; F = [(i * N + j, i * N + (j + 1) % N, (i + 1) * N + (j + 1) % N, (i + 1) * N + j) for i in range(len(S_) - 1) for j in range(N)]
+    p.append(rl(msh_(V, F, M[m])))
+    for k in (0, len(S_) - 1): q = [(V[k * N + j][0], V[k * N + j][2]) for j in range(N)]; y = V[k * N][1]; p.append(rl(yp(q, min(y, y - .3 * (1 if y > 0 else -1)), max(y, y - .3 * (1 if y > 0 else -1)), M[m])))
+def lip(p, H, Y, Rf, D, m, n=9, e=.5):                                                                          # rolled lip round a hole: Rf(angle) = how far the roll reaches out, D = how deep it goes
+    P = cw_([tuple(map(float, q)) for q in Q_(H, Y)]); P = np.array(P); c = P.mean(0); t = np.roll(P, -1, 0) - np.roll(P, 1, 0); t /= np.linalg.norm(t, axis=1)[:, None]; nr = np.c_[t[:, 1], -t[:, 0]]; r = np.array([Rf(math.atan2(*(q - c)[::-1])) for q in P]); N = len(P)
+    K = [(1 - math.sin(a), 1 - math.cos(a)) for a in np.linspace(0, math.pi / 2, n)]
+    for s in BOTH:
+        R_ = [(P + nr * (r * f)[:, None], s * (Y - D * g)) for f, g in K] + [(P, s * (Y - D - 3)), (P + nr * (r + e)[:, None], s * (Y - D - 3)), (P + nr * (r + e)[:, None], s * (Y + .02))]
+        V = [(x, y, z) for q, y in R_ for x, z in q]; L = len(R_); p.append(rl(msh_(V, [(i * N + j, i * N + (j + 1) % N, ((i + 1) % L) * N + (j + 1) % N, ((i + 1) % L) * N + j) for i in range(L) for j in range(N)], M[m])))
+    return [tuple(q) for q in P + nr * r[:, None]]
+
+def pf(T):                                                                                                     # body section law: rows (x, [(half width, z) from keel to crown]), blended along the bore
+    X_s = [-r[0] for r in T]; A = np.array([r[1] for r in T], float)
+    def f(x, d=0):
+        H = [(float(np.interp(-x, X_s, A[:, k, 0])), float(np.interp(-x, X_s, A[:, k, 1]))) for k in range(A.shape[1])]; n = len(H); H = [(w + d, z + (d if i == n - 1 else -d if i == 0 else 0)) for i, (w, z) in enumerate(H)]; return [(x, y, z) for y, z in H + [(-y, z) for y, z in H[::-1]]]
+    return f
+HGF = tabf([(0, 22.8, 52, -16, 20.4, 3), (-900, 22.8, 52, -16, 20.4, 3)])
+HPF = tabf([(-540, 23.6, 53, -12, 20.6, 4), (-640, 23.8, 55, -12, 20.6, 4)])
+def _hs(zs, zt):                                                                                               # receiver section: upright flank, crisp shoulder line, dished flute, rounded crown
+    return [(21.4, -12), (24, -7), (24, zs - 6), (23.8, zs - 2.4), (22.8, zs - .5), (21, zs + .5), (18.6, zs + 1.), (16.6, zs + 1.9), (15.2, zs + 3.6), (14.4, zt - 5.4), (13, zt - 2.4), (10.4, zt - .6), (6, zt)]
+RCF = pf([(-556, _hs(35, 51)), (-581, _hs(38, 52)), (-610, _hs(45, 56.6)), (-638, _hs(51, 63)), (-665, _hs(56.4, 69)), (-690, _hs(56.6, 70)), (-722, _hs(55.6, 70)), (-900, _hs(55.6, 70))])
+LOF = pf([(0, [(9, -55), (15.6, -52.6), (19, -45), (19.4, -30), (19.4, 0)]), (-900, [(9, -55), (15.6, -52.6), (19, -45), (19.4, -30), (19.4, 0)])])
+def lx_(x, L, y, z, m, n=40, S=(0,)): return [rl(axl((x, s * y if s else y, z), (-1, 0, 0), L, M[m], n)) for s in S]
+def rod_(p, x0, x1, y, z, r, m, n=28, S=BOTH, c=.6): p += lx_(x0, [(0, 0), (0, r - c), (c, r), (x0 - x1 - c, r), (x0 - x1, r - c), (x0 - x1, 0)], y, z, m, n, S)
+def helix(x0, x1, y, z, r, turns, w, m, a0=0, n=60, S=(1,), k=6): return [rl(tubes([[(x0 + (x1 - x0) * i / n, s * (y + r * math.cos(a0 + 2 * math.pi * turns * i / n)), z + r * math.sin(a0 + 2 * math.pi * turns * i / n)) for i in range(n + 1)]], w, M[m], k)) for s in S]
+def braid(p, x0, x1, y, z, r, S=BOTH, pitch=26., k=5, z1=None):                                                     # lit plasma rope: strands lying side by side, glowing, pale and dark ones in turn
+    z1 = z if z1 is None else z1; pitch = r * 8.5; N_ = max(12, int(abs(x1 - x0) / pitch * 16)); n = 36; seq = ('vio', 'pnk', 'vio', 'cbd', 'vio', 'cbl', 'cbd', 'vio', 'cbd'); at = lambda i, a: (x0 + (x1 - x0) * i / N_, y + r * .88 * math.cos(a), z + (z1 - z) * i / N_ + r * .88 * math.sin(a))
+    for s in S:
+        p.append(rl(tubes([[(x0 + (x1 - x0) * i / 6, s * y, z + (z1 - z) * i / 6) for i in range(7)]], r * .88, M['cbd'], 14)))
+        for m in ('vio', 'pnk', 'cbl', 'cbd'):
+            J_ = [j for j in range(n) if seq[j % 9] == m]; q = rl(tubes([[(c[0], s * c[1], c[2]) for c in (at(i, 2 * math.pi * (j / n + i * abs(x1 - x0) / N_ / pitch)) for i in range(N_ + 1))] for j in J_], r * {'vio': .092, 'pnk': .07, 'cbl': .072, 'cbd': .082}[m], M[m], 4)); (GLW if m == 'vio' else p).append(q)
+def obx(A, B, w, h, m, b=1.2, w1=None, h1=None, segs=1):                                                       # square bar between two points in space
+    A, B = np.array(A, float), np.array(B, float); d = (B - A) / np.linalg.norm(B - A); u = np.cross(d, [0, 0, 1.]); u /= np.linalg.norm(u); v = np.cross(u, d); w1 = w1 or w; h1 = h1 or h
+    return bevel(tidy(hull3([tuple(C + u * a * W + v * c * H) for C, W, H in ((A, w, h), (B, w1, h1)) for a in (-1, 1) for c in (-1, 1)], M[m])), b, segs, 24)
+mir = lambda q: (q[0], -q[1], q[2])
+def knot(p, T, P, st=9., w=1.1, m='gol', h=.35, bg='kkk'):                                                      # traced panel: black ground, gold border, packed knotwork
+    if bg: sheet(p, T, P, .16, bg)
+    gl(p, T, P + P[:1], 1.7, .45, m, 0); fil3(p, T, inset(P, 1.5), w * .86, st * 1.05, m)
+def chain(p, T, A, B, n, a, w=1.1, m='gol'):                                                                   # woven border band between two photo points
+    A, B = np.array(A, float), np.array(B, float); d = B - A; N_ = np.array([-d[1], d[0]]) / np.hypot(*d)
+    for k in (0, math.pi): on(p, T, [tuple(A + d * i / (n * 6) + N_ * a * math.sin(math.pi * i / 6 + k)) for i in range(n * 6 + 1)], w, m, .3)
+from mathutils.geometry import delaunay_2d_cdt as _cdt
+def patch(p, T, P, h, m, holes=(), g=5., S=BOTH, sk=.5):                                                          # photo outline draped on the wall as one closed skin: any shape, holes allowed, follows the curve
+    L = [P] + list(holes); V_, E_ = [], []
+    for q in L:
+        d = []
+        for a, b in zip(q, q[1:] + q[:1]): n = max(1, int(math.dist(a, b) / g)); d += [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n)]
+        k = len(V_); V_ += d; E_ += [(k + i, k + (i + 1) % len(d)) for i in range(len(d))]
+    nb = len(V_); U = [a for a, _ in P]; W_ = [b for _, b in P]; inn = lambda u, v: inpoly(P, u, v) and not any(inpoly(q, u, v) for q in holes)
+    if g < 90: V_ += [(u, v) for u in np.arange(min(U) + g / 2, max(U), g) for v in np.arange(min(W_) + g / 2, max(W_), g) if inn(u, v) and min(math.hypot(u - a, v - b) for a, b in V_[:nb]) > g * .4]
+    vv, _, ff, *_r = _cdt([Vector(q) for q in V_], E_, [], 0, 1e-4); C = [tuple(q) for q in vv]; F = [f for f in ff if inn(sum(C[i][0] for i in f) / 3, sum(C[i][1] for i in f) / 3)]; H = []
+    for c in C:
+        try: q, n = hit2(T, *c)
+        except Exception: q = None
+        H.append(None if q is None else (np.array(q), np.array(n)))
+    F = [f for f in F if all(H[i] is not None for i in f)]; ed = _cn(tuple(sorted((f[i], f[(i + 1) % 3]))) for f in F for i in range(3)); N_ = len(C); Z = np.zeros(3); top = [(h_[0] + h_[1] * h) if h_ else Z for h_ in H]; bot = [(h_[0] - h_[1] * sk) if h_ else Z for h_ in H]
+    G = [tuple(f) for f in F] + [tuple(N_ + i for i in f[::-1]) for f in F] + [(f[(i + 1) % 3], f[i], N_ + f[i], N_ + f[(i + 1) % 3]) for f in F for i in range(3) if ed[tuple(sorted((f[i], f[(i + 1) % 3])))] == 1]
+    for s in S:
+        o = msh_([(q[0], s * q[1], q[2]) for q in top + bot], [f if s > 0 else f[::-1] for f in G], M[m]); b_ = bmesh.new(); b_.from_mesh(o.data); bmesh.ops.delete(b_, geom=[v for v in b_.verts if not v.link_faces], context='VERTS'); bmesh.ops.recalc_face_normals(b_, faces=b_.faces); b_.to_mesh(o.data); b_.free(); p.append(rl(o))
+def taper(p, T, L, w0, w1, m='gol', h=.55, n=5, ball=0., S=BOTH):                                                 # engraved stroke that swells and thins like a graver cut, rounded back, optional curled ball end
+    if m in ('gol', 'gdk') and h > .25: w0, w1, h, ball = w0 * 1.02 + .2, w1 * 1.0 + .2, h * 1.6, ball * 1.1
+    P = np.array(cr_(L, n) if n else L, float); k = np.r_[True, np.hypot(*np.diff(P, axis=0).T) > .05]; P = P[k]; N_ = len(P); t = np.gradient(P, axis=0); t /= np.hypot(t[:, 0], t[:, 1])[:, None] + 1e-9; nn = np.c_[-t[:, 1], t[:, 0]]; D = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; D /= D[-1]; R = []
+    for i in range(N_):
+        w = (w0 + (w1 - w0) * D[i]) / 2; r = []
+        for a, hh in ((-1, -.25), (-.62, .72), (0, 1.), (.62, .72), (1, -.25)):
+            try: q, nv = hit2(T, *(P[i] + nn[i] * w * a)); r.append(np.array(q) + np.array(nv) * h * hh)
+            except Exception: r = None; break
+        if r: R.append(r)
+    if len(R) < 2: return
+    if m in ('gol', 'cop') and h > .5:                                                                          # dark burr line left along both sides of the cut
+        U_ = []
+        for i in range(N_):
+            w = (w0 + (w1 - w0) * D[i]) / 2 + .6
+            try: U_.append([np.array(q) + np.array(nv) * .07 for q, nv in (hit2(T, *(P[i] + nn[i] * w * a)) for a in (-1, 0, 1))])
+            except Exception: pass
+        if len(U_) > 1:
+            for s in S: p.append(rl(msh_([(q[0], s * q[1], q[2]) for r in U_ for q in r], [f if s > 0 else f[::-1] for i in range(len(U_) - 1) for j in (0, 1) for f in [(i * 3 + j, i * 3 + j + 1, i * 3 + j + 4, i * 3 + j + 3)]], M['bur'])))
+            for o in p[-len(S):]:
+                b_ = bmesh.new(); b_.from_mesh(o.data)
+                if sum(f.normal.y * f.calc_area() for f in b_.faces) * (1 if sum(v.co.y for v in b_.verts) > 0 else -1) < 0: bmesh.ops.reverse_faces(b_, faces=b_.faces); b_.to_mesh(o.data)
+                b_.free()
+    V = [tuple(q) for r in R for q in r]; F = [(i * 5 + j, i * 5 + j + 1, i * 5 + j + 6, i * 5 + j + 5) for i in range(len(R) - 1) for j in range(4)] + [(0, 1, 2, 3, 4), tuple(range(len(V) - 5, len(V)))[::-1]]
+    for s in S:
+        o = msh_([(a, s * b, c) for a, b, c in V], F, M[m]); b_ = bmesh.new(); b_.from_mesh(o.data); bmesh.ops.recalc_face_normals(b_, faces=b_.faces); b_.to_mesh(o.data)
+        if b_.faces and sum(f.normal.y * f.calc_area() for f in b_.faces) * s < 0: bmesh.ops.reverse_faces(b_, faces=b_.faces); b_.to_mesh(o.data)
+        b_.free(); p.append(rl(o))
+    if ball: c = P[-1]; pad(p, T, c[0], c[1], ball, ball, h * 1.1, m, 10, 0, S)
+def scro(p, T, L, **k):                                                                                        # list of (points, start width, end width[, ball])
+    for q in L: taper(p, T, q[0], q[1], q[2], ball=q[3] if len(q) > 3 else 0, **k)
+def curl_(p, T, c, r, a0, k, tn=1.15, w0=2.4, w1=1.2, ball=1.7, m='gol'): taper(p, T, spir(c, r, a0, tn, k, 20, .2), w0, w1, m, n=0, ball=ball)
+
+_wt0 = wt
+def wt(t, c, ex, ez, h, m, th=.35, jm=1.0):                                                                    # same lettering in a slim DIN face, a touch of tracking
+    fl_ = bpy.data.fonts.load; F_ = 'C:/Windows/Fonts/bahnschrift.ttf'
+    cu = bpy.data.curves.new('wt', 'FONT'); cu.body = t; cu.size = h * 1.38; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.extrude = th; cu.resolution_u = 2; cu.space_character = 1.08; cu.font = fl_(F_, check_existing=True)
+    ob = bpy.data.objects.new('wt', cu); bpy.context.scene.collection.objects.link(ob); bpy.context.view_layer.update(); me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); ex, ez = _nv(ex), _nv(ez); n = np.cross(ex, ez)
+    V = [tuple(at3(*(np.array(c, float) + ex * v.co.x * jm + ez * v.co.y + n * v.co.z))) for v in me.vertices]; F = [tuple(q.vertices) for q in me.polygons]; ob.to_mesh_clear(); bpy.data.objects.remove(ob); o = mat(_mesh('wt', V, F, m), m); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-6); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.to_mesh(o.data); bm.free(); return o
+def blade_(p, P, Y, w, R, m): q = pill(Q_(cr_(P, 3, 1), Y), w, R, m, 6); p += q if isinstance(q, (list, tuple)) else [q]
+
+# ---- PROPER USE: shoulder launcher. px outlines through the solved camera, round parts in real mm
+def smooth_ang(o):                                                                                            # same as shade-smooth-by-angle (0.6 rad), straight on the mesh: no scene-wide operator
+    b = bmesh.new(); b.from_mesh(o.data)
+    for f in b.faces: f.smooth = True
+    for e in b.edges: e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(9) <= .6
+    b.to_mesh(o.data); b.free(); return o
+HL = lambda *a: rl(loftc(*a))
+def RZ(P, r):                                                                                                 # photo px -> (x, z) where the ray meets a tube of radius r round the bore
+    o = []
+    for u, v in P:
+        R = CAM.ray(u, v); k = np.array([CAM.Y @ R, CAM.Z @ R]); T = -np.array([CAM.Y @ CAM.T, CAM.Z @ CAM.T]); A = k @ k; B = 2 * k @ T; D = max(0, B * B - 4 * A * (T @ T - r * r)); q = R * (-B - math.sqrt(D)) / (2 * A) - CAM.T; o.append((float(CAM.X @ q), float(CAM.Z @ q)))
+    return o
+def cpt(x, a, r): a = math.radians(a); return (x, r * math.cos(a), r * math.sin(a))
+def cst(p, L, w, r, h, m, sk=.4, cl=False):                                                                   # raised bar on the tube: path in (x, degrees), square shoulders with a small chamfer
+    P = np.array([(x, math.radians(a) * r) for x, a in L], float); t = np.gradient(P, axis=0) if len(P) > 2 else np.repeat([P[1] - P[0]], 2, 0); t /= np.hypot(*t.T)[:, None]; n = np.c_[-t[:, 1], t[:, 0]]
+    if len(P) > 2:
+        for i in range(1, len(P) - 1): a = P[i] - P[i - 1]; b = P[i + 1] - P[i]; a = a / np.hypot(*a); b = b / np.hypot(*b); q = np.array([-(a + b)[1], (a + b)[0]]); q = q / (np.hypot(*q) + 1e-9); n[i] = q / max(.45, q @ np.array([-a[1], a[0]]))
+    S_ = [[cpt(q[0], math.degrees(q[1] / r), rr) for q, rr in ((c + e * w / 2, r - sk), (c + e * w / 2, r + h * .6), (c + e * w * .36, r + h), (c - e * w * .36, r + h), (c - e * w / 2, r + h * .6), (c - e * w / 2, r - sk))] for c, e in zip(P, n)]
+    p.append(HL(S_, m))
+def cblk(p, x0, x1, a0, a1, r0, r1, m, b=.5, n=0):                                                            # curved block on the tube
+    n = n or max(2, int(abs(a1 - a0) / 5)); S_ = [[cpt(x0, a, r0), cpt(x0, a, r1 - b), cpt(x0 - b, a, r1), cpt(x1 + b, a, r1), cpt(x1, a, r1 - b), cpt(x1, a, r0)] for a in np.linspace(a0, a1, n + 1)]; p.append(HL(S_, m))
+def ctx(p, t, x0, x1, a, r, h, m, S=BOTH, th=.3):                                                             # lettering wrapped round the tube, reads right on both sides
+    for s in S:
+        cu = bpy.data.curves.new('ct', 'FONT'); cu.body = t; cu.size = h * 1.38; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.extrude = th; cu.resolution_u = 2; cu.font = bpy.data.fonts.load('C:/Windows/Fonts/bahnschrift.ttf', check_existing=True); ob = bpy.data.objects.new('ct', cu); bpy.context.scene.collection.objects.link(ob); bpy.context.view_layer.update(); me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+        X = [v.co.x for v in me.vertices]; k = abs(x1 - x0) / (max(X) - min(X)); V = []
+        for v in me.vertices: q = cpt((x0 + x1) / 2 - s * v.co.x * k, a + math.degrees(v.co.y / r), r + v.co.z); V.append((q[0], s * q[1], q[2]))
+        F = [tuple(q.vertices) for q in me.polygons]; ob.to_mesh_clear(); bpy.data.objects.remove(ob); o = msh_(V, F, M[m]); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-6); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.to_mesh(o.data); bm.free(); p.append(rl(o))
+def ring_(p, x, L, m, n=72): p.append(lxt(x, L, 0, m, n))
+def drape(p, T, P, h, m, holes=(), e=1.2, g=6., S=BOTH, m2=None):                                              # thick plate following the tube with a stepped, lit edge
+    patch(p, T, P, h * .72, m, holes, g, S)
+    for q in [P] + list(holes): taper(p, T, q + q[:1], e, e, m2 or 'edg', h * .84, 0, S=S)
+def flat_(p, P, Y, h, m, b=.3, S=BOTH, sk=.6):                                                                 # flat raised plate on a side wall
+    for s in S: Q = Q_(P, Y); p.append(bevel(yp(Q, min(s * (Y - sk), s * (Y + h)), max(s * (Y - sk), s * (Y + h)), M[m]), b, 1, 28))
+def hexs(p, u, v, Y, r, m='stl', S=BOTH):                                                                     # pan screw on a flat wall
+    x, z = q2(u, v, Y)
+    for s in S: p.append(rl(axl((x, s * (Y - .4), z), (0, s, 0), [(0, 0), (0, r), (.9, r), (1.3, r * .8), (1.3, r * .55), (.5, r * .5), (.5, 0)], M[m], 20))); p.append(rl(axl((x, s * (Y - .5), z), (0, s, 0), [(0, r * 1.02), (0, r * 1.3), (.7, r * 1.3), (.7, r * 1.02), (0, r * 1.02)], M['blk'], 20)))
+def tube_o(r, x0, x1, m='prl', n=72): return lxt(x0, [(0, 0), (0, r), (x0 - x1, r), (x0 - x1, 0)], 0, m, n)
+def pth(P, Y): return [q3(u, v, Y) for u, v in P]
+def rod(p, P, Y, r, m, n=10, sm=4, S=BOTH):                                                                   # pipe through photo points at depth Y
+    L = cr3(pth(P, Y), sm) if sm and len(P) > 2 else pth(P, Y)
+    for s in S: p.append(rl(tubes([[(a, s * b, c) for a, b, c in L]], r, M[m], n)))
+
+def ftx(p, t, a, b, Y, h, m, bold=.16, S=BOTH):                                                               # bold flat lettering between two photo points, stretched to fit
+    A = np.array(q2(*a, Y)); B = np.array(q2(*b, Y)); d = B - A; L_ = np.hypot(*d); d /= L_; c = (A + B) / 2
+    for s in S:
+        cu = bpy.data.curves.new('ft', 'FONT'); cu.body = t; cu.size = h * 1.38; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.extrude = .15; cu.offset = bold; cu.resolution_u = 2; cu.font = bpy.data.fonts.load('C:/Windows/Fonts/bahnschrift.ttf', check_existing=True); ob = bpy.data.objects.new('ft', cu); bpy.context.scene.collection.objects.link(ob); bpy.context.view_layer.update(); me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+        X = [v.co.x for v in me.vertices]; k = L_ / (max(X) - min(X)); n = np.array([d[1], -d[0]]); n = n if n[1] > 0 else -n; V = []
+        for v in me.vertices: q = c + d * v.co.x * k * s + n * v.co.y; V.append((q[0], s * (Y + v.co.z), q[1]))
+        F = [tuple(q.vertices) for q in me.polygons]; ob.to_mesh_clear(); bpy.data.objects.remove(ob); o = msh_(V, F, M[m]); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-6); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.to_mesh(o.data); bm.free(); p.append(rl(o))
+def secs(p, L, m, b=0): o = HL(L, m); p.append(bevel(o, b, 2, 30) if b else o)
+def limb(p, rows, m, e=2.5, n=44, sm=5):                                                                      # grip lofted from cross-sections: front/back silhouette points (photo px) + half width; thickness seen by the camera is taken off
+    K = cr3([(a, b, c) for a, b, c, d, w in rows], sm); K2 = cr3([(d, w, 0) if 0 else (d, w, 0) for a, b, c, d, w in rows], sm); L = []
+    for (fu, fv, bu), (bv_, w, _) in zip(K, K2):
+        a, b = np.array(q2(fu, fv, 0)), np.array(q2(bu, bv_, 0)); c = (a + b) / 2; h = (b - a) / 2; A = np.hypot(*h); k = max(A * .45, math.sqrt(max(A * A - (.70 * w) ** 2, 1))) / A; h = h * k; r = []
+        for t in np.linspace(0, 2 * math.pi, n, endpoint=False): cs, sn = math.cos(t), math.sin(t); q = c + h * math.copysign(abs(cs) ** (2 / e), cs); r.append((q[0], w * math.copysign(abs(sn) ** (2 / e), sn), q[1]))
+        L.append(r)
+    o = HL(L, m); p.append(o); return o
+def knurl(p, T, P, st, w, m, h, S=BOTH, a1=52, a2=-52):                                                       # raised diamond mesh clipped to an outline
+    for a in (a1, a2):
+        d = np.array([math.cos(math.radians(a)), math.sin(math.radians(a))]); n = np.array([-d[1], d[0]]); C = np.mean(P, 0); R_ = max(math.dist(q, C) for q in P)
+        for o in np.arange(-R_, R_, st):
+            run = []
+            for t in np.arange(-R_, R_ + 3, 3.):
+                q = C + n * o + d * t; ok = inpoly(P, *q)
+                if ok: run.append(tuple(q))
+                if (not ok or t >= R_) and run:
+                    if len(run) > 1: taper(p, T, run, w, w, m, h, 0, S=S)
+                    run = []
+def hs2(H): return H + [(-y, z) for y, z in H[::-1] if abs(y) > 1e-6]                                          # half section -> full
+def lofx(p, ST, m, b=0, segs=2, a=30):                                                                       # loft through half sections along the gun
+    o = HL([[(x, y, z) for y, z in hs2(H)] for x, H in ST], m); o = bevel(o, b, segs, a) if b else o; p.append(o); return o
+def ed(p, P, Y, r, m, S=BOTH, cl=True):                                                                      # fine lit edge along an outline on a flat wall
+    L = [q3(u, v, Y) for u, v in P]; L = L + L[:1] if cl else L
+    for s in S: p.append(rl(tubes([[(a, s * b, c) for a, b, c in L]], r, M[m], 6)))
+def bolt_(p, u, v, Y, r, m='chd', S=BOTH):                                                                   # dished pan bolt with a hex, seated in a dark ring
+    x, z = q2(u, v, Y)
+    for s in S:
+        p.append(rl(axl((x, s * (Y - .5), z), (0, s, 0), [(0, r * 1.02), (0, r * 1.28), (.75, r * 1.28), (.75, r * 1.02), (0, r * 1.02)], M['blk'], 28)))
+        p.append(rl(axl((x, s * (Y - .4), z), (0, s, 0), [(0, 0), (0, r), (.9, r), (1.7, r * .84), (2.1, r * .6), (2.1, r * .44), (1.1, r * .4), (1.1, 0)], M[m], 28)))
+        p.append(rl(axl((x, s * (Y + .2), z), (0, s, 0), [(0, 0), (0, r * .3), (1.1, r * .3), (1.1, 0)], M['blk'], 6)))
+def lamp(p, G, T, a, b, w, blue=True, h=.5, S=BOTH):                                                          # light bar: coloured bed, bright core
+    if blue: patch(p, T, stad(a, b, w * .66), h * .86, 'hal', g=6., S=S)
+    patch(G, T, stad(a, b, w * .4), h * 1.12, 'cya' if blue else 'whi', g=6., S=S)
+def stad(a, b, r, n=8):                                                                                       # pill outline in photo px round the line a-b
+    t = math.atan2(b[1] - a[1], b[0] - a[0]); return [(a[0] + r * math.cos(t + math.pi / 2 + math.pi * i / n), a[1] + r * math.sin(t + math.pi / 2 + math.pi * i / n)) for i in range(n + 1)] + [(b[0] + r * math.cos(t - math.pi / 2 + math.pi * i / n), b[1] + r * math.sin(t - math.pi / 2 + math.pi * i / n)) for i in range(n + 1)]
+def limb(p, rows, m, e=2.5, n=44, sm=5, kf=1.02):                                                             # grip lofted from cross-sections, camera thickness taken off in full
+    K = np.array(cr5(rows, sm)); L = []
+    for fu, fv, bu, bv_, w in K:
+        a, b = np.array(q2(fu, fv, 0)), np.array(q2(bu - 3, bv_, 0)); c = (a + b) / 2; h = (b - a) / 2; A = np.hypot(*h); k = max(A * .45, math.sqrt(max(A * A - (kf * w * .62) ** 2, 1)) - .35) / A; h = h * k; q_ = []
+        for t in np.linspace(0, 2 * math.pi, n, endpoint=False): cs, sn = math.cos(t), math.sin(t); q = c + h * math.copysign(abs(cs) ** (2 / e), cs); q_.append((q[0], w * math.copysign(abs(sn) ** (2 / e), sn), q[1]))
+        L.append(q_)
+    o = HL(L, m); p.append(o); return o
+def dots(p, T, P, st, r, h, m, S=BOTH, sk=.62):                                                                # stippled grip: hex grid of small domes on the real skin
+    U = [a for a, _ in P]; W = [b for _, b in P]; R0 = []; v, k = min(W), 0
+    while v < max(W):
+        u = min(U) + (k % 2) * st / 2
+        while u < max(U):
+            if inpoly(P, u, v):
+                try: R0.append(hit2(T, u, v))
+                except Exception: pass
+            u += st
+        v += st * .87; k += 1
+    for s in S:
+        V, F = [], []
+        for q, n in R0:
+            if q is None: continue
+            q, n = np.array(q), np.array(n); a = np.cross(n, (0, 0, 1.)); a /= np.linalg.norm(a) + 1e-9; b = np.cross(n, a); i0 = len(V)
+            for f, e in ((1, -.15), (sk, h)):
+                for j in range(6): t = j * math.pi / 3; g = q + (a * math.cos(t) + b * math.sin(t)) * r * f + n * e; V.append((g[0], s * g[1], g[2]))
+            F += [(i0 + j, i0 + (j + 1) % 6, i0 + 6 + (j + 1) % 6, i0 + 6 + j) for j in range(6)] + [tuple(range(i0 + 6, i0 + 12))]
+        o = msh_(V, F, M[m]); b_ = bmesh.new(); b_.from_mesh(o.data); bmesh.ops.recalc_face_normals(b_, faces=b_.faces); b_.to_mesh(o.data); b_.free(); p.append(o)
+def clipv(P, f):                                                                                             # keep the part of an outline where f(u, v) > 0
+    o = []
+    for a, b in zip(P, P[1:] + P[:1]):
+        fa, fb = f(*a), f(*b)
+        if fa > 0: o.append(a)
+        if (fa > 0) != (fb > 0): t = fa / (fa - fb); o.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+    return o
+se = lambda c, e=.74: math.copysign(abs(c) ** e, c)
+def cr5(K, n=5):                                                                                             # smooth rows of any width
+    A = np.array([2 * np.array(K[0], float) - K[1]] + [np.array(k, float) for k in K] + [2 * np.array(K[-1], float) - K[-2]]); o = []
+    for i in range(1, len(A) - 2):
+        a, b, c, d = A[i - 1:i + 3]; o += [tuple(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)) for t in [j / n for j in range(n)]]
+    return o + [tuple(A[-2])]
+# every gold stroke of the photo, px, traced from 8-9x zooms. BL_ = borders, FL_ = scrolls; keys = the surface they sit on
+def soft(P, n, lim=57):                                                                                       # smooth curve that keeps the real corners
+    o = []; i0 = 0; P = [tuple(q) for q in P]; D_ = [math.dist(a, b) for a, b in zip(P, P[1:])]; P = [(a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k) for j, (a, b) in enumerate(zip(P, P[1:])) for k in [int(D_[j] / 5) if D_[j] > 14 and D_[j] > 2.3 * min(D_[max(0, j - 1):j + 2]) else 1] for i in range(k)] + [P[-1]]
+    for i in range(1, len(P)):
+        c = i == len(P) - 1
+        if not c: a, b = np.subtract(P[i], P[i - 1]), np.subtract(P[i + 1], P[i]); c = math.degrees(abs(math.atan2(a[0] * b[1] - a[1] * b[0], a @ b))) > lim and min(np.hypot(*a), np.hypot(*b)) > 4.9
+        if c: q = P[i0:i + 1]; q = cr_(q, n) if len(q) > 2 else q; o += q[:-1]; i0 = i
+    return o + [P[-1]]
+def vg(p, T, P, w=1.7, h=.17, m='gld', sm=4, bur=1.3, end=.45, S=BOTH):                                        # gold inlay hairline: dark cut under a low lit ridge, tapering at both ends
+    L = np.array(soft(P, sm) if sm and len(P) > 2 else P, float); L = np.array([a + (b - a) * i / k for a, b in zip(L, L[1:]) for k in [max(1, int(np.hypot(*(b - a)) / 4.5))] for i in range(k)] + [L[-1]]); k = np.r_[True, np.hypot(*np.diff(L, axis=0).T) > .15]; L = L[k]; K_ = [L[0]]
+    for i in range(1, len(L) - 1):                                                                            # drop points a straight run does not need
+        a, b = L[i] - K_[-1], L[i + 1] - L[i]
+        if abs(math.atan2(a[0] * b[1] - a[1] * b[0], a @ b)) > .07 or np.hypot(*a) + np.hypot(*b) > 5: K_.append(L[i])
+    L = np.array(K_ + [L[-1]])
+    if len(L) < 2: return
+    cl = math.dist(L[0], L[-1]) < .6; t = np.gradient(L, axis=0)
+    for i in range(1, len(L) - 1): a, b = L[i] - L[i - 1], L[i + 1] - L[i]; t[i] = a / np.hypot(*a) + b / np.hypot(*b)
+    if cl: a, b = L[-1] - L[-2], L[1] - L[0]; t[0] = t[-1] = a / np.hypot(*a) + b / np.hypot(*b)
+    t /= np.hypot(*t.T)[:, None] + 1e-9; n = np.c_[-t[:, 1], t[:, 0]]; mt = np.ones(len(L))
+    for i in range(1, len(L) - 1): a = L[i] - L[i - 1]; a = a / np.hypot(*a); mt[i] = min(1.6, 1 / max(.5, abs(n[i] @ np.array([-a[1], a[0]]))))
+    D = np.r_[0, np.cumsum(np.hypot(*np.diff(L, axis=0).T))]; e = np.ones(len(L)) if end >= 1 else np.clip(np.minimum(D, D[-1] - D) / 5., 0, 1) * (1 - end) + end; runs = [[]]
+    for i in range(len(L)):
+        try: hs = [hit2(T, *(L[i] + n[i] * mt[i] * o)) for o in (-w * e[i] / 2 - bur / 2, -w * e[i] / 2, 0, w * e[i] / 2, w * e[i] / 2 + bur / 2)]; assert all(q[0] is not None and q[0][1] > .05 for q in hs); hs = [(np.array(q), np.array(v)) for q, v in hs]
+        except Exception: runs.append([]); continue
+        if runs[-1] and np.linalg.norm(runs[-1][-1][2][0] - hs[2][0]) > 14: runs.append([])
+        runs[-1].append(hs)
+    for R in runs:
+        if len(R) < 2: continue
+        for mm, V, c in (('bur', [q + v * .07 for r in R for q, v in (r[0], r[4])], 2), (m, [q + v * d for r in R for (q, v), d in ((r[1], .1), (r[2], h + .1), (r[3], .1))], 3)):
+            F = [(i * c + j, i * c + j + 1, i * c + j + c + 1, i * c + j + c) for i in range(len(R) - 1) for j in range(c - 1)]
+            for s in S:
+                o = msh_([(q[0], s * q[1], q[2]) for q in V], F, M[mm]); b_ = bmesh.new(); b_.from_mesh(o.data); nn = sum((Vector(R[0][2][1]) * Vector((1, s, 1))).dot(f.normal) if 0 else (f.normal.y * s) for f in b_.faces)
+                nn = sum(f.normal.dot(Vector((R[min(i // (c - 1), len(R) - 1)][2][1][0], s * R[min(i // (c - 1), len(R) - 1)][2][1][1], R[min(i // (c - 1), len(R) - 1)][2][1][2]))) for i, f in enumerate(b_.faces))
+                if nn < 0: bmesh.ops.reverse_faces(b_, faces=b_.faces); b_.to_mesh(o.data)
+                b_.free(); p.append(o)
+def orn(p, T, k):
+    for L in BL_[k]: vg(p, T, L, 1.5, .18, sm=3, end=1)
+    for L in FL_[k]: (vg(p, T, cr_(L, 5) if len(L) > 2 else L, 1.25, .2, sm=0) if k in ('grp', 'cov', 'rcv') else vg(p, T, L, 1.32, .17, sm=4))
+def lit(p, T, a, b, r, G=None, m='cya', bed='hal', k=1.75, h=.45):                                              # light pill: dark cut, coloured rim, bright core
+    if bed: patch(p, T, stad(a, b, r * k * 1.14), .12, 'blk', g=5.); patch(p, T, stad(a, b, r * k), h * .6, bed, g=5.)
+    patch(GLW if G is None else G, T, stad(a, b, r), h, m, g=5.)
+def seam(p, T, L, w=1.3, m='blk', lit_='slh', off=(.9, 1.)):                                                   # panel gap with its bright far edge
+    vg(p, T, L, w, .03, m, 0, .01, 1); vg(p, T, [(u + off[0], v + off[1]) for u, v in L], w * .7, .06, lit_, 0, .01, 1)
+def brush_(m, lo=.8, hi=1.1):                                                                                # fine brushed grain along the gun, in colour and in shine
+    nt = m.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (16, 3400, 3400); ns = nt.nodes.new('ShaderNodeTexNoise'); ns.inputs['Scale'].default_value = 1.; ns.inputs['Detail'].default_value = 3.; nt.links.new(tc.outputs['Object'], mp.inputs[0]); nt.links.new(mp.outputs[0], ns.inputs['Vector'])
+    for sk, l, h in (('Base Color', lo, hi), ('Roughness', 1.2, .82)):
+        mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value = .3; mr.inputs[2].default_value = .7; mr.inputs[3].default_value = l; mr.inputs[4].default_value = h; nt.links.new(ns.outputs[0], mr.inputs[0]); k = b.inputs[sk]; src = k.links[0].from_socket if k.links else None
+        if sk == 'Base Color':
+            vm = nt.nodes.new('ShaderNodeVectorMath'); vm.operation = 'SCALE'; nt.links.new(mr.outputs[0], vm.inputs['Scale'])
+            if src: nt.links.new(src, vm.inputs[0])
+            else: vm.inputs[0].default_value = k.default_value[:3]
+            nt.links.new(vm.outputs[0], k)
+        else:
+            mm = nt.nodes.new('ShaderNodeMath'); mm.operation = 'MULTIPLY'; nt.links.new(mr.outputs[0], mm.inputs[1])
+            if src: nt.links.new(src, mm.inputs[0])
+            else: mm.inputs[0].default_value = k.default_value
+            nt.links.new(mm.outputs[0], k)
+
+
+# traced from 5-7x zooms of the photo (px). BL = borders, FL = engraving
+BL_ = {'nos': [[(71.6,330.6),(100,329),(114,328),(122,330),(130,335),(160,351),(200,371.6),(233,393),(80,404.5),(71.6,330.6)]],
+'rcv': [[(1010,254),(1010,247),(1054,244.4),(1062,246),(1080,251),(1100,256),(1112,256.4),(1164,252.6)],[(1010,254),(1022,256.6),(1027,262),(1029,280),(1028,318),(1046,316),(1156,307)],[(1084,252),(1082,259.6),(1060,262),(1044,268),(1036,280),(1035,298),(1039,310),(1046,316)],[(1202,304),(1316,295),(1317,267.6),(1304,266),(1292,260),(1282,253),(1279,264)]],
+'cov': [[(761,232),(771,238),(777,246),(780,252),(830,249.4),(870,247.4),(890,241),(921,234.6),(919,226),(914,218.6)],[(768,233.6),(776,240),(783,248.6),(830,246.2),(870,244),(890,237.8),(916,232),(914,226),(909,219)],[(935,230),(970,229.6),(966,222),(958,216)],[(935,230),(944,227),(950,222),(951,215)]],
+'grp': [[(1207,438.6),(1214,436),(1226,430),(1238,427),(1250,428),(1260,434),(1268,446),(1280,478),(1294,512),(1300,530),(1300,546),(1288,562)],[(1213,433),(1217,415),(1217,400),(1222,392.6),(1250,390),(1281,386),(1277,398),(1276,420),(1282,446),(1292,474),(1304,500),(1314,522),(1316,536),(1312,548),(1300,558),(1286,564)],[(1268,391),(1271,408),(1268,430)]]}
+FL_ = {'nos': [[(91,331),(98,341),(110,349),(124,353),(139,352.6),(131,361),(127,370),(125,378),(120,385),(115,389)],[(97,330),(104,339),(114,346),(127,348.6),(140,347),(149,345)],[(102,330),(109,337),(118,341.6),(130,343),(141,341.6)],
+ [(90,331),(86,336),(82,348),(90,360),(98,373)],[(83,331),(81,338),(79,344),(76,349)],[(76,353),(79,352),(82,356),(90,369)],[(76,361),(100,376),(120,389),(131,399.5)],[(77,368),(100,384),(125,399.5)],
+ [(80,383),(90,385),(97,391),(100,401.5)],[(80,389.6),(88,391.6),(93,396),(94.6,402)],[(80,395.6),(86,397),(89,402.6)],[(97,369),(104,368),(112,370)],[(97,374),(106,372.6),(115,370)],[(106,380),(118,367.6),(113,365),(109,370)],[(112,383.6),(124,370.6),(119,366),(113,365)],
+ [(119,366),(128,362),(134,355)],[(115,387),(123,379.6),(124,390)],[(126,385),(129,393),(134,399)],[(129,393),(134,393),(136,398)],[(152,349),(140,357),(133,368),(131,378),(133,390),(138,399)],[(156,351),(145,359),(138,370),(136,380),(138,390),(143,398.6)],[(139,386),(144,389),(149,398)],
+ [(156,352),(160,364),(163,373),(168,379),(162,386),(157,397.6)],[(162,354),(166,366),(172,376.6),(178,373),(185,366)],[(170,358),(174,373.6)],[(174,369.6),(181,364)],[(161,397),(167,387),(172,381.6),(178,386),(184,396)],[(168,396.6),(173,390),(180,396)],
+ [(190,370),(182,374),(178,381),(184,387),(188,392),(199,393)],[(206,378.6),(208,385),(207.4,394)],[(212,382),(212,393.6)],[(217,384),(218,392)],[(218,387),(224,391.6)]],
+'rcv': [[(1014,252),(1026,254),(1032,262),(1033,280),(1032,300),(1036,312)],[(1040,247),(1036,254),(1036,262)],[(1037,248),(1032,254)],[(1044,247),(1052,253),(1060,259),(1066,260)],[(1050,246),(1060,252),(1068,248)],[(1074,259),(1078,251),(1081,252),(1079,259)],[(1030,314),(1035,306),(1040,315)],[(1018,250),(1032,249.6)],
+ [(1238,271),(1244,282),(1240,300)],[(1242,271),(1249,284),(1244,300)],[(1246,270.6),(1256,281),(1264,290),(1276,288),(1286,276),(1293,270),(1300,276),(1303,285),(1301,296)],[(1252,271),(1260,280),(1262,286),(1272,284),(1280,275),(1290,268),(1281,262)],[(1284,257),(1294,268),(1304,272),(1316,270)],[(1290,260),(1300,270)],
+ [(1250,299),(1258,292),(1276,291),(1276,297)],[(1254,298.6),(1262,294.6),(1274,294)],[(1302,285),(1312,284),(1314,272)],[(1303,290),(1312,290),(1314,295)],[(1308,285),(1308,295)]],
+'cov': [[(784,248),(792,243),(797,238.6)],[(790,248),(797,241),(806,242),(820,248)],[(826,248),(836,240),(850,230)],[(834,247),(844,240),(853,230)],[(850,235),(862,231),(880,229),(900,230),(914,235)],[(861,227),(872,217)],[(866,227),(878,216)],[(866,228),(890,220),(912,219)],[(800,238),(830,235),(848,232)]],
+'grp': [[(1220,397),(1224,404),(1232,408),(1240,406)],[(1222,393),(1228,400),(1238,400),(1244,393)],[(1230,392),(1234,396),(1240,392)],[(1218,412),(1226,409),(1234,411)],[(1214,432),(1226,420),(1238,406)],[(1218,432),(1230,419),(1238,414)],[(1228,424),(1238,418),(1246,424),(1258,426)],
+ [(1253,401),(1246,397),(1240,404),(1240,414),(1248,420),(1257,422),(1260,414),(1256,406),(1250,411),(1245,408),(1250,403),(1258,401),(1264,408),(1265,420),(1263,430)],[(1254,398),(1262,395),(1268,404),(1270,416),(1266,432)],[(1248,391),(1243,396),(1238,406)],[(1256,393),(1264,392),(1267,398)],
+ [(1279,388),(1272,396)],[(1271,436),(1278,444)],[(1278,434),(1284,452)],
+ [(1278,464),(1284,463),(1290,470)],[(1280,468),(1287,469),(1292,478)],[(1282,474),(1288,475),(1293,483)],[(1283,479),(1289,481)],[(1286,487),(1291,483),(1297,488),(1299,498),(1296,508)],[(1292,498),(1295,506)],[(1296,514),(1302,500)],[(1299,518),(1305,505)],[(1302,522),(1309,512)],[(1303,526),(1312,520)],
+ [(1312,538),(1310,552),(1298,556)],[(1299,550),(1306,553)],[(1292,560),(1302,548)]]}
+# ---- ONE OF THE BEST, surface rework
+def cond(L, r, core=(.22, .74)):                                                                              # lit corrugated conduit: L = (u, v, depth y); violet skin, dense bright ribs, pale plasma core on the side you see
+    K = cr3([(*q2(u, v, y), y) for u, v, y in L], 8); K = np.array([(x, y, z) for x, z, y in K]); D = np.r_[0, np.cumsum(np.linalg.norm(np.diff(K, axis=0), axis=1))]; n = int(D[-1] / .5); t = np.linspace(0, D[-1], n); K = np.c_[[np.interp(t, D, K[:, i]) for i in range(3)]].T; d = np.gradient(K, axis=0); d /= np.linalg.norm(d, axis=1)[:, None]
+    e = np.cross(d, (0, 1., 0)); e /= np.linalg.norm(e, axis=1)[:, None]; f = np.cross(e, d); f *= np.sign(f[:, 1:2] + 1e-9)
+    at = lambda i, a, k: K[i] + (e[i] * math.sin(a) + f[i] * math.cos(a)) * r * k
+    for s in BOTH:
+        m_ = lambda q: (q[0], s * q[1], q[2]); PP.append(rl(tubes([[m_(q) for q in K[::3]] + [m_(K[-1])]], r * .93, M['pvi'], 16)))
+        R = []; k = max(3, int(D[-1] / (r * .43)))
+        for j in range(k): i = min(n - 2, int((j + .5) / k * n)); R.append([m_(at(i, a, 1.) + d[i] * r * .16 * math.sin(a)) for a in np.linspace(-1.9, 1.9, 11)])
+        GLW.append(rl(tubes(R, r * .085, M['vio'], 4))); i0, i1 = int(core[0] * n), int(core[1] * n); W = []
+        for a0, w, g in ((-.08, .03, .5), (.3, .03, 1.3), (-.46, .03, 2.1)): W.append([m_(at(i, a0 + w * math.sin(i * .2 + g), 1.0)) for i in range(i0, i1, 2)])
+        GDR.append(rl(tubes(W[:1], r * .13, M['pnk'], 6))); GDR.append(rl(tubes(W[1:], r * .05, M['pnk'], 4)))
+def core_():                                                                                                  # everything inside the lit windows
+    r = 8.2 * abs(q2(600, 320, 13)[0] - q2(500, 320, 13)[0]) / 100
+    for i, L in enumerate(([(213, 338, 5), (216, 327, 9), (228, 319, 12), (241, 327, 13), (255, 350, 13.5), (268, 369, 13), (279, 376, 12), (289, 370, 9), (292, 359, 5)], [(286, 334, 5), (289, 321, 9), (299, 312.6, 12), (311, 319, 13), (326, 344, 13.5), (339, 365, 13), (347, 371, 12), (357, 365, 9), (361, 353, 5)], [(364, 310, 6), (371, 321, 11), (380, 339, 13), (390, 354, 13), (403, 361, 12), (415, 360, 10), (422, 351, 6)],
+        [(529, 303, 8), (545, 314, 12), (556, 330, 13), (565, 345, 12.6), (569, 354, 10)], [(566, 315, 5), (571, 304, 9), (581, 297.6, 12), (591, 305, 13), (602, 326, 13.5), (613, 343, 13), (622, 347, 12), (631, 340, 10), (634, 328, 8), (639, 315, 8), (648, 304, 10), (660, 297.6, 12), (671, 302, 12), (677, 312, 9)])): cond(L, r if i != 4 else r * .97, (.2, .72) if i < 3 else ((.08, .8) if i == 3 else (.16, .42)))
+    for a, m, w in ((68, 'pud', 2.4), (38, 'dkb', 3.0), (8, 'pud', 2.2), (-20, 'dkb', 3.0), (-48, 'pud', 2.4), (-76, 'dkb', 3.)): # polished rods round the bore, they carry the violet light
+        for s in BOTH: PP.append(rl(axl((-46, s * 9.6 * math.cos(math.radians(a)), 11 * math.sin(math.radians(a)) - 1), (-1, 0, 0), [(0, 0), (0, w), (262, w), (262, 0)], M[m], 18)))
+    for a, w, xs in ((38, 3.0, ((-62, -84), (-128, -146), (-268, -290))), (8, 2.2, ((-70, -82), (-96, -112), (-152, -166), (-262, -278))), (-20, 3.0, ((-150, -168), (-226, -240), (-280, -296))), (-48, 2.4, ((-120, -138), (-250, -272)))):   # light caught along the rods
+        for x0, x1 in xs: [GLW.append(rl(tubes([[(x0 + (x1 - x0) * i / 4, s * (9.6 + w) * math.cos(math.radians(a)), (11 + w) * math.sin(math.radians(a)) - 1) for i in range(5)]], .5, M['vio'], 5))) for s in BOTH]
+    for u, v, rr, L, m in ((491, 353, 4.2, 4, 'pvi'), (499, 350.6, 4.8, 3, 'wst'), (507, 349, 4.4, 5, 'pvi'), (516, 347, 3., 6, 'pud')):   # terminal block at the foot of the rear window
+        x, z = q2(u, v, 11)
+        for s in BOTH: PP.append(rl(axl((x, s * 11, z), (-1, 0, .1), [(0, 0), (0, rr * .8), (.8, rr), (L - .8, rr), (L, rr * .8), (L, 0)], M[m], 24))); GDR.append(rl(ring((x - .4, s * 11, z), (-1, 0, .1), [(0, rr * .8), (0, rr * 1.06), (.6, rr * 1.06), (.6, rr * .8), (0, rr * .8)], M['pnk'], 24)))
+    a, b = q2(530, 347, 11), q2(546, 342, 11); [PP.append(rl(tubes([[(a[0] + (b[0] - a[0]) * i / 70, s * 11 + 1.7 * math.cos(i * .8), a[1] + (b[1] - a[1]) * i / 70 + 1.7 * math.sin(i * .8)) for i in range(71)]], .34, M['pud'], 5))) for s in BOTH]
+    for u, v in ((458, 307), (482, 309), (429, 311), (493, 303), (409, 303), (468, 321), (445, 322), (396, 300), (504, 296)):
+        a, b = q2(u - 4, v + 2.4, 14.4), q2(u + 4, v - 1.6, 14.4); [GLW.append(rl(tubes([[(a[0], s * 14.4, a[1]), ((a[0] + b[0]) / 2, s * 14.6, (a[1] + b[1]) / 2 + .3), (b[0], s * 14.4, b[1])]], .7, M['vio'], 6))) for s in BOTH]
+PP = []
+def dbl(p, T, L, w=2.6, m='gld', k=1.0): vg(p, T, L, max(1.3, w * .62), .2, m, 0, end=1)
+def hxs(p, T):                                                                                                # raised hexagon pads that sit on the real skin
+    def hx(c, r):
+        O_ = [(c[0] + r * math.sin(a), c[1] - r * math.cos(a) * 1.02 - .07 * r * math.sin(a)) for a in np.radians(range(0, 360, 60))]; I_ = [(c[0] + (u - c[0]) * .66, c[1] + (v - c[1]) * .66) for u, v in O_]; nr = hit2(T, *c)[1]; H = [(hit2(T, u, v)[0] - nr * 1.2) for u, v in O_] + [(hit2(T, u, v)[0] + nr * 2.9) for u, v in I_] + [(hit2(T, *c)[0] + nr * 3.1)]
+        for s in BOTH: p.append(bevel(rl(tidy(hull3([(q[0], s * q[1], q[2]) for q in H], M['leb']))), .5, 2, 24))
+    for c in ((424, 491), (468, 486), (511, 482), (554, 477.6), (595, 473.6), (635, 470), (674, 465.6), (717, 452.6), (758, 444)): hx(c, 18.4)
+    for c in ((447, 518), (490, 514.6), (531, 511.6), (572, 507.6), (613, 502.6), (653, 497.6), (697, 488), (738, 477.6)): hx(c, 17.4)
+def cap_(p):                                                                                                  # creased end cap: conical crown over a stepped lower block
+    zb = q2(1320, 317, 22)[1]; st = [(1280, 233.8, 22.4), (1297, 233, 23.4), (1310, 239, 23), (1322, 252, 20.4), (1331, 267, 15), (1338, 283, 8.6)]; R = []
+    for i, (u, v, w) in enumerate(st):
+        x, zt = q2(u, v, 0); h = zt - zb; zb_ = zb + (0 if i < 4 else (i - 3) * 2.6); h = zt - zb_; R.append([(x, y, z) for y, z in hs2([(0, zt), (w * .34, zt - h * .015), (w * .64, zt - h * .1), (w * .87, zt - h * .27), (w, zt - h * .52), (w, zb_)])])
+    p.append(bevel(HL(R, 'gnl'), .7, 2, 24)); o = bodyw([q2(u, v, 20) for u, v in ((1290, 318), (1343, 314.2), (1344, 331), (1331, 350), (1316, 363), (1290, 376), (1282, 376), (1282, 318))], [(-20, 22.4), (-40, 22.4), (-54, 19), (-62, 14)], -70, -8, 'gnl'); bv(p, o, 1.3, 2)
+
+def word_(p, T, t, a, b, h, m):                                                                               # lettering on the real skin, reads left to right on both flanks
+    A, B = np.array(a, float), np.array(b, float); q0, q1 = hit2(T, *A)[0], hit2(T, *B)[0]; L_ = math.hypot(q1[0] - q0[0], q1[2] - q0[2])
+    cu = bpy.data.curves.new('wd', 'FONT'); cu.body = t; cu.size = h * 1.38; cu.extrude = .0; cu.offset = .05; cu.resolution_u = 2; cu.font = bpy.data.fonts.load('C:/Windows/Fonts/bahnschrift.ttf', check_existing=True); ob = bpy.data.objects.new('wd', cu); bpy.context.scene.collection.objects.link(ob); bpy.context.view_layer.update(); me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+    X = [v.co.x for v in me.vertices]; x0, x1 = min(X), max(X); zc = h * .5; V0 = [((v.co.x - x0) / (x1 - x0), v.co.y - zc) for v in me.vertices]; F0 = [tuple(q.vertices) for q in me.polygons]; ob.to_mesh_clear(); bpy.data.objects.remove(ob); d = (B - A); px = np.hypot(*d) / L_; d /= np.hypot(*d); n = np.array([d[1], -d[0]]); n = n if n[1] < 0 else -n
+    for s in BOTH:
+        V = []
+        for k, y in V0: c = A + (B - A) * (k if s > 0 else 1 - k) + n * y * px; q, nn = hit2(T, *c); q = q + nn * .36; V.append((q[0], s * q[1], q[2]))
+        o = msh_(V, F0 if s > 0 else [f[::-1] for f in F0], M[m]); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-6)
+        if sum(f.normal.y * f.calc_area() for f in bm.faces) * s < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
+        bm.to_mesh(o.data); bm.free(); p.append(o)
+
+def curls(p, T):                                                                                              # small scrolls that pack the grip engraving
+    sp = lambda c, r, a, n, d: [(c[0] + r * (1 - .8 * i / 22) * math.cos(a + d * n * 2 * math.pi * i / 22), c[1] + r * (1 - .8 * i / 22) * math.sin(a + d * n * 2 * math.pi * i / 22)) for i in range(23)]
+    for c, r, a, n, d in (((1307, 543), 6.4, 1.2, 1.4, 1), ((1307.5, 529), 4.8, 3.4, 1.3, -1), ((1299, 553.6), 4, 5, 1.2, 1), ((1276, 446), 5, 1., 1.3, 1), ((1274, 433), 4, 4., 1.2, -1), ((1231, 396.4), 3.6, .4, 1.2, 1), ((1225, 408), 3.8, 2.6, 1.2, -1), ((1237, 424.4), 3.4, 3., 1.1, 1), ((1251, 424.6), 3, .2, 1.1, -1), ((1274.6, 399), 3.4, 1., 1.2, 1), ((1273.6, 414), 3.2, 4., 1.2, -1), ((1286, 459), 3.4, 2., 1.1, 1), ((1304, 516), 3.6, 5., 1.2, 1), ((1292, 491), 4.2, 3.6, 1.1, 1)): vg(p, T, sp(c, r, a, n, d), 1.1, .2, sm=0)
+
 def build_all():
     materials(); global normals
     W_ = lambda n, a, b, sd, **k: wornH('obq_' + n, a, b, **{**dict(metal=.8, rough=.42, wear='#b8b6ae', edge=1.0, scratch=.35, dirt=.4, patch=.06, pits=.12, rust=0), **k}, seed=sd)
     for i, (n, a, b, k) in enumerate([('tau', '#7d7a72', '#716e66', {'metal': 0.1, 'rough': 0.6, 'wear': '#b5b2aa', 'edge': 1.0, 'scratch': 0.4, 'dirt': 0.6}), ('tea', '#3a7c85', '#306d76', {'metal': 0.35, 'rough': 0.4, 'wear': '#8fc4c8', 'edge': 0.8, 'scratch': 0.3, 'dirt': 0.3}), ('mgw', '#83817b', '#76746e', {'metal': 0.5, 'rough': 0.42, 'wear': '#d0cdc6', 'edge': 1.2, 'scratch': 0.5, 'dirt': 0.8}), ('sho', '#5e5f5c', '#51524f', {'metal': 0.4, 'rough': 0.46, 'wear': '#aaa69c', 'edge': 1.1, 'scratch': 0.5, 'dirt': 0.9}), ('slv', '#a9abac', '#9b9d9e', {'metal': 0.6, 'rough': 0.36, 'wear': '#dfe0e0', 'edge': 0.8, 'scratch': 0.4, 'dirt': 0.4}), ('brl', '#686a6c', '#5c5e60', {'metal': 0.7, 'rough': 0.34, 'wear': '#9a9b9d', 'scratch': 0.4, 'dirt': 0.4}), ('cpb', '#a4725c', '#91624e', {'metal': 0.35, 'rough': 0.38, 'wear': '#e0ab88', 'scratch': 0.3, 'dirt': 0.6}), ('rbg', '#4d4b46', '#43413d', {'metal': 0, 'rough': 0.62, 'wear': '#85827a', 'edge': 0.8, 'scratch': 0.2, 'dirt': 0.6}), ('led', '#3f9c98', '#378b88', {'metal': 0, 'rough': 0.25, 'wear': '#8fe0dc', 'edge': 0.2, 'scratch': 0.1, 'dirt': 0.1}), ('tbl', '#355b9f', '#2f5290', {'metal': 0.05, 'rough': 0.45, 'wear': '#7f9fd6', 'edge': 0.9, 'scratch': 0.25, 'dirt': 0.35}), ('tbh', '#5b85cd', '#527bc1', {'metal': 0.05, 'rough': 0.42, 'wear': '#a6c0ea', 'edge': 0.6, 'scratch': 0.2, 'dirt': 0.2}), ('gyk', '#48494a', '#3e3f40', {'metal': 0.3, 'rough': 0.5, 'wear': '#8f908f', 'edge': 0.9, 'scratch': 0.4, 'dirt': 0.5}), ('nos', '#2f363c', '#272d33', {'metal': 0.2, 'rough': 0.45, 'wear': '#6c7a86', 'edge': 0.6}), ('gyr', '#3c3f43', '#34373a', {'metal': 0.05, 'rough': 0.6, 'wear': '#8b9096'}), ('tb2', '#27467c', '#213d6e', {'metal': 0.05, 'rough': 0.5}), ('gyb', '#656564', '#595958', {'metal': 0.25, 'rough': 0.46, 'wear': '#a8a49c', 'edge': 1.0, 'scratch': 0.4, 'dirt': 0.6}), ('hs1', '#71818f', '#667582', {'metal': 0.35, 'rough': 0.4, 'wear': '#c3ced8', 'edge': 1.1, 'scratch': 0.5, 'dirt': 0.4}), ('hs2', '#57646f', '#4d5964', {'metal': 0.35, 'rough': 0.44, 'wear': '#a9b6c1', 'edge': 1.1, 'scratch': 0.5, 'dirt': 0.5}), ('hs3', '#a9b2b9', '#9ba4ab', {'metal': 0.4, 'rough': 0.38, 'wear': '#e2e8ec', 'edge': 1.0, 'scratch': 0.6, 'dirt': 0.4}), ('tub', '#93918e', '#84827f', {'metal': 0.8, 'rough': 0.27, 'wear': '#dcdad6', 'edge': 0.8, 'scratch': 0.5, 'dirt': 0.5}), ('fng', '#737c85', '#69727a', {'metal': 0.4, 'rough': 0.38, 'wear': '#c4ccd3', 'edge': 0.8, 'scratch': 0.3, 'dirt': 0.4}), ('bdg', '#1c2324', '#171d1e', {'metal': 0.3, 'rough': 0.5, 'wear': '#3f4d4e', 'edge': 0.5}), ('wh2', '#b6bfca', '#a9b2be', {'metal': 0, 'rough': 0.5, 'edge': 0.1, 'scratch': 0.3, 'dirt': 0.3}), ('rbt', '#2f3032', '#28292b', {'metal': 0.02, 'rough': 0.75, 'wear': '#56585b', 'edge': 0.5, 'scratch': 0.2, 'patch': 0, 'pits': 0}), ('vbl', '#42608f', '#385480', {'wear': '#a9a39a', 'metal': 0.08, 'rough': 0.5, 'edge': 1.6, 'scratch': 0.8, 'dirt': 0.95, 'rust': 0.6, 'patch': 0.55}), ('vbh', '#7d97c4', '#6c86b4', {'wear': '#c9c5bd', 'metal': 0.08, 'rough': 0.5, 'edge': 1.0, 'scratch': 0.8, 'dirt': 0.95, 'rust': 0.6, 'patch': 0.55}), ('vb2', '#434f78', '#3a4568', {'metal': 0.35, 'rough': 0.42, 'wear': '#9a96a6', 'edge': 1.1, 'scratch': 0.5, 'dirt': 0.6}), ('vb3', '#273756', '#202e48', {'metal': 0.08, 'rough': 0.55, 'wear': '#66749a', 'edge': 0.8, 'dirt': 0.6}), ('vb4', '#31486f', '#2a3f62', {'metal': 0.05, 'rough': 0.55}), ('tn1', '#6f6873', '#625b66', {'metal': 0.35, 'rough': 0.42, 'wear': '#a8a0a0', 'scratch': 0.5}), ('tn2', '#575a80', '#4c4f72', {'metal': 0.35, 'rough': 0.42}), ('tn3', '#86704a', '#77633f', {'metal': 0.35, 'rough': 0.42}), ('slg', '#7f888c', '#71797d', {'metal': 0.3, 'rough': 0.46, 'wear': '#c4c6c4', 'edge': 1.6, 'scratch': 0.7, 'dirt': 0.9, 'rust': 0.55}), ('slb', '#8b9498', '#7c8589', {'metal': 0.55, 'rough': 0.34, 'wear': '#d2d3d0', 'edge': 1.1, 'scratch': 0.6, 'dirt': 0.6, 'rust': 0.2}), ('sl2', '#a4abad', '#959c9e', {'metal': 0.4, 'rough': 0.4, 'wear': '#d8d9d6', 'edge': 1.0, 'scratch': 0.6, 'dirt': 0.6}), ('slh', '#c6c9c8', '#b5b8b7', {'metal': 0.5, 'rough': 0.35, 'edge': 0.4}), ('scp', '#6b7274', '#5d6466', {'metal': 0.35, 'rough': 0.42, 'wear': '#aeb0ac', 'edge': 1.4, 'scratch': 0.7, 'dirt': 0.8, 'rust': 0.4}), ('rcs', '#585a58', '#4a4c4a', {'metal': 0.5, 'rough': 0.4, 'wear': '#a5a29a', 'edge': 1.1, 'scratch': 0.7, 'dirt': 0.8}), ('mgf', '#5b5f60', '#4c5051', {'metal': 0.2, 'rough': 0.55}), ('rsv', '#5a6472', '#4c5562', {'metal': 0.15, 'rough': 0.5}), ('cns', '#5c5e5a', '#4a4c49', {'metal': 0.6, 'rough': 0.32, 'wear': '#b5b1a8', 'edge': 1.0, 'scratch': 0.8, 'dirt': 0.9}), ('olk', '#33342e', '#2a2b26', {'metal': 0.2, 'rough': 0.6, 'wear': '#6f6e64', 'edge': 1.0, 'scratch': 0.6, 'dirt': 0.8}), ('olh', '#74736a', '#66655c', {'metal': 0.2, 'rough': 0.55, 'edge': 0.3}), ('pol', '#62645e', '#575953', {'metal': 0.02, 'rough': 0.68, 'wear': '#83857d', 'edge': 0.7, 'scratch': 0.3, 'dirt': 0.7}), ('pok', '#4b4d47', '#40423c', {'metal': 0.02, 'rough': 0.75, 'edge': 0.4}), ('blp', '#3a3d39', '#313430', {'metal': 0.05, 'rough': 0.6, 'wear': '#6b6e68', 'edge': 0.8, 'scratch': 0.3, 'dirt': 0.5}), ('pad', '#565a57', '#4a4e4b', {'metal': 0.02, 'rough': 0.75, 'wear': '#7d807b', 'edge': 0.6, 'scratch': 0.2, 'dirt': 0.8}), ('mtg', '#4a5054', '#3f4548', {'metal': 0.25, 'rough': 0.5, 'wear': '#8c9194', 'edge': 0.9, 'dirt': 0.5}), ('bzl', '#6f6a60', '#5f5a51', {'metal': 0.6, 'rough': 0.35, 'wear': '#aaa498', 'edge': 0.8}), ('rst', '#5a3d30', '#4a3228', {'metal': 0.1, 'rough': 0.8, 'edge': 0.3}), ('rsg', '#8d8073', '#7b6f63', {'metal': 0.25, 'rough': 0.6, 'edge': 0.4}), ('yel', '#c08f35', '#a87c2c', {'metal': 0.05, 'rough': 0.55, 'edge': 0.4}), ('sil', '#8693a4', '#788596', {'metal': 0.15, 'rough': 0.5, 'edge': 0.3}), ('wpl', '#3b3b37', '#32322f', {'metal': 0.02, 'rough': 0.62, 'wear': '#6a6a63', 'edge': 0.5}), ('ce2', '#b9cdc3', '#a9beb3', {'metal': 0.1, 'rough': 0.2, 'edge': 0.1}), ('ce3', '#5f7d70', '#547063', {'metal': 0.1, 'rough': 0.25, 'edge': 0.1}), ('wbl', '#2c4d88', '#26437a', {'wear': '#7d9cd0', 'metal': 0.06, 'rough': 0.42, 'edge': 0.55, 'scratch': 0.18, 'dirt': 0.25}), ('wbh', '#6d92cd', '#6087c2', {'wear': '#a9c2e8', 'metal': 0.06, 'rough': 0.42, 'edge': 0.55, 'scratch': 0.18, 'dirt': 0.25}), ('wb2', '#1f3c70', '#1a3462', {'metal': 0.05, 'rough': 0.5}), ('wb3', '#16294d', '#122240', {'metal': 0.05, 'rough': 0.55}), ('wgm', '#6e6e6b', '#62625f', {'metal': 0.5, 'rough': 0.38, 'wear': '#a9a7a0', 'edge': 0.8, 'scratch': 0.3, 'dirt': 0.4}), ('wgh', '#a4a29b', '#96948d', {'metal': 0.4, 'rough': 0.4, 'edge': 0.4, 'scratch': 0.2}), ('wgd', '#3a3a39', '#313130', {'metal': 0.3, 'rough': 0.5, 'edge': 0.4}), ('wgb', '#46474a', '#3b3c3f', {'metal': 0.6, 'rough': 0.34, 'wear': '#85868a', 'edge': 0.5}), ('wgs', '#b4b4b0', '#a5a5a1', {'metal': 0.5, 'rough': 0.32, 'edge': 0.3}), ('wgl', '#0f5f5c', '#0c524f', {'metal': 0.1, 'rough': 0.25, 'edge': 0.2}), ('wmg', '#2d302f', '#262928', {'metal': 0.15, 'rough': 0.55, 'wear': '#5d605e', 'edge': 0.6, 'scratch': 0.25, 'dirt': 0.4}), ('wmh', '#444846', '#3b3f3d', {'metal': 0.15, 'rough': 0.5, 'edge': 0.4}), ('cel', '#86a194', '#769184', {'metal': 0.15, 'rough': 0.2, 'wear': '#c5d8cf', 'edge': 0.3, 'scratch': 0.1, 'dirt': 0.2}), ('lth', '#523b32', '#443027', {'metal': 0, 'rough': 0.72, 'wear': '#7b5c4c', 'edge': 0.7, 'scratch': 0.3, 'dirt': 0.6}), ('ltd', '#33231d', '#2a1d18', {'metal': 0, 'rough': 0.75, 'edge': 0.4}), ('tan', '#5f5747', '#524b3d', {'metal': 0.2, 'rough': 0.5, 'edge': 0.3}), ('wdc', '#4a5964', '#404e58', {'metal': 0.08, 'rough': 0.5, 'wear': '#a9b0b2', 'edge': 1.8, 'scratch': 0.8, 'dirt': 0.9}), ('wd2', '#39454e', '#303b43', {'metal': 0.08, 'rough': 0.55, 'wear': '#8d9698', 'edge': 1.1, 'scratch': 0.5, 'dirt': 0.7}), ('wdg', '#74736f', '#5f5e5b', {'metal': 0.45, 'rough': 0.4, 'wear': '#c9c7bf', 'edge': 2.0, 'scratch': 1.0, 'dirt': 1.1}), ('wdh', '#b4b2ac', '#a3a19b', {'metal': 0.5, 'rough': 0.38, 'wear': '#cbc9c0', 'edge': 0.8, 'scratch': 0.4, 'dirt': 0.5}), ('wdd', '#343532', '#2b2c2a', {'metal': 0.3, 'rough': 0.5, 'wear': '#6d6d67', 'edge': 0.8, 'scratch': 0.4, 'dirt': 0.6}), ('wdo', '#55554d', '#494942', {'metal': 0.25, 'rough': 0.5, 'wear': '#8d8c82', 'edge': 1.3, 'scratch': 0.6, 'dirt': 0.8}), ('wdb', '#66655f', '#575650', {'metal': 0.5, 'rough': 0.36, 'wear': '#99978d', 'edge': 0.8, 'scratch': 0.4, 'dirt': 0.5}), ('wpo', '#4b4b43', '#41413a', {'metal': 0.02, 'rough': 0.62, 'wear': '#7d7c72', 'edge': 0.9, 'scratch': 0.4, 'dirt': 0.6}), ('zgr', '#69754f', '#596543', {'metal': 0.62, 'rough': 0.3, 'wear': '#c4bcae', 'edge': 1.2, 'scratch': 0.6, 'dirt': 0.5}), ('zgd', '#454f33', '#38412a', {'metal': 0.6, 'rough': 0.32, 'wear': '#968a78', 'edge': 1.2, 'scratch': 0.6, 'dirt': 0.5}), ('zgx', '#46513a', '#3b4530', {'metal': 0.5, 'rough': 0.4, 'edge': 0, 'scratch': 0.2, 'dirt': 0.4}), ('zrs', '#5c4c40', '#4d3f35', {'metal': 0.8, 'rough': 0.32, 'wear': '#b8aca0', 'edge': 1.2, 'scratch': 0.6, 'dirt': 0.5}), ('zrb', '#4c3328', '#3e2a20', {'metal': 0.66, 'rough': 0.38, 'wear': '#96806e', 'edge': 1.2, 'scratch': 0.6, 'dirt': 0.5}), ('zdk', '#312b27', '#26211e', {'metal': 0.72, 'rough': 0.36, 'wear': '#7c7066', 'edge': 1.0, 'scratch': 0.4, 'dirt': 0.4}), ('zbs', '#85827f', '#74716e', {'metal': 0.9, 'rough': 0.28, 'wear': '#cccac6', 'edge': 1.2, 'scratch': 0.6, 'dirt': 0.5}), ('zbn', '#5f5d5f', '#504e50', {'metal': 0.85, 'rough': 0.3, 'wear': '#b4aca4', 'edge': 1.2, 'scratch': 0.6, 'dirt': 0.5}), ('zcl', '#35373c', '#2b2d31', {'metal': 0.7, 'rough': 0.34, 'wear': '#7c7e84', 'edge': 0.9, 'scratch': 0.5, 'dirt': 0.4}), ('zwt', '#9a9691', '#85817c', {'metal': 0.85, 'rough': 0.34, 'wear': '#e0deda', 'edge': 0.3, 'scratch': 0.2, 'dirt': 0.3}), ('zor', '#a86c2c', '#925c24', {'metal': 0.4, 'rough': 0.42, 'wear': '#d8a468', 'edge': 0.8, 'scratch': 0.6, 'dirt': 0.6}), ('zln', '#e2dac0', '#cfc7ac', {'metal': 0.1, 'rough': 0.5, 'edge': 0.3, 'scratch': 0.5, 'dirt': 0.4}), ('zrp', '#3b3627', '#302c1f', {'metal': 0, 'rough': 0.82, 'wear': '#7c745e', 'edge': 0, 'scratch': 0.1, 'dirt': 0.5}), ('zr2', '#2b271b', '#221f15', {'metal': 0, 'rough': 0.85, 'wear': '#6a624e', 'edge': 0, 'scratch': 0.1, 'dirt': 0.6}), ('zlc', '#70503a', '#5e4330', {'metal': 0.1, 'rough': 0.42, 'wear': '#bc8a62', 'edge': 0.8, 'scratch': 0.3, 'dirt': 0.5}), ('zle', '#604632', '#503a29', {'metal': 0.1, 'rough': 0.42, 'wear': '#aa7450', 'edge': 0.6, 'scratch': 0.4, 'dirt': 0.5}), ('zco', '#8a5638', '#74482e', {'metal': 0.85, 'rough': 0.3, 'wear': '#c89470', 'edge': 0.6, 'scratch': 0.3, 'dirt': 0.4}), ('zwo', '#6d543b', '#594431', {'metal': 0, 'rough': 0.44, 'wear': '#c09468', 'edge': 0.9, 'scratch': 0.4, 'dirt': 0.5}), ('zw2', '#4e3422', '#3f2a1b', {'metal': 0, 'rough': 0.46, 'wear': '#84603f', 'edge': 0.8, 'scratch': 0.4, 'dirt': 0.4}), ('zwg', '#574230', '#473626', {'metal': 0, 'rough': 0.4, 'wear': '#b88c5c', 'edge': 0.9, 'scratch': 0.4, 'dirt': 0.5}), ('zsv', '#a3a29b', '#918f88', {'metal': 0.9, 'rough': 0.28, 'wear': '#c8c7c0', 'edge': 0.2, 'scratch': 0.4, 'dirt': 0.4}), ('zbt', '#97895a', '#84774c', {'metal': 0.92, 'rough': 0.24, 'wear': '#ecdc98', 'edge': 0.8, 'scratch': 0.6, 'dirt': 0.4}), ('zbx', '#7c6248', '#6a533c', {'metal': 0.8, 'rough': 0.34, 'wear': '#c0a88a', 'edge': 0.8, 'scratch': 0.6, 'dirt': 0.4}), ('zbr', '#9a8454', '#847046', {'metal': 0.92, 'rough': 0.26, 'wear': '#e6d298', 'edge': 0.6, 'scratch': 0.3, 'dirt': 0.5}), ('zch', '#8c7f6c', '#786d5c', {'metal': 0.95, 'rough': 0.22, 'wear': '#d8cbb4', 'edge': 0, 'scratch': 0.2, 'dirt': 0.3}), ('ztg', '#a4a4a2', '#929290', {'metal': 0.95, 'rough': 0.22, 'wear': '#e4e4e0', 'edge': 0.7, 'scratch': 0.7, 'dirt': 0.3}), ('zt2', '#4e4a42', '#423e37', {'metal': 0.8, 'rough': 0.34, 'edge': 0.2, 'scratch': 0.2, 'dirt': 0.3}), ('zpp', '#6c6b6c', '#5c5b5c', {'metal': 0.92, 'rough': 0.26, 'wear': '#cfd0d2', 'edge': 0.6, 'scratch': 0.6, 'dirt': 0.4}), ('zp2', '#5f5450', '#504642', {'metal': 0.88, 'rough': 0.3, 'wear': '#bcb2ac', 'edge': 0.8, 'scratch': 0.5, 'dirt': 0.5}), ('zc1', '#b0282e', '#982228', {'metal': 0.45, 'rough': 0.26, 'wear': '#d8a8a4', 'edge': 0.4, 'scratch': 0.4, 'dirt': 0.2}), ('zc5', '#74242a', '#621e24', {'metal': 0.7, 'rough': 0.28, 'wear': '#a4525a', 'edge': 0.4, 'scratch': 0.4, 'dirt': 0.3}), ('zc2', '#3c7a3a', '#326830', {'metal': 0.4, 'rough': 0.28, 'edge': 0.2, 'scratch': 0.3, 'dirt': 0.2}), ('zc3', '#28327c', '#222a6a', {'metal': 0.4, 'rough': 0.28, 'edge': 0.2, 'scratch': 0.3, 'dirt': 0.1}), ('zc4', '#dfd2ac', '#ccc09a', {'metal': 0.3, 'rough': 0.32, 'edge': 0.2, 'scratch': 0.3, 'dirt': 0.3}), ('zc6', '#b8a476', '#a49066', {'metal': 0.35, 'rough': 0.34, 'edge': 0.2, 'scratch': 0.3, 'dirt': 0.3}), ('amk', '#0c0b0b', '#080808', {'metal': 0.3, 'rough': 0.5, 'wear': '#2a2a2a', 'edge': 0.2, 'scratch': 0.05}), ('ams', '#9c968c', '#888278', {'metal': 0.92, 'rough': 0.26, 'edge': 0.4, 'scratch': 0.3, 'dirt': 0.3}), ('gld', '#7f7253', '#706449', {'metal': 0.55, 'rough': 0.4, 'wear': '#cbbb90', 'edge': 0.9, 'scratch': 0.4, 'dirt': 0.5}), ('glb', '#a08a54', '#8f7b49', {'metal': 0.6, 'rough': 0.34, 'wear': '#e2d3a0', 'edge': 0.7, 'scratch': 0.3, 'dirt': 0.4}), ('whs', '#c4c6c7', '#b6b8b9', {'metal': 0.6, 'rough': 0.3, 'wear': '#efefef', 'edge': 0.5, 'scratch': 0.5, 'dirt': 0.2}), ('brz', '#4e4d49', '#444340', {'metal': 0.5, 'rough': 0.44, 'wear': '#a8a294', 'edge': 0.9, 'scratch': 0.4, 'dirt': 0.6}), ('blu2', '#4a5560', '#424c56', {'metal': 0.1, 'rough': 0.5, 'wear': '#8b98a2', 'scratch': 0.3, 'dirt': 0.4}), ('rcv', '#54575a', '#4a4d50', {'metal': 0.35, 'rough': 0.48, 'wear': '#9a9ca0', 'patch': 0.04, 'scratch': 0.4, 'dirt': 0.5, 'edge': 0.8}), ('fnb', '#6b5d4e', '#5f5246', {'metal': 0.6, 'rough': 0.4, 'wear': '#c9bba6', 'edge': 1.2, 'scratch': 0.4, 'dirt': 0.7}), ('cpd', '#76523f', '#674634', {'metal': 0.4, 'rough': 0.36, 'wear': '#dba27c', 'edge': 1.0, 'scratch': 0.3, 'dirt': 0.6}), ('blu', '#545f69', '#4c5660', {'metal': 0.1, 'rough': 0.52, 'wear': '#b9c3c8', 'patch': 0.05, 'pits': 0.05, 'scratch': 0.3, 'dirt': 0.5, 'edge': 1.2}), ('bll', '#98a4ab', '#8a969d', {'metal': 0.35, 'rough': 0.45, 'wear': '#e6eaeb', 'patch': 0.04, 'scratch': 0.45, 'dirt': 0.4, 'edge': 0.7}), ('bld', '#32383f', '#2a3036', {'metal': 0.3, 'rough': 0.5, 'wear': '#6482a8', 'patch': 0.02, 'scratch': 0.45, 'dirt': 0.4, 'edge': 0.7}), ('blg', '#5f7c98', '#55718c', {'metal': 0.1, 'rough': 0.55, 'wear': '#8ba2b8', 'edge': 0.3}), ('gry', '#6f6f6e', '#646463', {'metal': 0.5, 'rough': 0.44, 'wear': '#bdbbb7', 'patch': 0.03, 'scratch': 0.45, 'dirt': 0.4, 'edge': 0.7}), ('gyl', '#a5a39e', '#98968f', {'metal': 0.55, 'rough': 0.42, 'wear': '#d9d6cf', 'scratch': 0.45, 'dirt': 0.4, 'edge': 0.7}), ('gud', '#46474a', '#3c3d40', {'metal': 0.45, 'rough': 0.5, 'wear': '#85868a', 'scratch': 0.45, 'dirt': 0.4, 'edge': 0.7}), ('blk', '#17181a', '#121315', {'metal': 0.3, 'rough': 0.55, 'wear': '#45474a', 'edge': 0.4}), ('gyd', '#40474a', '#363c3f', {'metal': 0.35, 'rough': 0.5}), ('gun', '#75787a', '#6a6d6f', {'metal': 0.35, 'rough': 0.48}), ('fin', '#77787a', '#6a6b6d', {'metal': 0.45, 'rough': 0.42}), ('drk', '#090a0d', '#07080a', {'metal': 0, 'rough': 0.9, 'wear': '#191a1d', 'edge': 0.2}), ('stl', '#a2a5a8', '#93969a', {'metal': 0.75, 'rough': 0.32, 'wear': '#d3d5d8', 'edge': 0.5}), ('stl2', '#85868a', '#77787b', {'metal': 0.8, 'rough': 0.33, 'wear': '#c2c4c7'}), ('rub', '#3b444d', '#343c44', {'metal': 0.05, 'rough': 0.6, 'wear': '#607992', 'edge': 0.25, 'scratch': 0.12, 'patch': 0, 'pits': 0}), ('rbd', '#4a5a68', '#43525f', {'metal': 0.05, 'rough': 0.66, 'wear': '#6d8398', 'edge': 0.25, 'patch': 0, 'pits': 0}), ('hon', '#646f77', '#5a656d', {'metal': 0.2, 'rough': 0.6, 'edge': 0.3, 'patch': 0}), ('brs', '#7a4c3a', '#64402f', {'metal': 0.85, 'rough': 0.34, 'wear': '#e3c68e', 'edge': 0.6, 'scratch': 0.35, 'dirt': 0.5}), ('brs2', '#8c8064', '#7d7257', {'metal': 0.75, 'rough': 0.4, 'wear': '#cdc3a6', 'edge': 0.5, 'dirt': 0.4}), ('cop', '#b9805f', '#a26c4d', {'metal': 0.85, 'rough': 0.34, 'wear': '#e5a47c', 'edge': 0.5, 'dirt': 0.35}), ('flo', '#535f66', '#4a555c', {'metal': 0.2, 'rough': 0.65, 'edge': 0.3}), ('stl', '#a3a29f', '#92918e', {'metal': 0.8, 'rough': 0.36, 'wear': '#d6d5d2', 'scratch': 0.45, 'dirt': 0.4, 'edge': 0.7}), ('bdn', '#59595c', '#4e4e51', {'metal': 0.02, 'rough': 0.6, 'wear': '#85858a', 'edge': 1.2, 'scratch': 0.2, 'patch': 0, 'pits': 0}), ('rbn', '#39393b', '#313133', {'metal': 0.02, 'rough': 0.68, 'wear': '#6a6a6c', 'edge': 0.5, 'scratch': 0.2, 'patch': 0, 'pits': 0}), ('rbk', '#3f3f41', '#363638', {'metal': 0.02, 'rough': 0.74, 'wear': '#6d6d72', 'scratch': 0.45, 'dirt': 0.4, 'edge': 0.7}), ('rb2', '#3d4146', '#34383d', {'metal': 0.05, 'rough': 0.62, 'wear': '#6c7278', 'scratch': 0.45, 'dirt': 0.4, 'edge': 0.7}), ('cag', '#8a8a8c', '#7c7c7f', {'metal': 0.55, 'rough': 0.42, 'wear': '#c9cbcd', 'scratch': 0.45, 'dirt': 0.4, 'edge': 0.7}), ('cgl', '#b4b6b8', '#a6a8aa', {'metal': 0.5, 'rough': 0.4, 'wear': '#d9dbdd', 'scratch': 0.45, 'dirt': 0.4, 'edge': 0.7}), ('bdk', '#454f59', '#3b444d', {'metal': 0.35, 'rough': 0.45, 'wear': '#9aa6b2', 'scratch': 0.45, 'dirt': 0.4, 'edge': 0.7}), ('grn', '#b8f06a', '#a9e25c', {'metal': 0, 'rough': 0.4, 'edge': 0.05}), ('whp', '#f1f3f5', '#e8ebee', {'metal': 0, 'rough': 0.4, 'edge': 0.2, 'patch': 0, 'pits': 0}), ('whd', '#eef2f6', '#e6eaee', {'metal': 0, 'rough': 0.5, 'edge': 0.05, 'scratch': 0.1, 'dirt': 0.1, 'patch': 0, 'pits': 0}), ('wht', '#e2e6ea', '#d8dce0', {'metal': 0, 'rough': 0.5, 'edge': 0.05, 'patch': 0, 'pits': 0}), ('rim', '#b5bcc4', '#a8afb7', {'metal': 0.5, 'rough': 0.4, 'dirt': 0.12}), ('bed', '#7fa8dc', '#739bce', {'metal': 0.4, 'rough': 0.4}), ('sup', '#4b4c4d', '#3e3f40', {})]): M[n] = W_(n, a, b, 102700 + i, **k)
-    for i, (n, a, b, k) in enumerate([('pur', '#6c2a9c', '#602490', {'dirt': 0.03, 'patch': 0, 'pits': 0, 'metal': 1.0, 'rough': 0.2, 'wear': '#b48cf0', 'edge': 0.4, 'scratch': 0.06}), ('pud', '#44185e', '#3a1452', {'dirt': 0.03, 'patch': 0, 'pits': 0, 'metal': 1.0, 'rough': 0.26, 'wear': '#7c54c0', 'edge': 0.4, 'scratch': 0.05}), ('pul', '#a878dc', '#9c6cd0', {'dirt': 0.03, 'patch': 0, 'pits': 0, 'metal': 1.0, 'rough': 0.2, 'edge': 0, 'scratch': 0.0}), ('lea', '#58267c', '#4c2070', {'dirt': 0.03, 'patch': 0, 'pits': 0, 'metal': 0.35, 'rough': 0.46, 'wear': '#7c54b4', 'edge': 0.35, 'scratch': 0.04}), ('pvi', '#5a20b8', '#4c18a4', {'dirt': 0.03, 'patch': 0, 'pits': 0, 'metal': 0.6, 'rough': 0.25, 'edge': 0, 'scratch': 0.0}), ('stl', '#b2b0ae', '#a4a2a0', {'dirt': 0.03, 'patch': 0, 'pits': 0, 'metal': 1.0, 'rough': 0.24, 'wear': '#dcdcdc', 'edge': 0.45, 'scratch': 0.14}), ('wst', '#d8d8da', '#cccccf', {'dirt': 0.03, 'patch': 0, 'pits': 0, 'metal': 1.0, 'rough': 0.18, 'edge': 0, 'scratch': 0.0}), ('gun', '#6a6a6c', '#5e5e60', {'dirt': 0.03, 'patch': 0, 'pits': 0, 'metal': 1.0, 'rough': 0.28, 'wear': '#94949a', 'edge': 0.45, 'scratch': 0.1}), ('edg', '#74747a', '#6a6a70', {'dirt': 0.03, 'patch': 0, 'pits': 0, 'metal': 1.0, 'rough': 0.22, 'edge': 0, 'scratch': 0.0}), ('dkb', '#1e1c22', '#19171d', {'dirt': 0.03, 'patch': 0, 'pits': 0, 'metal': 0.95, 'rough': 0.3, 'wear': '#4a4650', 'edge': 0.4, 'scratch': 0.08}), ('gol', '#d6bc8a', '#cab07e', {'dirt': 0.03, 'patch': 0, 'pits': 0, 'metal': 1.0, 'rough': 0.2, 'wear': '#fff0c8', 'edge': 0.45, 'scratch': 0.1}), ('gld', '#e4cc9c', '#d8c090', {'dirt': 0.03, 'patch': 0, 'pits': 0, 'metal': 1.0, 'rough': 0.22, 'edge': 0, 'scratch': 0.0}), ('gdk', '#5c4424', '#503a1c', {'dirt': 0.03, 'patch': 0, 'pits': 0, 'metal': 1.0, 'rough': 0.35, 'edge': 0, 'scratch': 0.0}), ('gbr', '#8c7c60', '#807054', {'dirt': 0.03, 'patch': 0, 'pits': 0, 'metal': 1.0, 'rough': 0.25, 'edge': 0.2, 'scratch': 0.1}), ('let', '#f0dcb0', '#e4d0a4', {'dirt': 0.03, 'patch': 0, 'pits': 0, 'metal': 1.0, 'rough': 0.3, 'edge': 0, 'scratch': 0.0}), ('sil', '#e6e4e0', '#dcdad6', {'dirt': 0, 'patch': 0, 'pits': 0, 'metal': 1.0, 'rough': 0.14, 'wear': '#ffffff', 'edge': 0.4, 'scratch': 0.05}), ('lil', '#f0e8ff', '#e8dcfc', {'dirt': 0, 'patch': 0, 'pits': 0, 'metal': 0.4, 'rough': 0.3, 'edge': 0, 'scratch': 0.0}), ('rub', '#2a2a2c', '#242426', {'dirt': 0.03, 'patch': 0, 'pits': 0, 'metal': 0.04, 'rough': 0.85, 'edge': 0, 'scratch': 0.0}), ('kkk', '#08080a', '#060608', {'dirt': 0.03, 'patch': 0, 'pits': 0, 'metal': 0.3, 'rough': 0.6, 'wear': '#1a1a1c', 'edge': 0.1, 'scratch': 0})]): M[n] = W_(n, a, b, 113800 + i, **k)
+    for i, (n, a, b, k) in enumerate([('pur', '#4d2c80', '#492a7a', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.7, 'rough': 0.3}), ('pud', '#24163f', '#21143a', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.6, 'rough': 0.34}), ('pul', '#9c84d6', '#987fd2', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.8, 'rough': 0.24}), ('lea', '#44286c', '#402566', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.22, 'rough': 0.48}), ('leb', '#50327a', '#4c2f74', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.25, 'rough': 0.42}), ('pvi', '#4a1fc0', '#421ab0', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.4, 'rough': 0.25}), ('stl', '#8d8b87', '#898783', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.95, 'rough': 0.3}), ('wst', '#c4c2c0', '#c0bebc', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 1.0, 'rough': 0.2}), ('slh', '#dad8dc', '#dad8dc', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 1.0, 'rough': 0.2}), ('gun', '#4e4d4e', '#4a494a', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.82, 'rough': 0.36}), ('edg', '#8c8a8c', '#888688', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.9, 'rough': 0.28}), ('dkb', '#1d1b24', '#1a181f', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.9, 'rough': 0.25}), ('gnl', '#6c6b6c', '#686768', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.85, 'rough': 0.34}), ('gol', '#b7a072', '#b29b6e', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.96, 'rough': 0.26}), ('gld', '#e2ca98', '#dec694', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.95, 'rough': 0.28}), ('gdk', '#54401c', '#4e3b18', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.95, 'rough': 0.36}), ('slg_', '#f0dcb0', '#f0dcb0', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.95, 'rough': 0.24}), ('gbr', '#857450', '#80704c', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.9, 'rough': 0.3}), ('let', '#ecd8ac', '#e8d4a8', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.6, 'rough': 0.4}), ('bur', '#1a1030', '#180e2c', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.4, 'rough': 0.5}), ('sil', '#cfccc8', '#cbc8c4', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.98, 'rough': 0.2}), ('lil', '#f0e8ff', '#ece4fc', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.2, 'rough': 0.4}), ('rub', '#2a2a2c', '#262628', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.04, 'rough': 0.8}), ('blk', '#141218', '#121016', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.5, 'rough': 0.45}), ('kkk', '#060508', '#050407', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.2, 'rough': 0.6}), ('hal', '#22123c', '#201138', {'dirt': 0.0, 'grain': 0.004, 'patch': 0, 'pits': 0, 'edge': 0.0, 'scratch': 0.0, 'metal': 0.3, 'rough': 0.4})]): M[n] = W_(n, a, b, 114800 + i, **k)
+    [brush_(M[k]) for k in ('stl', 'sil')]; brush_(M['gol'], .9, 1.06); energy('pnk', '#ecc8ff', 1.)
     paints(); energy('tel', '#50f4f8', 1.)
     energy('vio', '#a044ff', 1.); energy('cel', '#50f0e4', 1.4)
     energy('cyn', '#c070ff', 1.0); M['lens'] = simple('obq_frs_gls', '#1c8c90', rough=.05); M['gtb'] = simple('obq_frs_gtb', '#9070f0', rough=.05); M['pane'] = simple('obq_frs_pane', '#60e0d8', rough=.05); M['pin'] = M['dk'] = M['gyd']; M['gy2'] = M['gyd']; O = {}; [L.clear() for L in (GLB_, GTB, GDR, GLW, GPN, GDR, PNL, FRO)]
