@@ -138,6 +138,7 @@ if (FPG.pkp) Object.assign(FPG.pkp, { near: 0.03 });
 if (FPG.ptl) Object.assign(FPG.ptl, { near: 0.03 });
 if (FPG.ptb) Object.assign(FPG.ptb, { near: 0.03 });
 if (FPG.pdw) Object.assign(FPG.pdw, { near: 0.03 });
+if (FPG.prd) Object.assign(FPG.prd, { near: 0.03, scope: 0 });
 if (FPG.mmv) Object.assign(FPG.mmv, { near: 0.03, adsZ: 0.12, pipAds: 1, pip: { r: 0.0096, zoom: 4, gain: 1.7, col: 0xa060ff } });
 if (FPG.lkc) Object.assign(FPG.lkc, { near: 0.03 });
 if (FPG.lbt) Object.assign(FPG.lbt, { near: 0.03 });
@@ -392,7 +393,7 @@ export function createFP(C) {
   scopeEl.innerHTML = '<div style="position:absolute;left:50%;top:19vmin;bottom:19vmin;width:1px;background:#000"></div><div style="position:absolute;top:50%;left:calc(50% - 31vmin);right:calc(50% - 31vmin);height:1px;background:#000"></div><div style="position:absolute;left:calc(50% - 2px);top:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#e22"></div>';
   document.body.appendChild(scopeEl);
   // ADS reticles: per gun lens meshes (clip window), dot meshes (hidden while the overlay reticle is up), style + colour
-  const NOTUN = new Set(['pdw', 'ptb', 'ptl', 'pkp', 'otb', 'irbk', 'nmg', 'mmv', 'mtd', 'mgj', 'mgm', 'lcf', 'lhu', 'lbs', 'lkc', 'lbt', 'krk', 'knm', 'kgp', 'jsm', 'jkg', 'imc', 'hgg', 'gti', 'gdn', 'fou', 'ftl', 'ezm', 'dkh', 'ddo', 'dgm', 'nob', 'fcb', 'cnb', 'brb', 'bdl', 'bls', 'bkc', 'bab', 'bel', 'bcb', 'azz', 'asm', 'art', 'ana', 'abd', 'asr', 'wdm', 'wke', 'vsp', 'thc', 'tmk', 'shi', 'rbz', 'rwb', 'pnk', 'ops', 'mna', 'mse', 'mam', 'lzb', 'kbl', 'hyl', 'hgl', 'hns', 'fng', 'fal', 'dom', 'dog', 'cyc', 'cob', 'bdg', 'bby', 'atm', 'anr', 'lot', 'ltm', 'icn', 'dyb', 'pat', 'pain', 'vgd', 'crs', 'bhn', 'jir', 'bmx', 'hol', 'spz', 'wkb', 'bfb', 'ddn', 'tkd', 'tim', 'wdc', 'mag', 'six', 'cpk', 'cga', 'bps', 'src', 'odr', 'cdb', 'hmb', 'bal', 'ped']);   // open modelled sights: nothing is cut out of the view, the reticle floats in the real window
+  const NOTUN = new Set(['prd', 'pdw', 'ptb', 'ptl', 'pkp', 'otb', 'irbk', 'nmg', 'mmv', 'mtd', 'mgj', 'mgm', 'lcf', 'lhu', 'lbs', 'lkc', 'lbt', 'krk', 'knm', 'kgp', 'jsm', 'jkg', 'imc', 'hgg', 'gti', 'gdn', 'fou', 'ftl', 'ezm', 'dkh', 'ddo', 'dgm', 'nob', 'fcb', 'cnb', 'brb', 'bdl', 'bls', 'bkc', 'bab', 'bel', 'bcb', 'azz', 'asm', 'art', 'ana', 'abd', 'asr', 'wdm', 'wke', 'vsp', 'thc', 'tmk', 'shi', 'rbz', 'rwb', 'pnk', 'ops', 'mna', 'mse', 'mam', 'lzb', 'kbl', 'hyl', 'hgl', 'hns', 'fng', 'fal', 'dom', 'dog', 'cyc', 'cob', 'bdg', 'bby', 'atm', 'anr', 'lot', 'ltm', 'icn', 'dyb', 'pat', 'pain', 'vgd', 'crs', 'bhn', 'jir', 'bmx', 'hol', 'spz', 'wkb', 'bfb', 'ddn', 'tkd', 'tim', 'wdc', 'mag', 'six', 'cpk', 'cga', 'bps', 'src', 'odr', 'cdb', 'hmb', 'bal', 'ped']);   // open modelled sights: nothing is cut out of the view, the reticle floats in the real window
   const SIGHTS = createSights(THREE), OPT = {};
   const TUN = { uTunR: { value: 0 }, uTunC: { value: new THREE.Vector2() } }, TUN_R = 0.11;   // sight window radius (fraction of screen height)
   let TUNG = null; const tunPatch = (mt) => { if (!mt || mt.userData.tun) return; mt.userData.tun = 1; const prev = mt.onBeforeCompile;
@@ -400,7 +401,7 @@ export function createFP(C) {
       sh.fragmentShader = 'uniform float uTunR; uniform vec2 uTunC;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n  if (uTunR > 0.0 && distance(gl_FragCoord.xy, uTunC) < uTunR) discard;'); };
     const k = mt.customProgramCacheKey ? mt.customProgramCacheKey.bind(mt) : () => ''; mt.customProgramCacheKey = () => k() + '|tun'; mt.needsUpdate = true; };
   for (const g of ORDER) { const lenses = [], dots = [], om = [], holo = []; let opt = false;
-    sock[g].forEach((s) => s && s.traverse((o) => { if (!o.isMesh) return; if (/^(Optic|Scope|Sight)(?!s)/.test(o.name) && !/Dot/.test(o.name)) om.push(o); if (/^OpticLens/.test(o.name) || ((g === 'irbk' || g === 'otb' || g === 'ptl' || g === 'ptb') && o.name === 'OpticGlass')) lenses.push(o); if ((g === 'otb' || g === 'ptl') && /^(Glow2|GlowAlt)/.test(o.name)) holo.push(o); if (g === 'pdw' && /^Glow3/.test(o.name)) holo.push(o); if (o.name === 'OpticDot') dots.push(o); if (/^(Optic|OpticLens|OpticDot|Scope)$/.test(o.name)) opt = true; }));
+    sock[g].forEach((s) => s && s.traverse((o) => { if (!o.isMesh) return; if (/^(Optic|Scope|Sight)(?!s)/.test(o.name) && !/Dot/.test(o.name)) om.push(o); if (/^OpticLens/.test(o.name) || ((g === 'irbk' || g === 'otb' || g === 'ptl' || g === 'ptb' || g === 'prd') && o.name === 'OpticGlass')) lenses.push(o); if ((g === 'otb' || g === 'ptl') && /^(Glow2|GlowAlt)/.test(o.name)) holo.push(o); if ((g === 'pdw' || g === 'prd') && /^Glow3/.test(o.name)) holo.push(o); if (o.name === 'OpticDot') dots.push(o); if (/^(Optic|OpticLens|OpticDot|Scope)$/.test(o.name)) opt = true; }));
     const cf = C.GUNS[g] || {}, col = cf.rcol ? cf.rcol : g === 'harrow' ? 0xffa818 : g === 'src' ? 0x30e0c0 : cf.purple ? 0xb070ff : cf.energy && cf.fcol ? cf.fcol : 0xff3a28;
     const sty = sightStyle(g, opt, !!FPG[g].scope); OPT[g] = { lenses, dots, om, holo, style: sty === 'win' && NOTUN.has(g) ? 'holo' : sty, col }; }
 
@@ -814,6 +815,7 @@ export function createFP(C) {
 
   // mag phases shared by the rifle-type and LMG choreographies: torn out on the hand, dropped, fetched, pushed in front-first
   function magPhases(g, sp, R0, x, key, GR = 0.08, RIP = 0.15) {
+    GR = (window.__magGR || {})[g] || (GUNS[g] || {}).magGR || GR;   // wrist distance below the mag centre; big magazines need more so the palm cups them instead of going through
     const n = g + '_mag', mb = vb[n], r = REST[n];
     // revolver cylinder held in a closed frame: it swings out to the left first, then drops (u 0..1 out); never down through the stock wood
     const CY = g === 'srk' ? { off: (u) => [0.13 * ss(u, 0, 0.75), -0.05 * ss(u, 0.55, 1)], GR: 0.085 } : null, cw = (u, w) => { const [a, b] = CY.off(u); return w.addScaledVector(axis(g, 1, 0, 0), a + CY.GR).addScaledVector(axis(g, 0, 0, -1), 0.03 - b); };

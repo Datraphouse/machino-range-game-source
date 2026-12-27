@@ -1,11 +1,12 @@
 # Evens out the faint cloudy noise that polished metal turns into blotches: only small drifts inside one material are smoothed, real edges stay.
-import sys, os, shutil, numpy as np
+import glob, sys, os, shutil, numpy as np
 from PIL import Image, ImageFilter
 d = sys.argv[1]
 for g in ('upper', 'lower', 'attach'):
     for n, lim in (('orm', 26), ('normal', 34)):
         f = f'{d}/{g}_{n}.png'
-        if not os.path.exists(f + '.bak'): shutil.copy(f, f + '.bak')
+        glb = max((os.path.getmtime(q) for q in glob.glob(d + '/*.glb')), default=0)
+        if not os.path.exists(f + '.bak') or os.path.getmtime(f + '.bak') < glb: shutil.copy(f, f + '.bak')   # a new bake always replaces the old backup
         im = Image.open(f + '.bak').convert('RGB'); a = np.asarray(im).astype(float); o = a.copy(); C = (1, 2) if n == 'orm' else (0, 1, 2)
         for c in C:
             x = a[..., c]
