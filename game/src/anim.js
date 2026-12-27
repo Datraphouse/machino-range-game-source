@@ -4,7 +4,7 @@ import HOLDT from './hold.json';
 import HANDT from './handpose.json';
 import { createFP, ZLV, FP_TUNING, studioEnv, reloadSpec, RSTY, RL_SHELL, RL_HC, RL_SLOT, CSW_STRIP, meshIn } from './fp.js';
 import { music } from './music.js';
-import { sfx as SFXP, sfxGun, sfxCls, sfxPrep, sfxMyth, sfxWorld, sfxMove, sfxFly, audioStart } from './sfx.js';
+import { sfx as SFXP, sfxGun, sfxCls, sfxPrep, sfxMyth, sfxWorld, sfxMove, sfxFly, sfxBoom, audioStart } from './sfx.js';
 import { createCrosshair, archOf } from './crosshair.js';
 import { createGunFX } from './gunfx.js';
 import { createFlightFX } from './flightfx.js';
@@ -1827,7 +1827,11 @@ function splash(g, p, direct, rad = 3) {                     // blast damage: fu
     const n = Math.round(dmgAt(g, 0, false) * 0.8 * (1 - d / rad)); if (n < 1) continue; t.userData.hit = 1; dmgPop(n, false); S.dmgLog = (S.dmgLog || []).concat([[g, n, 'splash']]).slice(-50); } }
 // every explosive goes through here (rockets, grenades, micro-rockets, firework bombs): boomfx.js draws it
 const BOOM = window.__boom = createBoomFX(scene, camera, { ground: groundAt, sun, light: lightGet, free: lightPut, low: () => QUAL === 'low' });
-function blast(p, g, K = 1, o = {}) { if (o.quiet) { /* the caller already played it */ } else if (o.snd) sfx(o.snd); else sfxMyth(g, 'impact'); BOOM.blast(p, K, o); const d = p.distanceTo(camera.position), R = 14 + 6 * K; if (d < R) shakeBlast((1 - d / R) * Math.min(1.3, 0.5 + 0.5 * K)); }
+const BPV = new THREE.Vector3();
+function blast(p, g, K = 1, o = {}) { const d = p.distanceTo(camera.position), pan = BPV.copy(p).applyMatrix4(camera.matrixWorldInverse).x / Math.max(1, d);
+  const b = sfxBoom(d, pan, K, o.quiet ? 0.7 : 1); if (b && b.du) music.duck(b.du, b.at); else if (!b && !o.quiet) { if (o.snd) sfx(o.snd); else sfxMyth(g, 'impact'); }   // real layered blast; the old sound only covers the first seconds of loading
+  BOOM.blast(p, K, o); const R = 14 + 6 * K; if (d < R) shakeBlast((1 - d / R) * Math.min(1.3, 0.5 + 0.5 * K)); }
+window.__blast = blast; window.__sfxQA = { sfx, sfxGun, sfxBoom };
 const BOOMK = (g) => (gunCls(g) === 'launcher' ? 1.35 : MICRO.includes(g) ? 0.85 : 1.05);
 const hitN = (R) => (R && R.h && R.h.face ? R.h.face.normal.clone().transformDirection(R.h.object.matrixWorld) : null);
 function shakeBlast(k) { SHK.a = Math.min(0.035, SHK.a + 0.03 * k); SHK.f = Math.max(SHK.f, 2.4 * k); }

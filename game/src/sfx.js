@@ -3,7 +3,7 @@
 // MECHANICS (the gun's own moving parts - what makes each gun recognisable), TAIL (long filtered noise into a reverb send).
 // Energy guns use FM (metallic zaps), ring-mod crackle, resonant filter sweeps and capacitor whines instead of powder.
 // Each call is randomised (pitch +-4%, filter +-8%) so repeats never sound identical.
-let AC = null, OUT = null, VERB = null, GUN = null;
+let AC = null, OUT = null, VERB = null, GUN = null, BLAST = null;
 export function audioStart() {
   if (AC) return AC;
   AC = new AudioContext();
@@ -16,13 +16,15 @@ export function audioStart() {
   // AAA-style loudness (Sony ASWG / GANG: ~-24 LUFS integrated, peaks <= -1 dBTP; guns are the loudest element but sit inside that headroom).
   // Measured before: rifle peaks +1.5 dBFS (clipping), 400 ms RMS -9 dB. Master trim -2.5 dB + brickwall limiter so nothing passes ~-1.5 dBFS.
   const TRIM = AC.createGain(); TRIM.gain.value = 0.75; const LIM = AC.createDynamicsCompressor(); LIM.threshold.value = -4; LIM.knee.value = 0; LIM.ratio.value = 20; LIM.attack.value = 0.001; LIM.release.value = 0.12;
-  const CEIL = AC.createGain(); CEIL.gain.value = 0.94; comp.connect(TRIM).connect(LIM).connect(CEIL).connect(AC.destination); { const m = AC.createAnalyser(); m.fftSize = 32768; CEIL.connect(m); window.__sfxMet = m; }
+  const CEIL = AC.createGain(); CEIL.gain.value = 0.94; comp.connect(TRIM).connect(LIM).connect(CEIL).connect(AC.destination); { const m = AC.createAnalyser(); m.fftSize = 32768; CEIL.connect(m); window.__sfxMet = m; window.__sfxCeil = CEIL; }
   VERB = AC.createConvolver(); const len = AC.sampleRate * 2.4, ir = AC.createBuffer(2, len, AC.sampleRate);           // synthetic hall IR
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2) * (i < 900 ? i / 900 : 1); }
   VERB.buffer = ir; const vg = AC.createGain(); vg.gain.value = 0.7; VERB.connect(vg).connect(comp);
   { const ws = AC.createWaveShaper(), n = 2048, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(2.2 * x) / Math.tanh(2.2); } ws.curve = c; ws.oversample = '4x';
     const pre = AC.createGain(); pre.gain.value = 1.35; const gc = AC.createDynamicsCompressor(); gc.threshold.value = -20; gc.knee.value = 4; gc.ratio.value = 8; gc.attack.value = 0.003; gc.release.value = 0.09;
     const mk = AC.createGain(); mk.gain.value = 0.55; /* was 1.5: guns ~10 dB too hot */ pre.connect(ws).connect(gc).connect(mk).connect(OUT); GUN = pre; }
+  // explosions: their own bus straight into the limiter (the gun bus squeezes the low end flat)
+  BLAST = AC.createGain(); BLAST.gain.value = 0.95; { const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 24; const lo = AC.createBiquadFilter(); lo.type = 'lowshelf'; lo.frequency.value = 85; lo.gain.value = 0.5; const hi = AC.createBiquadFilter(); hi.type = 'highshelf'; hi.frequency.value = 1800; hi.gain.value = 5; BLAST.connect(hp).connect(lo).connect(hi).connect(LIM); }
   loadSamples(); mythLoad(); catLoad();
   return AC;
 }
@@ -548,6 +550,7 @@ function catLoad() { const ld = (k, url) => fetch(url).then((r) => r.arrayBuffer
   for (const c of CATS) for (const k of ['a', 'b', 'tail', 'sci']) ld('c_' + c + '_' + k, 'sfx/cat/' + c + '_' + k + '.wav');
   for (const [k, e] of Object.entries(CATF)) ld('f_' + k, 'sfx/cat/f_' + k + '.' + e);
   for (const k of WORLD) ld('x_' + k, 'sfx/cat/' + k + '.wav');
+  for (const k of BOOMS) ld('b_' + k, 'sfx/boom/' + k + '.wav');
   for (const k of MOVE) ld('m_' + k, 'sfx/move/' + k + '.wav'); }
 function lay(key, rate, gain, at, lp, send) { const buf = MYB[key]; if (!buf) return false; const s = AC.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
   const gn = AC.createGain(); gn.gain.value = gain; let n = s; if (lp) { const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; n.connect(f); n = f; }
@@ -609,4 +612,21 @@ export function sfx(k) { if (!AC) return;
   const f = FOLEY[k] && FOLEY[k][0]; if (f) { const fam = FAM[CUR] || 'r', list = f[fam] || f.r || f.p, key = 'rl_' + list[Math.floor(Math.random() * list.length)];
     if (play(key, { rate: (CUR === 'launcher' ? 0.8 : 1) * rnd(0.04), gain: 0.75, send: 0.12 })) { if (ENER && (k === 'magin' || k === 'rack')) (R.servo)(); return; } }
   (R[k] || R.click)(); }
+// ---- explosions (all of them): layered live from real Sonniss GDC 2015-2019 recordings, mixed by mkboom.py.
+//   b = close blast (howitzer / mortar crack + body + deep boom), t = rolling tail, d = falling rubble, f = the same blast from far away.
+//   d = distance in m, pan = -1..1, K = blast size (0.5 small .. 1.35 rocket launcher). Returns false while the files are still loading.
+const BOOMS = ['b0', 'b1', 'b2', 'b3', 't0', 't1', 't2', 'd0', 'd1', 'd2', 'f0', 'f1'], BLAST_T = []; const BLAST_L = {};
+function pickB(c, n) { let i; do { i = Math.floor(Math.random() * n); } while (n > 1 && i === BLAST_L[c]); BLAST_L[c] = i; return 'b_' + c + i; }
+export function sfxBoom(d = 12, pan = 0, K = 1, vol = 1) { if (!AC || !BLAST || !MYB.b_b0) return false;
+  const t = AC.currentTime, at = Math.min(0.3, d / 343), far = Math.min(1, Math.max(0, (d - 22) / 55)), lev = vol * Math.min(1.1, 0.62 + 0.38 * K) / (1 + Math.pow(d / 75, 1.5)), rate = Math.min(1.18, Math.max(0.84, 1.2 - 0.24 * K));
+  while (BLAST_T.length && t - BLAST_T[0] > 1.2) BLAST_T.shift(); const busy = BLAST_T.length; if (busy && t - BLAST_T[busy - 1] < 0.045) return true; BLAST_T.push(t);   // a cluster on one frame is one blast
+  const P = AC.createStereoPanner(); P.pan.value = Math.max(-0.75, Math.min(0.75, pan * 0.8)); P.connect(BLAST);
+  const one = (key, r, g, dt, lp) => { const buf = MYB[key]; if (!buf || g < 0.02) return; const s = AC.createBufferSource(); s.buffer = buf; s.playbackRate.value = r * rnd(0.035); const a = AC.createGain(); a.gain.value = g * lev; let n = s;
+    if (lp < 16000) { const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; f.Q.value = 0.3; n.connect(f); n = f; } n.connect(a).connect(P); s.start(t + at + dt); };
+  one(pickB('b', 4), rate, 1 - 0.65 * far, 0, 18000 / (1 + Math.pow(d / 26, 1.6)));
+  one(pickB('f', 2), rate, 0.9 * far, 0, 20000);
+  if (busy < 4) one(pickB('t', 3), rate * 0.97, 0.42 * (1 - busy * 0.18), 0.07, 20000);
+  if (busy < 3) one(pickB('d', 3), 1.02, 0.5 * (1 - far) * Math.min(1, K), 0.34 + 0.12 * Math.random(), 20000);
+  const du = Math.min(1, lev) * (1 - 0.5 * far), g = OUT.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0.8 * (1 - 0.6 * du), t + at, 0.012); g.setTargetAtTime(0.8, t + at + 0.4, 0.28);   // everything else steps back for a moment
+  return { at, du }; }
 export const SFX_KEYS = Object.keys(R);

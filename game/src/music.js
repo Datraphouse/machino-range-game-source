@@ -104,6 +104,7 @@ const apply = () => { if (SC) SC.vol.gain.setTargetAtTime(on && !document.hidden
 export const music = {
   start(ac) { if (SC || !ac) return; SC = new Score(ac, ac.destination, on ? vol * vol : 0); SC.tick(); setInterval(() => { if (on && !document.hidden && ac.state === 'running') SC.tick(); }, 150); document.addEventListener('visibilitychange', apply); },
   shot() { if (SC) SC.shot(); },
+  duck(k, at = 0) { if (!SC || !on || document.hidden) return; const g = SC.vol.gain, t = SC.ac.currentTime + at, v = vol * vol; g.cancelScheduledValues(t); g.setTargetAtTime(v * (1 - 0.6 * k), t, 0.015); g.setTargetAtTime(v, t + 0.45, 0.35); },   // explosions push the music down for a moment
   toggle() { on = !on; apply(); return this.text(); },
   nudge(d) { vol = Math.min(1, Math.max(0, Math.round((vol + d) * 10) / 10)); if (d > 0) on = true; apply(); return this.text(); },
   text() { return on ? `Music ${Math.round(vol * 100)}%` : 'Music off'; },
