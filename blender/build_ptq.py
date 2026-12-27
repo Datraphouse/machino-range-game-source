@@ -20,7 +20,7 @@ exec(open(os.path.join(_d, 'leg_detail.py'), encoding='utf8').read())
 _src = open(os.path.join(_d, 'form3d.py'), encoding='utf8').read()
 _i = _src.index('def pocket'); _j = _src.index('def gear_badge')
 exec(_src[_i:_j].replace('for k in range(8):', 'for k in range(2):').replace('t = k / 8', 't = k / 2'))
-random.seed(9980)
+random.seed(9989)
 
 def materials():
     base_materials()
