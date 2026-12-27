@@ -2098,12 +2098,12 @@ def brush_(m, lo=.8, hi=1.1):                                                   
             vm = nt.nodes.new('ShaderNodeVectorMath'); vm.operation = 'SCALE'; nt.links.new(mr.outputs[0], vm.inputs['Scale'])
             if src: nt.links.new(src, vm.inputs[0])
             else: vm.inputs[0].default_value = k.default_value[:3]
-            nt.links.new(vm.outputs[0], k)
+            nt.links.new(vm.outputs[0], k); m.name in BAKE and BAKE[m.name].update(color=vm.outputs[0])
         else:
             mm = nt.nodes.new('ShaderNodeMath'); mm.operation = 'MULTIPLY'; nt.links.new(mr.outputs[0], mm.inputs[1])
             if src: nt.links.new(src, mm.inputs[0])
             else: mm.inputs[0].default_value = k.default_value
-            nt.links.new(mm.outputs[0], k)
+            nt.links.new(mm.outputs[0], k); m.name in BAKE and BAKE[m.name].update(rough=mm.outputs[0])
 
 def build_all():
     materials(); global normals
