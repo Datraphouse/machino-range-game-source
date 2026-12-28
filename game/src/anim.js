@@ -233,7 +233,7 @@ const GUNS = {
   sho: { label: "SHINING ONE — Aurora Vanguard-7", base: 'rifle', bd: 1, leg: 1, lfx: 1, cls: 'ar', gcol: 0x70f0ff, fcol: 0x70f0ff, gcol2: 0xd8dcec, anchor: [-586.1, -20.0], lt: [-228.6, -73.6], muzzle: [0, 0], sight: [-598, 105], auto: 1, flash: 1.6, mag: 30, rate: 10, mech: 'none', parts: { Trigger: 'trigger', Mag: 'mag' }, groups: { Front: 'upper', Receiver: 'upper', Rail: 'upper', Lower: 'lower', Trigger: 'lower', Mag: 'lower', Stock: 'attach' }, hide: [] },
   rfd: { label: "ROOKIE'S FIRST DEFENDER — Crime-Killer HK-44", base: 'pistol', bd: 1, leg: 1, lfx: 1, cls: 'hcannon', ltf: [-0.0004, 0.2701, -0.0491], pistolClass: 1, gcol: 0x30e8f8, fcol: 0x30e8f8, gcol2: 0x1e2a48, anchor: [-183.5, -31.1], muzzle: [0, 0], sight: [-157, 17], auto: 0, flash: 1.4, mag: 12, rate: 0.5, mech: 'none', parts: { Trigger: 'trigger' }, groups: { Slide: 'upper', Cell: 'upper', Frame: 'lower', Trigger: 'lower', Light: 'lower', Grip: 'attach' }, hide: [] },
   rk3: { label: "ROCKET III — Celestial Forge launcher", base: 'rifle', bd: 1, leg: 1, lfx: 1, cls: 'launcher', gcol: 0xa050ff, fcol: 0xa050ff, gcol2: 0x9a96b8, anchor: [-579.9, -131.1], lt: [-318.9, -161.8], muzzle: [0, 0], sight: [-680, 146], auto: 0, flash: 3.0, mag: 1, rate: 0.8, mech: 'none', parts: { Trigger: 'trigger' }, groups: { Tube: 'upper', Top: 'upper', Optic: 'upper', Lower: 'lower', Trigger: 'lower', Rear: 'lower', Grips: 'attach' }, hide: [] },
-  rew: { label: "READ EM N WEEP — Aegis-6 energy revolver", base: 'pistol', bd: 1, leg: 1, lfx: 1, cls: 'hcannon', ltf: [-0.0004, 0.2701, -0.0491], pistolClass: 1, gcol: 0x30f0e8, fcol: 0x30f0e8, gcol2: 0x5a3a8a, anchor: [-330.6, -35.5], muzzle: [0, 0], sight: [-257, 42], auto: 0, flash: 2.2, mag: 6, rate: 0.9, mech: 'none', parts: { Hammer: 'aux', Cylinder: 'cylinder', Trigger: 'trigger' }, groups: { Barrel: 'upper', Optic: 'upper', Hammer: 'upper', Frame: 'lower', Cylinder: 'lower', Trigger: 'lower', Grip: 'attach' }, hide: [] },
+  rew: { label: "READ EM N WEEP — Aegis-6 energy revolver", base: 'pistol', bd: 1, leg: 1, lfx: 1, env: 0.95, f90: 0.1, cls: 'hcannon', ltf: [-0.0130, 0.2701, -0.0491], pistolClass: 1, gcol: 0x30f0e8, fcol: 0x30f0e8, gcol2: 0x5a3a8a, anchor: [-357, -92], muzzle: [0, 0], sight: [-262, 40], auto: 0, flash: 0.7, mag: 6, rate: 0.9, mech: 'none', parts: { Hammer: 'aux', Cylinder: 'cylinder', Trigger: 'trigger' }, groups: { Barrel: 'upper', GlowCyan: 'upper', Frame: 'lower', Trigger: 'lower', Hammer: 'lower', Grip: 'lower', Cylinder: 'attach', Optic: 'attach', OpticGlass: 'attach' }, hide: [] },
   rat: { label: "RATGUN — engraved rat-pack pistol", base: 'pistol', bd: 1, leg: 1, lfx: 1, env: 0.95, f90: 0.1, cls: 'hcannon', ltf: [-0.0004, 0.2701, -0.0491], pistolClass: 1, gcol: 0x30f0ff, fcol: 0x30f0ff, gcol2: 0xa88a58, anchor: [-288, -80], muzzle: [13, 0], sight: [-265, 57], auto: 0, flash: 0.7, mag: 8, rate: 1.0, mech: 'none', parts: { Trigger: 'trigger' }, groups: { Slide: 'upper', Rats: 'upper', Skull: 'upper', GlowCyan: 'upper', Frame: 'lower', Guard: 'lower', Trigger: 'lower', Muzzle: 'lower', Grip: 'attach', Optic: 'attach', OpticGlass: 'attach' }, hide: [] },
   rsh: { label: "RADICAL SHOTTY — JR-01 First Timer", base: 'shotgun', bd: 1, leg: 1, lfx: 1, cls: 'pump', gcol: 0x40f0ff, fcol: 0x40f0ff, gcol2: 0x8acc28, anchor: [-593.8, -20.0], lt: [-333.0, -74.5], muzzle: [0, 0], sight: [-576, 50], auto: 0, flash: 1.8, mag: 6, rate: 1.4, mech: 'pump', parts: { Pump: 'pump', Trigger: 'trigger' }, groups: { Barrel: 'upper', Pump: 'upper', Receiver: 'upper', Lower: 'lower', Trigger: 'lower', Stock: 'attach' }, hide: [] },
   pru: { label: "PROPER USE — Vulcan IV launcher", base: 'rifle', bd: 1, leg: 1, lfx: 1, env: 1.15, pearl: 1, cls: 'launcher', gcol: 0xa84cff, fcol: 0xb060ff, gcol2: 0xb060ff, anchor: [-733, -158], lt: [-402, -160], muzzle: [0, 0], sight: [-655, 118.6], auto: 0, flash: 2.8, mag: 1, rate: 0.8, mech: 'none', parts: { Trigger: 'trigger' }, groups: { Muzzle: 'upper', Tube: 'upper', Barrel: 'upper', Cover: 'upper', Rail: 'lower', Sight: 'lower', Struts: 'lower', Keel: 'lower', GlowCyan: 'lower', Trigger: 'lower', Foregrip: 'attach', Box: 'attach', Receiver: 'attach', Spine: 'attach', Grip: 'attach', OpticGlass: 'attach' }, hide: [] },
@@ -409,10 +409,11 @@ function ensureGun(g) {
     if (ms.length !== L.geo.length) throw new Error('guns.bin out of date for ' + g);
     for (let i = 0; i < ms.length; i++) { const G = L.geo[i].g, F = ms[i]; G.dispose(); for (const k in F.attributes) G.setAttribute(k, F.attributes[k]); G.setIndex(F.index); if (G.userData.screen) frontOnly(G);
       if (cfg.base && F.attributes.uv && F.index) G.setAttribute('tangent', await tangentsOf(F)); }
+    if (L.drum) drumFill(g);
     const im = await ims; for (let i = 0; i < im.length; i++) { texUp(L.tex[i], im[i]); await nextFrame(); }   // one upload at a time: no frame hitch
     L.on = true; trimGuns(); })().catch((e) => { L.p = null; console.warn('gun stream', g, e); throw e; }).finally(() => { STREAM--; DYN.skip = performance.now() + 700; })); }
 const gunHeld = (g) => g === S.gun || g === S.incoming || g === S.want || g === S.loadWant || !!slotOf[g] || Object.values(occ).includes(g) || (gunRoots[g] && gunRoots[g].root.visible);
-function dropGun(g) { const L = LAZY[g]; if (!L.on) return; L.on = false; L.p = null;
+function dropGun(g) { const L = LAZY[g]; if (!L.on) return; L.on = false; L.p = null; if (L.drum) drumDrop(g);
   for (const { g: G, s } of L.geo) { G.dispose(); for (const k in G.attributes) G.deleteAttribute(k); G.setAttribute('position', s.p); G.setIndex(s.i); } for (const t of L.tex) { t.dispose(); t.image = null; t.version = 0; } }   // version 0 = "never filled": the shadow pass keeps a stale reference and would warn every frame
 function trimGuns() { const on = Object.keys(LAZY).filter((g) => LAZY[g].on), idle = on.filter((g) => !gunHeld(g)).sort((a, b) => LAZY[a].use - LAZY[b].use); for (let n = on.length; n > QSET[QUAL].keep && idle.length; n--) dropGun(idle.shift()); }
 let preN = 0;
@@ -892,6 +893,7 @@ t.userData = { u: 'm2_' + f + '.webp?v=' + BUILD };
           o.position.add(a.clone().add(d).applyMatrix4(pm).sub(a.clone().applyMatrix4(pm))); } } }
     // re-parent: whole gun onto SOCKET_<gun> (rides <gun>_root), moving parts onto their own part sockets
     const root = gg.scene.children.length === 1 ? gg.scene.children[0] : gg.scene;
+    if (cfg.base && cfg.lfx && cfg.parts.Cylinder === 'cylinder') drumGlow(name, root);
     if (cfg.base) buildRig(name, cfg, root);
     const sock = man.getObjectByName('SOCKET_' + name);
     const moving = [];
@@ -916,6 +918,26 @@ t.userData = { u: 'm2_' + f + '.webp?v=' + BUILD };
 // hand transform), SOCKET_<g> shifted so the two grips coincide, one bone per moving part at its pivot, muzzle bone.
 // Gun-root space: barrel -Y, top +Z. Blender mm (x fwd, z up) -> root (0, -x, z); GLB part (x,y,z) -> root (-z,-x,y).
 const QSOCK = new THREE.Quaternion(0.5, -0.5, -0.5, 0.5);
+// lights that sit in a revolver's drum (tubes in the flutes, bands on its skin) are baked into the gun-wide Glow mesh: split them off by
+// position and hang them on the drum, so they turn and swing out with it instead of staying behind in the air
+// (set up on the placeholder boxes at load; the triangles are dealt out by drumFill when the real mesh streams in)
+function drumGlow(name, root) {
+  const cy = root.getObjectByName('Cylinder'), LZ = LAZY[name], L = []; if (!cy) return; root.updateWorldMatrix(true, true); LZ.drum = [];
+  const inv = root.matrixWorld.clone().invert(), bx = new THREE.Box3(); cy.traverse((o) => { if (o.isMesh) bx.union(o.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld))); });
+  root.traverse((o) => { if (o.isMesh && /^Glow/.test(o.name)) L.push(o); });
+  for (const o of L) { const q = new THREE.Mesh(new THREE.BufferGeometry(), o.material); q.name = o.name + 'Drum'; q.position.copy(o.position); q.quaternion.copy(o.quaternion); q.scale.copy(o.scale); o.parent.add(q); q.updateWorldMatrix(true, false);
+    q.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); q.geometry.boundingBox = new THREE.Box3().copy(bx).applyMatrix4(q.matrixWorld.clone().invert().multiply(root.matrixWorld)); q.geometry.boundingSphere = q.geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
+    LZ.drum.push({ src: o.geometry, g: q.geometry, m: inv.clone().multiply(o.matrixWorld), bx }); cy.attach(q); }
+}
+function drumFill(name) {
+  const v = new THREE.Vector3(); for (const { src, g, m, bx } of LAZY[name].drum || []) {
+    const c = bx.getCenter(new THREE.Vector3()), z = bx.getSize(new THREE.Vector3()), R = Math.max(z.y, z.z) / 2 + 0.0015, hx = z.x / 2 + 0.0015, ix = src.index.array, P = src.attributes.position, inD = new Uint8Array(P.count), A = [], B = [];
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m); inD[i] = Math.abs(v.x - c.x) <= hx && Math.hypot(v.y - c.y, v.z - c.z) <= R ? 1 : 0; }
+    for (let i = 0; i < ix.length; i += 3) (inD[ix[i]] && inD[ix[i + 1]] && inD[ix[i + 2]] ? A : B).push(ix[i], ix[i + 1], ix[i + 2]);
+    (window.__DRUMGLOW = window.__DRUMGLOW || {})[name] = [A.length / 3, B.length / 3]; if (!A.length) continue;
+    g.dispose(); for (const k in src.attributes) g.setAttribute(k, src.attributes[k]); g.setIndex(A); src.setIndex(B); }
+}
+function drumDrop(name) { for (const { g } of LAZY[name].drum || []) { g.dispose(); g.setIndex(null); for (const k in g.attributes) g.deleteAttribute(k); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); } }
 function buildRig(name, cfg, root) {
   const b = man.getObjectByName(cfg.base + '_root'), r = new THREE.Bone(); r.name = name + '_root'; b.parent.add(r);
   r.position.copy(b.position); r.quaternion.copy(b.quaternion); r.scale.copy(b.scale); bones[r.name] = r;
@@ -942,7 +964,7 @@ function buildRig(name, cfg, root) {
 // Hand-cannon size pass (Weapon DNA blueprint, sidearm/hand-cannon median of the audited library: L 0.48 m, H 0.23 m, W 0.06 m).
 // Every point of the gun under <g>_root (gun socket, part bones, sight + muzzle bones, support-hand target) is scaled about the grip
 // point, so the hand keeps its hold while the whole gun grows to the audited size.
-const GS = { sgf: 0.85, response: 1.0, utr: 1.0, hxr: 1.0, hvr: 1.0, revolver: 1.59, ddn: 1.48, bal: 1.63, hmb: 1.57, wkb: 1.42, cyc: 1.22, hgl: 1.22, jir: 1.0, mna: 1.11, spz: 1.16, vgd: 1.0, pain: 1.0, pat: 1.0, dyb: 1.0, vk3: 1.54, rew: 1.45, kgp: 1.15, gti: 1.26, gdn: 1.35, dgm: 1.63, art: 1.0, vov: 1.2, rat: 1.2, stn: 1.2, hol: 1.12, r3v: 1.2, icn: 1.47, bmx: 1.1 };   // every cylinder revolver scaled to ~54 cm, as big as the HV-50 (user 2026-12-10)
+const GS = { sgf: 0.85, response: 1.0, utr: 1.0, hxr: 1.0, hvr: 1.0, revolver: 1.59, ddn: 1.48, bal: 1.63, hmb: 1.57, wkb: 1.42, cyc: 1.22, hgl: 1.22, jir: 1.0, mna: 1.11, spz: 1.16, vgd: 1.0, pain: 1.0, pat: 1.0, dyb: 1.0, vk3: 1.54, rew: 1.17, kgp: 1.15, gti: 1.26, gdn: 1.35, dgm: 1.63, art: 1.0, vov: 1.2, rat: 1.2, stn: 1.2, hol: 1.12, r3v: 1.2, icn: 1.47, bmx: 1.1 };   // every cylinder revolver scaled to ~54 cm, as big as the HV-50 (user 2026-12-10)
 function scaleGun(name, k) {
   const cfg = GUNS[name], A = ANCH[cfg.base || name] || [0, 0], r = bones[name + '_root'] || man.getObjectByName(name + '_root'); if (!r || k === 1) return;
   const G = new THREE.Vector3(0, -A[0] / 1000, A[1] / 1000), sc = (p) => p.sub(G).multiplyScalar(k).add(G);
