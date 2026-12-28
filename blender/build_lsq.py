@@ -1,4 +1,4 @@
-# LIL BESSIE revolver cannon (game id kgp, build id lsq): photo-camera rebuild. Parts in lsq_parts.py. Ref: Rare Grade/lsq_ref.jpg
+# LITESHOW (game id lsw, build id lsq): photo-camera rebuild. Parts in lsq_parts.py. Ref: Rare Grade/lsq_ref.jpg
 import os, math, random
 import bpy, bmesh
 from mathutils import Vector, Matrix
@@ -6,7 +6,7 @@ GID, ASSETS, GLB = 'lsq', 'assets_uc_lsq', 'lsq.glb'
 _d = os.path.dirname(os.path.abspath(__file__))
 exec(open(os.path.join(_d, 'leg_common.py'), encoding='utf8').read())
 PX0, PY0, MMPX = 682, 384, 0.5
-C0 = (-0.34, 0, -0.06)
+C0 = (-0.36, 0, -0.06)
 def rel(dx, dy, dz): return (C0[0] + dx * 0.42, C0[1] + dy * 0.42, C0[2] + dz * 0.42)
 SHOTS = {'side': (rel(0.0, 2.0, 0.0), C0), 'hero': (rel(1.0, 1.1, 0.3), C0),
          'q_front_hi': (rel(1.1, 0.9, 0.7), C0), 'q_rear_hi': (rel(-1.1, 0.9, 0.7), C0),
@@ -14,13 +14,13 @@ SHOTS = {'side': (rel(0.0, 2.0, 0.0), C0), 'hero': (rel(1.0, 1.1, 0.3), C0),
          'front': (rel(2.0, 0.0, 0.0), C0), 'rear': (rel(-2.0, 0.0, 0.0), C0),
          'top': (rel(0.0, 0.001, 2.0), C0), 'under': (rel(0.0, 0.001, -2.0), C0),
          'zmid': ((-0.14, 0.25, 0.0), (-0.14, 0, -0.02)), 'zfront': ((0.0, 0.2, 0.0), (-0.05, 0, 0.0)), 'zrear': ((-0.25, 0.2, -0.05), (-0.25, 0, -0.06))}
-GROUPS = {'upper': ['Barrel', 'Body', 'Flag', 'Clamps', 'Under', 'Forend', 'GlowCyan', 'Glow2', 'OpticGlass'], 'lower': ['Receiver', 'Rear', 'Trigger', 'Grip', 'Stock', 'Belt', 'Sight'], 'attach': ['Rope', 'Mag']}
+GROUPS = {'upper': ['Barrel', 'Shell', 'Tube', 'Crystal', 'PlasmaFire', 'GlowCyan', 'Glow3', 'OpticGlass'], 'lower': ['Recv', 'Trigger', 'Mag', 'Sight', 'Fore'], 'attach': ['Stock', 'Grip']}
 exec(open(os.path.join(_d, 'fcb_helpers.txt'), encoding='utf8').read())
 exec(open(os.path.join(_d, 'leg_detail.py'), encoding='utf8').read())
 _src = open(os.path.join(_d, 'form3d.py'), encoding='utf8').read()
 _i = _src.index('def pocket'); _j = _src.index('def gear_badge')
 exec(_src[_i:_j].replace('for k in range(8):', 'for k in range(2):').replace('t = k / 8', 't = k / 2'))
-random.seed(9968)
+random.seed(9991)
 
 def materials():
     base_materials()
@@ -277,4 +277,4 @@ def snapdec(p, maxt=4.0):                 # raycast each thin side decal onto th
 def circ(cu, cv, r, n=24): return [(cu + r * math.cos(2 * math.pi * k / n), cv + r * math.sin(2 * math.pi * k / n)) for k in range(n)]
 
 exec(open(os.path.join(_d, 'lsq_parts.py'), encoding='utf8').read())
-run(build_all, 'lsq')
+run(build_all, os.environ.get('TAG', 'lsq'))
