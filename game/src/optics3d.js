@@ -4,7 +4,7 @@
 // battery cap and buttons. Guns whose optic has no glass but is not a slab get glass lenses fitted to both ends of the optic.
 // Frame: built along +X (to the muzzle), +Y up, +Z side, then rotated onto the gun's own axes (measured from its meshes).
 import { OPTK } from './scopes.js';
-export const SLAB_OPT = new Set(['bab', 'bzg', 'dlt', 'gsx', 'hgg', 'ltl', 'mse', 'ofb', 'vld']);
+export const SLAB_OPT = new Set(['bab', 'bzg', 'dlt', 'gsx', 'hgg', 'mse', 'ofb', 'vld']);
 const OPTRE = /^(Optic|Scope|Sight)(?!s)/, GLASSRE = /Lens|Glass|Frost|Tint|Dot|Holo|Reticle/;
 
 let WEAR = null;

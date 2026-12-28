@@ -189,7 +189,7 @@ const GUNS = {
   hlj: { label: "HALLELUJAH — Mythic engraved holy-fire revolver", base: 'pistol', bd: 1, leg: 1, lfx: 1, cls: 'hcannon', ltf: [-0.0004, 0.2701, -0.0491], pistolClass: 1, gcol: 0xff9a20, fcol: 0xff9a20, anchor: [-334.0, -52.0], muzzle: [0, 0], sight: [-282.7, 58.5], auto: 0, flash: 2.2, mag: 6, rate: 0.45, mech: 'none', parts: { Trigger: 'trigger' }, groups: { Receiver: 'upper', OpticLens: 'upper', Fore: 'lower', Upper: 'lower', Frame: 'lower', RecoilBolt: 'lower', Trigger: 'lower', Muzzle: 'attach', SpinCore: 'attach', Grip: 'attach' }, hide: [] },
   jjr: { label: "JUMPING JACKRABBIT — Mythic springloaded bullpup", base: 'rifle', bd: 1, leg: 1, lfx: 1, cls: 'ar', gcol: 0x60d8ff, fcol: 0xc080ff, anchor: [-452, -153], lt: [-212, -91], muzzle: [0, 0], sight: [-440, 121], rcol: 0xff4a38, auto: 1, flash: 2.1, mag: 30, rate: 0.085, mech: 'none', parts: { Mag: 'mag', Trigger: 'trigger' }, groups: { Muzzle: 'upper', Handguard: 'upper', Receiver: 'lower', Trigger: 'lower', Mag: 'lower', Grip: 'lower', Stock: 'attach', Optic: 'attach', OpticLens: 'attach', GlowScreen: 'attach' }, hide: [] },
   kgk: { label: "KINGKILLER — Mythic suppressed arcane sniper", base: 'rifle', bd: 1, leg: 1, lfx: 1, cls: 'sniper', gcol: 0x30ff70, fcol: 0x30ff70, anchor: [-1057.0, -101.0], lt: [-864.0, -38.0], muzzle: [0, 0], sight: [-981.0, 77.4], auto: 0, flash: 2.7, mag: 5, rate: 1.25, mech: 'none', parts: { Trigger: 'trigger' }, groups: { Receiver: 'upper', Optic: 'upper', Barrel: 'upper', Muzzle: 'lower', Frame: 'lower', Trigger: 'lower', RecoilBolt: 'lower', Magazine: 'lower', Grip: 'attach', Stock: 'attach' }, hide: [] },
-  ltl: { label: "LET THERE BE LIGHT — Mythic radiant flame pump shotgun", base: 'shotgun', bd: 1, leg: 1, lfx: 1, cls: 'pump', gcol: 0xffb030, fcol: 0xffb030, anchor: [-956.8, -142.6], lt: [-561.2, -159.2], muzzle: [0, 0], sight: [-807.8, 95.7], auto: 0, flash: 2.4, mag: 6, rate: 0.8, mech: 'pump', parts: { Pump: 'pump', Trigger: 'trigger' }, groups: { Body: 'upper', Receiver: 'upper', Optic: 'upper', SpinCore: 'upper', Muzzle: 'lower', Frame: 'lower', Pump: 'lower', Trigger: 'lower', Magazine: 'lower', Grip: 'attach', Stock: 'attach' }, hide: [] },
+  ltl: { label: "LET THERE BE LIGHT — Mythic star-chart furnace shotgun", base: 'rifle', bd: 1, leg: 1, lfx: 1, env: 0.95, f90: 0.09, lux: 1, cls: 'pump', gcol: 0xff8a1c, fcol: 0xffb030, gcol2: 0xffd060, gcol3: 0x40e8e0, anchor: [-694.0, -146.0], lt: [-280.0, -134.0], muzzle: [0, 0], sight: [-560.0, 61.4], auto: 0, flash: 2.4, mag: 6, rate: 0.8, mech: 'pump', parts: { Slide: 'pump', Trigger: 'trigger' }, groups: { Rail: 'upper', Muzzle: 'upper', Receiver: 'upper', Optic: 'upper', GlowCyan: 'upper', Glow2: 'upper', Glow3: 'upper', OpticGlass: 'upper', Chin: 'lower', Body: 'lower', Slide: 'lower', Tube: 'lower', SpinCore: 'lower', Frame: 'attach', Trigger: 'attach', Grip: 'attach', Stock: 'attach' }, hide: [] },
   lnh: { label: "LIONHUNTER — Mythic engraved marksman rifle", base: 'rifle', bd: 1, leg: 1, lfx: 1, cls: 'marksman', gcol: 0x5a50ff, fcol: 0x5a50ff, anchor: [-1020.8, -96.8], lt: [-756.8, -70.4], muzzle: [0, 0], sight: [-932.8, 65.1], auto: 0, flash: 2.4, mag: 20, rate: 0.32, mech: 'none', parts: { Trigger: 'trigger' }, groups: { Body: 'upper', Receiver: 'upper', Optic: 'upper', Muzzle: 'lower', Frame: 'lower', Magazine: 'lower', Trigger: 'lower', RecoilBolt: 'lower', Grip: 'attach', Stock: 'attach' }, hide: [] },
   lsw: { label: "LITESHOW — Mythic gilded crystal SMG", base: 'rifle', bd: 1, leg: 1, lfx: 1, env: 1.1, lux: 1, cls: 'ar', gcol: 0x50ffd8, gcol3: 0xffdc90, fcol: 0x50ffd8, anchor: [-405, -92], lt: [-246, -118], lh: { c: [-244, -118], ax: [-0.29, -0.957], r: 23 }, muzzle: [0, 0], sight: [-365, 74], auto: 1, flash: 1.9, mag: 40, rate: 0.07, mech: 'none', parts: { Trigger: 'trigger', Mag: 'mag' }, groups: { Barrel: 'upper', Shell: 'upper', Tube: 'upper', Crystal: 'upper', PlasmaFire: 'upper', GlowCyan: 'upper', Glow3: 'upper', OpticGlass: 'upper', Recv: 'lower', Trigger: 'lower', Mag: 'lower', Sight: 'lower', Fore: 'lower', Stock: 'attach', Grip: 'attach' }, hide: [] },
   mgc: { label: "MAGMA CANNON — Mythic volcanic pump shotgun", base: 'shotgun', bd: 1, leg: 1, lfx: 1, cls: 'pump', gcol: 0xff5a10, fcol: 0xff5a10, anchor: [-826.8, -117.0], lt: [-631.8, -109.2], muzzle: [0, 0], sight: [-745.7, 70.2], auto: 0, flash: 2.6, mag: 5, rate: 0.85, mech: 'pump', parts: { Pump: 'pump', Trigger: 'trigger' }, groups: { Body: 'upper', Receiver: 'upper', Optic: 'upper', SpinCore: 'upper', Muzzle: 'lower', Frame: 'lower', Pump: 'lower', Trigger: 'lower', Magazine: 'lower', Grip: 'attach', Stock: 'attach' }, hide: [] },
@@ -488,8 +488,8 @@ window.__TFX = TFX; window.__tfxTick = tfxTick;
 // buoyancy along world-up, inertia from the gun's own acceleration (flames trail when you turn/run), drag, curl-ish turbulence,
 // and a cooling colour ramp white -> yellow -> orange -> red -> soot. Each shot blasts a burst out of every vent.
 // vents: [x, y, z, half-length x, half-height z, weight] in Blender mm (normal = sign of y, out of the side).
-const FIREDEF = { ltl: { vents: [[-302, 47, 9.2, 44, 19, 1.4], [-407, 47, 9.2, 40, 19, 1.3], [-507, 47, 9.2, 38, 19, 1.2], [-599, 47, 9.2, 34, 19, 1.1],
-  [-357, 44, -90, 42, 17, 1.0], [-230, 35, -86, 11, 28, 0.6], [-874, 47, -50.6, 60, 34, 0.5]], rate: 150, burst: 160, N: 1400 },
+const FIREDEF = { ltl: { vents: [[-78, 29, 2, 28, 7, 1.2], [-150, 29, 2, 29, 7, 1.2], [-225, 29, 2, 29, 7, 1.2], [-300, 29, 2, 29, 7, 1.2],
+  [-113, 37, -60, 30, 16, 0.6], [-575, 25, -50, 70, 20, 0.7]], rate: 130, burst: 110, N: 1000, sz: 0.34, sp: 0.35 },
   mgc: { vents: [[-200, 31, -5, 34, 17, 1.4], [-306, 32, -5, 37, 17, 1.4], [-404, 33, -5, 36, 17, 1.3], [-497, 34, -5, 33, 17, 1.2],
     [-250, 41, -107, 50, 21, 0.9], [-470, 30, -175, 70, 10, 0.6], [-755, 41, -48, 52, 30, 0.7], [-60, 30, 40, 16, 10, 0.5]], rate: 120, burst: 80, N: 1200 } };
 const FIRE = {}; let FIRESPR = null;
@@ -513,9 +513,9 @@ function fireSpawn(F, fast) { const vt = F.vents; let r = Math.random() * F.wsum
   const [x, y, z, hx, hz, , sg] = vt[k], i = F.head; F.head = (F.head + 1) % F.N; const o = i * 3;
   // gun space = (x, z, -y) / 1000 ; the vent normal is +-Y in Blender -> -+Z in gun space
   F.p[o] = (x + (Math.random() * 2 - 1) * hx) / 1000; F.p[o + 1] = (z + (Math.random() * 2 - 1) * hz) / 1000; F.p[o + 2] = -(y + 2) / 1000;
-  const sp = fast ? 1.1 + Math.random() * 1.4 : 0.28 + Math.random() * 0.45;
+  const sp = (fast ? 1.1 + Math.random() * 1.4 : 0.28 + Math.random() * 0.45) * (F.D.sp || 1);
   F.v[o] = (Math.random() - 0.5) * 0.25 + (fast ? (Math.random() - 0.3) * 0.8 : 0); F.v[o + 1] = (Math.random() - 0.3) * 0.25; F.v[o + 2] = -sg * sp;
-  F.age[i] = 0; F.life[i] = fast ? 0.3 + Math.random() * 0.3 : 0.35 + Math.random() * 0.35; F.s0[i] = (fast ? 0.075 : 0.05) + Math.random() * 0.04; }
+  F.age[i] = 0; F.life[i] = fast ? 0.3 + Math.random() * 0.3 : 0.35 + Math.random() * 0.35; F.s0[i] = ((fast ? 0.075 : 0.05) + Math.random() * 0.04) * (F.D.sz || 1); }
 function fireTick(t, dt) { for (const g in FIRE) { const F = FIRE[g], on = g === S.gun, vbr = window.__fp && window.__fp.vb && window.__fp.vb[g + '_root'];
   if (vbr && !F.fpPts) vbr.traverse((o) => { if (o.name === 'FireFx') F.fpPts = o; });
   F.pts.visible = on && !S.fp; if (F.fpPts) F.fpPts.visible = on && !!S.fp;   // each view draws only its own copy
@@ -541,7 +541,7 @@ function fireTick(t, dt) { for (const g in FIRE) { const F = FIRE[g], on = g ===
     else if (k < 0.45) { const u = (k - 0.12) / 0.33; r = 1; gg = 0.75 - 0.4 * u; b = 0.2 - 0.17 * u; }
     else if (k < 0.75) { const u = (k - 0.45) / 0.3; r = 1 - 0.45 * u; gg = 0.35 - 0.27 * u; b = 0.03; }
     else { const u = (k - 0.75) / 0.25; r = 0.55 * (1 - u) + 0.08 * u; gg = 0.08 * (1 - u) + 0.05 * u; b = 0.03; }
-    C[o] = r * 1.7; C[o + 1] = gg * 1.5; C[o + 2] = b * 1.3; A[i] = Math.min(1, age / 0.04) * Math.pow(1 - k, 0.8); Z[i] = F.s0[i] * (1 + 1.8 * k) * sc; }
+    C[o] = r * 1.7; C[o + 1] = gg * 1.5; C[o + 2] = b * 1.3; A[i] = Math.min(1, age / 0.04) * Math.pow(1 - k, 0.8) * (S.ads && F.D.sz ? 0.35 : 1); Z[i] = F.s0[i] * (1 + 1.8 * k) * sc; }
   for (const a of ['position', 'color', 'aSize', 'aAlpha']) F.geo.attributes[a].needsUpdate = true; } }
 function fireVis() { for (const g in FIRE) { const F = FIRE[g], on = g === S.gun; F.pts.visible = on && !S.fp; if (F.fpPts) F.fpPts.visible = on && !!S.fp; } }
 function fireBurst(g) { if (FIRE[g]) FIRE[g].burst += FIRE[g].D.burst; }
@@ -2244,7 +2244,7 @@ function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h
 addEventListener('resize', resize); resize();
 // Rebuilt Common guns (v2 models) have new barrel lengths: slide each rig muzzle bone along the bore to the real barrel tip (mm, GLB frame)
 // barrel-tip corrections (mm forward along the bore) measured on the real meshes with dist/anim/fireqa.js __muz/__muz2: every shot must leave the visible end of the barrel
-const MUZF = { pistol: 78, ae9: 16, ryu: 12, cob: 12, otb: 12, utr: 10, ddg: -12, kgk: -12, fex: -15, sdr: -16, spd: -17, sep: -22, lnh: -32, sgn: -35, smr: -46, mgc: -50, msd: -55, ltl: -145, rhg: -9, smw: -9 };
+const MUZF = { pistol: 78, ae9: 16, ryu: 12, cob: 12, otb: 12, utr: 10, ddg: -12, kgk: -12, fex: -15, sdr: -16, spd: -17, sep: -22, lnh: -32, sgn: -35, smr: -46, mgc: -50, msd: -55, rhg: -9, smw: -9 };
 const MUZX = { rifle: 700, shotgun: 547, sniper: 814, charge: 395 }, MUZY = { rifle: -1, shotgun: 5, sniper: 0, charge: 1.5 };
 function fixMuzzles() { man.updateMatrixWorld(true);
   for (const [g, mx] of Object.entries(MUZX)) { const mz = bones[g + '_muzzle'], sk = man.getObjectByName('SOCKET_' + g); if (!mz || !sk || !mz.parent) continue;
