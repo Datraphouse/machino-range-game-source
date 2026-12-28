@@ -2278,7 +2278,7 @@ def build_stock():                                                              
 def build_grip():                                                                                                   # bronze truss grip over a black core
     p = []; OU = [(2200, 304), (2262, 299), (2268, 322), (2322, 426), (2334, 429), (2335, 437), (2326, 443), (2316, 446), (2268, 468), (2256, 467), (2250, 460), (2250, 452), (2196, 346)]
     HS_ = [[(2230, 307), (2252, 306), (2224, 343)], [(2234, 341), (2260, 328), (2268, 344), (2238, 350)], [(2230, 358), (2272, 358), (2246, 400)], [(2256, 398), (2278, 364), (2294, 396)], [(2254, 412), (2292, 407), (2269, 448)], [(2280, 442), (2300, 410), (2314, 428)]]
-    HS_ = [[tuple(np.mean(np.array(h), axis=0) + (np.array(a) - np.mean(np.array(h), axis=0)) * 1.13) for a in h] for h in HS_]
+    HS_ = [[tuple(np.mean(np.array(h), axis=0) + (np.array(a) - np.mean(np.array(h), axis=0)) * 1.04) for a in h] for h in HS_]
     mid(p, ins_(ccw2(at(OU, 0)), 2.2) if False else [(2206, 308), (2258, 304), (2264, 324), (2314, 424), (2266, 460), (2254, 456), (2202, 344)], 7.6, 'blk', .6)
     for s in BOTH: o = yp(ccw2(at(OU, 0)), *sorted((s * 7, s * 12)), M['brd']); o = cut(o, *[yp(ccw2(at(h, 0)), *sorted((s * 4, s * 30)), M['brs']) for h in HS_]); bb(p, o, .7, 3, 24)
     for h in HS_: c = np.mean(np.array(h), axis=0); q = [tuple(c + (np.array(a) - c) * 1.03) for a in h]; [p.append(rl(tubes([[(XX(u), s * 12, ZV(v)) for u, v in q + q[:1]]], .5, M['sil'], 6))) for s in BOTH]
