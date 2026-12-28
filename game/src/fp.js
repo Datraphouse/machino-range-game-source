@@ -150,6 +150,7 @@ if (FPG.pcm) Object.assign(FPG.pcm, { near: 0.03, adsZ: 0.19, zoom: 1.5, avf: 22
 if (FPG.pru) Object.assign(FPG.pru, { near: 0.03, rlHip: [0.21, -0.13, 0.26], rlAds: [0.32, -0.19, 0.34] });   // long tube: further back on the shoulder so the left hand reaches the real foregrip
 if (FPG.ttr) Object.assign(FPG.ttr, { near: 0.03, rlHip: [0.21, -0.13, 0.24], rlAds: [0.33, -0.2, 0.33] });   // long toy stock: the left hand reaches the orange front handle
 if (FPG.tok) Object.assign(FPG.tok, { near: 0.03, rlHip: [0.21, -0.13, 0.28], rlAds: [0.33, -0.2, 0.37] });   // long tail: rests further back so the left hand reaches the braided foregrip
+if (FPG.fsk) Object.assign(FPG.fsk, { near: 0.03, rlHip: [0.25, -0.14, 0.45], rlAds: [0.32, -0.2, 0.56] });   // Flying Skies: carried far enough back for the left hand to hold the braided front handle
 if (FPG.elk) Object.assign(FPG.elk, { near: 0.03, adsZ: 0.12, clean: 1 });   // Enigmatic Luck: open holographic hood
 if (FPG.wnf) Object.assign(FPG.wnf, { near: 0.03, adsZ: 0.1, clean: 1, pipAds: 1, pip: { r: 0.0112, zoom: 3, gain: 1.7, col: 0xffa040 } });   // Wonderfoul: closed tube sight, live picture in the eyepiece
 if (FPG.upc) Object.assign(FPG.upc, { near: 0.03, adsZ: 0.27, hip: [0.4, -0.08, -0.27] });   // Upper Class bullpup: seated further back so the left hand reaches the front grip; cheek ahead of the butt pad
@@ -629,7 +630,7 @@ export function createFP(C) {
       F.lgap = best ? best.dist - 0.03 - 0.016 : null;   // palm bone sits ~1.6 cm under the skin of the palm
       F.lfix ??= {};
       if (fkey && !drawing && !reloading && !(fkey in F.lfix)) {
-        if ((F.lseen?.[fkey] || 0) > 12) { const tg = !best || GUNS[g].wrap ? null : F.lgap > 0.07 ? 0.045 : F.lgap < -0.025 ? 0.0 : null;   // floating -> onto the gun, sunk in -> back to the skin
+        if ((F.lseen?.[fkey] || 0) > 12) { const tg = !best || GUNS[g].wrap || GUNS[g].lh ? null : F.lgap > 0.07 ? 0.045 : F.lgap < -0.025 ? 0.0 : null;   // floating -> onto the gun, sunk in -> back to the skin
           F.lfix[fkey] = tg === null ? null : best.d.clone().transformDirection(mw.clone().invert()).multiplyScalar(F.lgap - tg); } }
     }
     out.dbg = { r: rh.getWorldPosition(V()).distanceTo(hp), l: vb.mixamorigLeftHand.getWorldPosition(V()).distanceTo(F.lT || lpos), lw, oh: F.oh, slide: F.lslide || 0, gap: F.lgap };   // IK residuals (QA)
