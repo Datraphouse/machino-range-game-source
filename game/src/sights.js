@@ -308,7 +308,9 @@ export function createSights(THREE) {
     // ADS vignette (all sights, irons included): edges darken a little to focus the eye
     const vg = x.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${0.42 * st.ads})`);
     x.fillStyle = vg; x.fillRect(0, 0, w, h);
-    if (st.style === 'win') { if (st.tun > 6) drawWindow(x, w, h, st.tc, st.tun, scopeSkin(st.g, st.label, st.cls, st.gcol), Math.min(1, (st.ads - 0.6) / 0.3)); return; }
+    if (st.style === 'win') { if (st.tun > 6) drawWindow(x, w, h, st.tc, st.tun, scopeSkin(st.g, st.label, st.cls, st.gcol), Math.min(1, (st.ads - 0.6) / 0.3));
+      else if (!st.eye) reticle('holo', Math.round(w / 2) + 0.5, Math.round(h / 2) + 0.5, s, st.gcol || st.col, Math.max(0, Math.min(1, (st.ads - 0.45) / 0.4)));   // clean open frame: ring + dot in the gun's own light colour
+      return; }
     if (st.tun > 6) {   // sight window: thin optic rim where the viewmodel is cut away, then a reticle (the modelled post / dot is inside the cut)
       const [tx, ty] = st.tc, R = st.tun; x.lineWidth = 3 * s; x.strokeStyle = 'rgba(12,14,16,0.85)'; x.beginPath(); x.arc(tx, ty, R, 0, 7); x.stroke();
       x.lineWidth = 1 * s; x.strokeStyle = 'rgba(190,200,210,0.35)'; x.beginPath(); x.arc(tx, ty, R - 2 * s, 0, 7); x.stroke();
