@@ -2721,7 +2721,7 @@ def twill(m, dash=2.1, line=3.4, lo=.8, hi=(4.6, 4.1, 3.4), d=(-.5, -.85), wl=.4
     k = mth('MULTIPLY', win(ft, wl), win(fs, .56)); mx = N('ShaderNodeMix'); mx.data_type = 'VECTOR'; mx.inputs[4].default_value = (lo, lo, lo); mx.inputs[5].default_value = hi; L(k, mx.inputs[0])
     bc = b.inputs['Base Color']; mu = N('ShaderNodeVectorMath'); mu.operation = 'MULTIPLY'; L(bc.links[0].from_socket, mu.inputs[0]); L(mx.outputs[1], mu.inputs[1]); L(mu.outputs[0], bc); BAKE[m.name]['color'] = mu.outputs[0]
 
-def relief2(m, png, amp, gcol, gr=.27, lo=.55, gmin=0., side=(.3, .6)):                                                             # photo-derived inlay: height into bump, gold mask into colour, metal and shine (both flanks, solved camera)
+def relief2(m, png, amp, gcol, gr=.27, lo=.55, gmin=0., side=(.3, .6), flip=()):                                                             # photo-derived inlay: height into bump, gold mask into colour, metal and shine (both flanks, solved camera)
     nt = m.node_tree; N = nt.nodes.new; L = nt.links.new; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); B_ = [np.array(at3(*e)) for e in ((0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1))]; sc = float(np.sum((B_[1] - B_[0]) ** 2)) / 1000.; ge = N('ShaderNodeTexCoord'); gp = N('ShaderNodeNewGeometry')
     def mth(op, a, c=None, cl=False):
         n = N('ShaderNodeMath'); n.operation = op; n.use_clamp = cl
@@ -2731,7 +2731,12 @@ def relief2(m, png, amp, gcol, gr=.27, lo=.55, gmin=0., side=(.3, .6)):         
             else: L(q, n.inputs[i])
         return n.outputs[0]
     def dot(sock, v): n = N('ShaderNodeVectorMath'); n.operation = 'DOT_PRODUCT'; L(sock, n.inputs[0]); n.inputs[1].default_value = [float(q) for q in v]; return n.outputs['Value']
-    ax = [mth('SUBTRACT', dot(gp.outputs['Position'], (B_[i] - B_[0]) / sc), float((B_[i] - B_[0]) @ B_[0] / sc / 1000.)) for i in (1, 2, 3)]; ax[1] = mth('ABSOLUTE', ax[1]); cb = N('ShaderNodeCombineXYZ'); [L(q, cb.inputs[i]) for i, q in enumerate(ax)]
+    ax = [mth('SUBTRACT', dot(gp.outputs['Position'], (B_[i] - B_[0]) / sc), float((B_[i] - B_[0]) @ B_[0] / sc / 1000.)) for i in (1, 2, 3)]; far = mth('LESS_THAN', ax[1], 0.)
+    for x0_, x1_, z0_, z1_ in flip:                                                                                    # lettering must read the right way round on the far flank too
+        w_ = far
+        for s_, op, lim in ((ax[0], 'GREATER_THAN', x0_), (ax[0], 'LESS_THAN', x1_), (ax[2], 'GREATER_THAN', z0_), (ax[2], 'LESS_THAN', z1_)): w_ = mth('MULTIPLY', w_, mth(op, s_, lim))
+        ax[0] = mth('ADD', ax[0], mth('MULTIPLY', w_, mth('SUBTRACT', x0_ + x1_, mth('MULTIPLY', ax[0], 2.))))
+    ax[1] = mth('ABSOLUTE', ax[1]); cb = N('ShaderNodeCombineXYZ'); [L(q, cb.inputs[i]) for i, q in enumerate(ax)]
     C = CAM; R3 = np.stack([C.X, C.Y, C.Z], 1); q = [mth('ADD', dot(cb.outputs[0], R3[i]), float(C.T[i])) for i in range(3)]
     u = mth('DIVIDE', mth('ADD', mth('MULTIPLY', mth('DIVIDE', q[0], q[2]), float(C.f)), float(C.pp[0])), 1365.); v = mth('SUBTRACT', 1., mth('DIVIDE', mth('ADD', mth('MULTIPLY', mth('DIVIDE', q[1], q[2]), float(C.f)), float(C.pp[1])), 768.))
     uv = N('ShaderNodeCombineXYZ'); L(u, uv.inputs[0]); L(v, uv.inputs[1]); im = N('ShaderNodeTexImage'); im.image = bpy.data.images.load(os.path.abspath(png), check_existing=True); im.image.colorspace_settings.name = 'Non-Color'; im.extension = 'CLIP'; im.interpolation = 'Cubic'; L(uv.outputs[0], im.inputs[0]); sp = N('ShaderNodeSeparateColor'); L(im.outputs[0], sp.inputs[0])
@@ -2763,10 +2768,13 @@ def build_muzzle():                                                             
     lathe(p, 1.5, [(0, 14.), (0, 14.6), (.7, 16.4), (2.2, 17.9), (4.6, 18.8), (8.6, 18.9), (10.4, 18.2), (11., 17.), (14, 17.), (14, 16.4), (3.6, 16.4), (3.6, 13.8), (1.2, 13.8)], 'stl', 88); lathe(p, -3, [(0, 13.5), (0, 0), (60, 0), (60, 13.5)], 'kkk', 48) if 0 else lathe(p, -.6, [(0, 13.9), (52, 11.), (52, 0), (53, 0), (53, 15), (0, 14.4)], 'kkk', 64)
     za, zb, zc, zd = 21.2, 7.6, -5.6, -20.4
     def H(g=0.):
-        band = [(21.4 + 8. * (1 - math.cos(t)) - g, za - 1.6 - (za - 1.6 - zb) * math.sin(t)) for t in np.linspace(.06, math.pi / 2, 12)]                                          # the concave polished band
-        return [(0, za - g), (20.4 - g, za - g), (21.4 - g, za - 1. - g)] + band[1:] + [(29.6 - g, zb - .7), (29.6 - g, zc + .7), (28.9 - g, zc), (24. - g, zc - .8), (23.6 - g, zc - 1.6), (23.4 - g, zd + 2. + g), (21.4 - g, zd + g), (0, zd + g)]
-    def seg(a, b, m, e=1.): p.append(rl(HL([sect(a, H(e + .4)), sect(a - .5, H(.25)), sect(a - 1.1, H()), sect(b + 1.1, H()), sect(b + .5, H(.25)), sect(b, H(e + .4))], m)))
-    seg(-6., -70.2, 'stb'); seg(-70.4, -140.6, 'blu'); seg(-140.8, -205.4, 'blu')
+        band = [(21.4 + 8. * (1 - math.cos(t)) - g, za - 2.6 - (za - 2.6 - zb) * math.sin(t)) for t in np.linspace(.06, math.pi / 2, 12)]                                          # the concave polished band
+        return [(0, za - g), (18.8 - g, za - g), (21.4 - g, za - 2.5 - g)] + band[1:] + [(29.6 - g, zb - .7), (29.6 - g, zc + 1.6), (28. - g, zc), (24.4 - g, zc - .6), (23.6 - g, zc - 1.6), (23.4 - g, zd + 3.4 + g), (20. - g, zd + g), (0, zd + g)]
+    def seg(a, b, m, e=1., hole=0):
+        o = HL([sect(a, H(e + .4)), sect(a - .5, H(.25)), sect(a - 1.1, H()), sect(b + 1.1, H()), sect(b + .5, H(.25)), sect(b, H(e + .4))], m)
+        if hole: o = cut(o, lathe([], 3, [(0, 0), (0, 14.6), (57, 14.6), (57, 0)], 'kkk', 64))
+        p.append(rl(o))
+    seg(-6., -70.2, 'stb', 1., 1); seg(-70.4, -140.6, 'blu'); seg(-140.8, -205.4, 'blu')
     for a, b in (((87.6, 411.4), (99.6, 423.4)), ((100.6, 410.), (112., 421.6)), ((112.6, 408.6), (124.6, 420.4))): q = caps(a, b, 2.5, 6); bx(p, q, 29.72, 'kkk', .05, 1, 27); gem(caps(a, b, 1.9, 6), 29.6, GLW, 'cya', .5)
     for a, b in (((435, 370.6), (430.4, 383.4)), ((446., 368.8), (440.6, 381.4)), ((457., 367.4), (450.8, 380.6))): q = caps(a, b, 2.2, 6); bx(p, q, 29.72, 'kkk', .05, 1, 27); gem(caps(a, b, 1.7, 6), 29.6, GLW, 'cya', .5)
     lathe(p, -203, [(0, 0), (0, 17.6), (1, 18.6), (19, 18.6), (24, 18.2), (27.4, 17.2), (30.2, 15.4), (32, 13.), (32.8, 10.6), (32.6, 0)], 'stl', 88); lathe(p, -206.4, [(0, 18.4), (0, 19.), (1.6, 19.), (1.6, 18.4)], 'gmk', 88)
@@ -2814,7 +2822,7 @@ def build_guard():                                                              
 
 def build_receiver():                                                                                                # cobalt upper with gold star chart, ejection port, faceted charging gem, long carbon lower strip
     p = []; Y = 18.
-    full(p, [(804, 344), (880, 334), (912, 327), (1090, 306), (1110, 305), (1120, 309), (1205, 300), (1209, 304), (1208, 326), (1203, 344), (1096, 358), (968, 374), (816, 394), (805, 402), (803, 380)], Y, 2.8, 'blg', 2)
+    full(p, [(804, 344), (880, 334), (912, 327), (1090, 306), (1110, 305), (1120, 309), (1205, 300), (1209, 304), (1208, 326), (1203, 344), (1096, 358), (968, 374), (816, 394), (805, 402), (803, 380)], Y, 3.6, 'blg', 2)
     rib(p, flat3(Y), [(806, 343), (880, 333.6), (908, 330)], .9, 'gln', .35, 1)
     bx(p, [(888, 338), (906, 336), (900, 372), (878, 379)], Y + .8, 'blu', .6, 2, 12); bx(p, [(968, 372), (980, 363), (1040, 355), (1048, 340), (1052, 320), (1060, 319), (1062, 354), (1050, 364), (972, 375)], Y + 1.2, 'blu', .8, 2, 12)
     # ejection port and gem
@@ -2833,11 +2841,9 @@ def build_receiver():                                                           
     return J('Receiver', p)
 
 def build_box():                                                                                                     # star-chart battery box under the receiver
-    p = []; Y = 19.25; P = [(813.7, 397.4), (969.7, 373.8), (968.6, 465.8), (812.6, 496.1)]; full(p, P, Y, 1.5, 'blg', 2); E = flat3(Y)
-    fr = [(816.6, 400), (967.4, 377), (966.4, 463), (815.6, 492.4)]; rib(p, E, cl_(rnd(fr, 2.4, 3)), .75, 'gln', .35, 1)
-    c0 = C_ = (889, 402)
-    def arc(c, rx, ry, a0, a1, n=40): return [(c[0] + rx * math.cos(a), c[1] + ry * math.sin(a)) for a in np.linspace(a0, a1, n)]
-    for rx, ry in ((68, 71.), (47, 50.)): rib(p, E, [(u, v - (u - 889) * .12) for u, v in arc(c0, rx, ry, .16 if rx > 50 else .1, 3.02 if rx > 50 else 3.05)], .7, 'gln', .3, 2)
+    p = []; Y = 19.25; P = [(813.7, 397.4), (969.7, 373.8), (968.6, 465.8), (812.6, 496.1)]; full(p, P, Y, 3.2, 'blg', 2); E = flat3(Y)
+    fr = [(816.2, 402.4), (968.2, 377.2), (967., 463.2), (816, 491.2)]; rib(p, E, cl_(rnd(fr, 2.4, 3)), .75, 'gln', .35, 1)
+    for L in ([(823.9, 409.4), (831, 432), (844, 452), (866.5, 468.8), (892.2, 474.4), (918, 468.8), (942.6, 452), (960.5, 425)], [(840.7, 398.2), (844, 416), (857.5, 438.5), (875.4, 450.9), (895.6, 453.1), (915.7, 448.6), (933.6, 434), (944.8, 409.4), (947, 380.3)]): rib(p, E, cr_(L, 6), .7, 'gln', .3, 2)
     for L in ([(892, 389), (892.4, 474)], [(938, 382), (952, 463)], [(856, 393.6), (892, 412), (930, 432)]): rib(p, E, L, .5, 'gln', .25, 2)
     for L in ([(827.3, 484.4), (844, 461), (862, 445)], [(865.3, 480), (873, 449.7)], [(932.5, 432), (955, 462)], [(944.8, 382.6), (947, 398), (937, 432)], [(918, 470), (923.5, 445)], [(820, 470), (833, 455)]): stitch(p, E, L, 'gln', .55, 2.2, 1.7)
     for u, v in ((828, 441), (921, 424)): kn(p, u, v, Y, [(0, 6.2), (.9, 6.), (1.4, 5.2), (1.4, 4.2), (.4, 4.), (.4, 0)], 'stw', 40)
@@ -2845,18 +2851,18 @@ def build_box():                                                                
     return J('Box', p)
 
 def build_lower():                                                                                                   # carbon magazine well with lettering, trigger bow
-    p = []; Y = 20.; P = [(976, 374), (1046, 364), (1058, 355), (1099, 350), (1101, 362), (1092, 421), (1088, 424), (978, 434), (971, 430), (972, 380)]; full(p, P, Y - .8, 1.8, 'blu', 2)
+    p = []; Y = 20.; P = [(976, 374), (1046, 364), (1058, 355), (1099, 350), (1101, 362), (1092, 421), (1088, 424), (978, 434), (971, 430), (972, 380)]; full(p, P, Y - .8, 2.4, 'blu', 2)
     Q = [(980, 377), (1048, 367.4), (1060, 362), (1098, 357.6), (1097, 364), (1089, 418), (980, 430)]; bx(p, Q, Y, 'cfg', .5, 2, 12); rib(p, flat3(Y), [(1098, 360), (1090, 418.8), (980, 431)], .9, 'gln', .4, 1); bx(p, [(968, 421), (978, 419.6), (979, 432), (969, 433.6)], Y + .8, 'stw', .5, 2, 12)
     # trigger bow: one steel band
     R = [(1100, 384), (1096, 398), (1096, 412), (1104, 420), (1114, 422), (1124, 419), (1131, 409), (1133, 394), (1133, 378)]; I_ = [(1126.6, 380), (1127, 394), (1125, 406), (1119.6, 414), (1113, 416), (1106, 413.6), (1102.6, 407), (1103, 396), (1106, 386)]
-    R = cr_(R, 5); I_ = cr_(I_, 5); full(p, R + I_, 5.6, 1.1, 'stl', 3); full(p, [(1098, 377), (1140, 371), (1140, 380), (1104, 387)], 9., 1.2, 'stl', 2); full(p, [(1066, 423), (1077, 422), (1078, 431), (1070, 430)], 5., .8, 'stl', 2)
+    R = cr_(R, 5); I_ = cr_(I_, 5); full(p, R + I_, 5.6, 1.1, 'stl', 3); full(p, [(1098, 377), (1140, 371), (1140, 380), (1104, 387)], 9., 1.2, 'stl', 2); full(p, [(1066, 415), (1077, 414), (1078, 431), (1070, 430)], 5., .8, 'stl', 2)
     return J('Lower', p)
 
 def build_trigger():
     p = []; full(p, [(1112, 380), (1121, 379), (1121.6, 391), (1119.6, 402), (1113, 411), (1108.6, 410.4), (1112.6, 402), (1114.4, 392)], 3., 1.2, 'stw', 4); return J('Trigger', p)
 
 def build_mag():                                                                                                     # carbon magazine with the gold crest, steel floor plate
-    p = []; Y = 9.4; full(p, [(962, 430), (1066, 414), (1064, 508), (1060, 519), (1054, 523), (971, 526), (961, 518), (960, 470)], Y, 2.6, 'cfg', 2); ln_(p, flat3(Y), [(993, 428), (992, 524)], 1., 'kkk', .12)
+    p = []; Y = 9.4; full(p, [(962, 430), (1066, 414), (1064, 508), (1060, 519), (1054, 523), (971, 526), (961, 518), (960, 470)], Y, 3.8, 'cfg', 2); ln_(p, flat3(Y), [(993, 428), (992, 524)], 1., 'kkk', .12)
     full(p, [(962, 521), (971, 524.6), (1056, 521.6), (1056.6, 534), (970, 550), (963, 546)], Y - .8, 1.6, 'gmd', 2); bx(p, [(982, 528), (1040, 523.6), (1041, 533), (983, 543.6)], Y - .5, 'gmk', .3, 1, 8); [bx(p, [(u, 529 - (u - 980) * .09), (u + 1.6, 528.8 - (u - 980) * .09), (u + 1.8, 542 - (u - 980) * .17), (u, 542.4 - (u - 980) * .17)], Y - .1, 'gmd', .2, 1, 8) for u in (983, 997, 1015)]; bx(p, [(1041, 523), (1057, 521.6), (1057, 534.4), (1041, 537)], Y + .2, 'stl', .6, 2, 8)
     full(p, [(961, 545.6), (970, 549.4), (1057, 531), (1057.6, 535.6), (970, 555.6), (961, 551)], Y + .9, 1.1, 'stl', 3)
     return J('Mag', p)
@@ -2864,19 +2870,19 @@ def build_mag():                                                                
 def build_grip():                                                                                                    # smooth cobalt grip with a constellation inset
     p = []; R = [(1131, 372, 1180, 366, 12.), (1131, 392, 1181, 386, 12.6), (1131, 408, 1187, 401, 13.4), (1137, 426, 1194, 416, 14.), (1144, 446, 1200, 435, 14.2), (1150, 464, 1206, 452, 14.2), (1152.6, 480, 1209.6, 465, 14.2), (1152, 487, 1209, 469.6, 14.), (1153, 492, 1203, 476, 13.6), (1156, 495.6, 1195, 482.6, 12.8), (1161, 497.6, 1187, 489, 11.4), (1167, 498.6, 1180, 494.6, 8.6), (1170, 498.8, 1176, 497, 5.)]
     g_ = limb(p, R, 'blg', 2.7, 64, 5); mid = tb([(370, 1156), (400, 1159), (430, 1168), (460, 1180), (498, 1172)]); mp = skinof(g_, lambda u, v: (mid(v), v))
-    rib(p, mp, cl_(rnd([(1152.6, 379), (1175, 376), (1177, 392), (1201, 465), (1183.4, 480), (1172, 446), (1160, 413), (1151.6, 407)], 2, 3)), 1., 'gln', .4, 3)
+    rib(p, mp, cl_(rnd([(1152.6, 379), (1175, 376), (1177, 392), (1200, 463.6), (1183.6, 478), (1172, 446), (1160, 413), (1151.6, 407)], 2, 3)), 1., 'gln', .4, 3)
     return J('Grip', p)
 
 def build_stock():                                                                                                   # skeleton stock: steel spine, cobalt cheek with its chart, carbon rail, triangular cobalt brace, steel butt
     p = []; Y = 13.
-    full(p, [(1216, 300), (1240, 296), (1322, 291), (1322, 326), (1230, 339.6), (1217, 341)], Y - 1., 2.6, 'stb', 3); x0, x1 = q2(1290, 290, 0)[0], q2(1311, 288, 0)[0]; zc = q2(1310, 289, 0)[1]; lathe(p, x0, [(0, 0), (0, 13.), (x0 - x1, 13.), (x0 - x1, 0)], 'stb', 64, (0, zc))
+    full(p, [(1216, 300), (1240, 296), (1322, 291), (1322, 326), (1230, 339.6), (1217, 341)], Y - 1., 3., 'stb', 2); x0, x1 = q2(1290, 290, 0)[0], q2(1311, 288, 0)[0]; zc = q2(1310, 289, 0)[1]; lathe(p, x0, [(0, 0), (0, 13.), (x0 - x1, 13.), (x0 - x1, 0)], 'stb', 64, (0, zc))
     # cheek: rounded saddle over the spine
     ZT = cr_([(1214, 270.4), (1240, 268), (1260, 265.4), (1272, 265.6), (1284, 269), (1293, 275), (1301, 284.6)], 6); CH = [(1214, 270.4, 0), *[(u, v, 0) for u, v in ZT[1:]], (1322, 304), (1321.6, 322), (1301, 325), (1291, 311.6), (1262, 315.6), (1252.6, 332), (1240, 331.6), (1214, 302)]
-    k_ = len(p); full(p, CH, Y + 2.4, 7.4, 'blg', 9); ck = p[k_]; mid = lambda u, v: (max(1226, min(1296, u)), 296); mp = skinof(ck, mid); rib(p, mp, [(1218, 294), (1224, 300), (1244.4, 327.6), (1256.6, 327.6), (1263.2, 313.4), (1296.7, 309.3), (1304.4, 320.8), (1319.4, 318.4), (1320.8, 304), (1297.5, 289)], .8, 'gln', .35, 2)
+    k_ = len(p); full(p, CH, Y + 2.4, 7.4, 'blg', 5); ck = p[k_]; mid = lambda u, v: (max(1226, min(1296, u)), 296); mp = skinof(ck, mid); rib(p, mp, [(1218, 294), (1224, 300), (1244.4, 327.6), (1256.6, 327.6), (1263.2, 313.4), (1296.7, 309.3), (1304.4, 320.8), (1319.4, 318.4), (1320.8, 304), (1297.5, 289)], .8, 'gln', .35, 2)
     for L in ([(1224, 273), (1238, 289), (1250, 307)], [(1242, 272), (1271.4, 293.8), (1284, 309)], [(1254, 269), (1263, 277.5), (1260, 295.5), (1246, 325)], [(1282.8, 281), (1271.4, 293.8), (1263.2, 309)], [(1235.5, 290.5), (1238, 313)]): rib(p, mp, L, .42, 'gln', .22, 3)
     full(p, [(1222, 340), (1318, 326), (1318, 335.6), (1240, 347.6), (1228, 347)], Y - .6, 1.4, 'cfb', 2)
     # triangular brace
-    OUT = [(1215, 341), (1228, 341), (1251, 354), (1256, 363), (1294, 385), (1303, 381), (1307, 337), (1318, 334), (1322, 340), (1321, 396), (1312, 408), (1296, 410), (1284, 406), (1240, 378), (1216, 361)]; OUT = rnd(OUT, 9., 6); full(p, OUT, Y, 3., 'blu', 5)
+    OUT = [(1215, 341), (1228, 341), (1251, 354), (1256, 363), (1294, 385), (1303, 381), (1307, 337), (1318, 334), (1322, 340), (1321, 396), (1312, 408), (1296, 410), (1284, 406), (1240, 378), (1216, 361)]; OUT = rnd(OUT, 9., 6); full(p, OUT, Y, 3.6, 'blu', 2)
     full(p, [(1250, 346), (1306, 337), (1304, 381), (1294, 385), (1254, 361)], Y - 5., 1.2, 'blk', 2); IN = [(1263, 345), (1302, 338.6), (1301, 380), (1296, 383), (1262, 362)]; bx(p, IN, Y - 4.4, 'cfb', .4, 1, 4); rib(p, flat3(Y - 4.4), cl_(IN), 1.6, 'blu', 1.2, 1); rib(p, flat3(Y - 4.4), [(1263, 353), (1301, 347)], .9, 'blk', .5, 1); kn(p, 1297, 347, Y - 4.2, [(0, 4.), (1.2, 3.8), (1.2, 2.4), (.2, 2.2), (.2, 0)], 'blu', 28)
     A_, B_ = px3(1218, 351, 0), px3(1249, 366.4, 0); d_ = (B_[0] - A_[0], 0, B_[2] - A_[2]); l_ = math.hypot(d_[0], d_[2]); p.append(rl(axl(A_, d_, [(-6, 0), (-6, 12.), (l_ - 3.4, 12.), (l_ - 1.2, 11.4), (l_, 10.2), (l_, 0)], M['blu'], 64))); full(p, [(1312, 330), (1323, 327), (1323, 397), (1313, 408)], Y - 1., 1.6, 'gmk', 3)
     BT = cr_([(1300, 275.4), (1312, 273), (1321, 274.6), (1328, 281), (1331, 292), (1330.4, 330), (1328, 388), (1323.6, 400), (1314, 407.4), (1303, 409)], 5) + cr_([(1312, 401), (1318, 393), (1320.6, 380), (1323.6, 330), (1324, 298), (1320, 285), (1310, 278)], 5); full(p, BT, Y + .4, 3.4, 'stb', 5)
@@ -2887,8 +2893,8 @@ def build_plate():                                                              
     p = []; Y = 24.6; bx(p, [(879.6, 266), (1181.6, 237.4), (1182, 288.6), (1109, 297.6), (1100, 306), (910, 330), (879, 330.4)], Y, 'nvg', .7, 2, 10); E = flat3(Y)
     rib(p, E, [(881, 328.4), (881.4, 268), (1180, 239.4), (1180.4, 287), (1111, 295.6)], .9, 'gln', .35, 1); rib(p, E, [(902.6, 326), (902.6, 285), (906, 278), (914, 275), (1086, 257), (1098, 258), (1106, 264), (1109, 274), (1109.6, 296)], .9, 'gln', .35, 1); rib(p, E, [(1111, 292.6), (1111, 289), (1179, 280), (1179, 283.6)], .7, 'gln', .3, 1)
     # clamp bank
-    YC = 36.; bx(p, [(903, 284), (909, 279), (1084, 260.6), (1104, 262), (1107.6, 268), (1107.6, 300), (1102, 305), (910, 329.4), (904, 324)], YC - 2.6, 'blu', 2.2, 2, 20)
-    def blk_(a, b, ta, tb_, ba, bb, m='stb'): bx(p, [(a + .5, ta), (b - .5, tb_), (b - .5, bb), (a + .5, ba)], YC, m, 1.1, 2, 22)
+    YC = 36.; bx(p, [(903, 284), (909, 279), (1084, 260.6), (1104, 262), (1107.6, 268), (1107.6, 300), (1102, 305), (910, 329.4), (904, 324)], YC - 2.6, 'blu', 3., 1, 20)
+    def blk_(a, b, ta, tb_, ba, bb, m='stb'): bx(p, [(a + .5, ta), (b - .5, tb_), (b - .5, bb), (a + .5, ba)], YC, m, 1.7, 1, 22)
     blk_(911, 939.6, 281, 278.4, 329.4, 326); blk_(940, 965, 278.4, 276.4, 326, 322.6); blk_(1013.6, 1037.4, 272.4, 269.6, 317.4, 314.2); blk_(1037.8, 1060.6, 269.6, 267, 314.2, 311.2); blk_(1061, 1083.6, 267, 264.4, 311.2, 308.4)
     for a, b, ta, tb_, ba, bb in ((966.4, 989.6, 277, 274.8, 321.6, 319), (990.6, 1012.8, 274.8, 272.8, 319, 316.4)): blk_(a, b, ta, tb_, ba, bb, 'cfb'); rib(p, flat3(YC), cl_(rnd([(a + 1.4, ta + 1), (b - 1.4, tb_ + 1), (b - 1.4, bb - 1), (a + 1.4, ba - 1)], 2, 3)), .8, 'gmk', .4, 1)
     for u, v in ((921.4, 307.4), (947, 304.4), (1021, 295.6), (1044.6, 293), (1067.4, 290.4)): kn(p, u, v, YC, [(0, 3.2), (.6, 3.), (.6, 2.3), (-.1, 2.1), (-.1, 0)], 'gmd', 28); kn(p, u, v, YC - .1, [(0, 1.5), (.5, 1.3), (.5, 0)], 'stl', 6)
@@ -2921,7 +2927,7 @@ def build_hoses():                                                              
 
 def build_optic():                                                                                                   # twin-housing arc scope: gold-scrolled black caps, glyph panels, plasma coil barrel, knobs, glow rod, hologram
     p = []; YS = 22.4; zT, zB = 86.4, 27.
-    def bxs(x, g=0., w=YS, t=zT, b=zB, r=5.): return [(x, y, z) for y, z in hs2([(0, t - g)] + [(w - r + (r - g) * math.sin(a), t - r + (r - g) * math.cos(a)) for a in np.linspace(0, math.pi / 2, 7)] + [(w - g - (3.6 - (3.6 - g) * math.cos(a) - g) * 0 - (1 - math.cos(a)) * 3.4, b + g + 3.4 * (1 - math.sin(a))) for a in np.linspace(0, math.pi / 2, 5)] + [(0, b + g)])]
+    def bxs(x, g=0., w=YS, t=zT, b=zB, r=7.4): return [(x, y, z) for y, z in hs2([(0, t - g)] + [(w - r + (r - g) * math.sin(a), t - r + (r - g) * math.cos(a)) for a in np.linspace(0, math.pi / 2, 4)] + [(w - g - (3.6 - (3.6 - g) * math.cos(a) - g) * 0 - (1 - math.cos(a)) * 3.4, b + g + 3.4 * (1 - math.sin(a))) for a in np.linspace(0, math.pi / 2, 3)] + [(0, b + g)])]
     xf = -466.; x1 = q2(876, 230, YS)[0]; x2 = q2(1020, 218, YS)[0]; x3 = q2(1090.6, 212, YS)[0]; x4 = q2(1181.6, 205, YS)[0]; x5 = q2(1212, 212, 20)[0]
     o = HL([bxs(xf, 2.4), bxs(xf - .8, .9), bxs(xf - 2.4, 0), bxs(x1, 0)], 'bkg'); o = cut(o, HL([[(x, y, z) for y, z in hs2([(0, zT - 4), (17, zT - 4), (18.6, zT - 6), (18.6, 44), (17.4, 42.6), (0, 42.6)])] for x in (xf + 6, xf - 5.)], 'kkk')); p.append(rl(o))
     # front face: recessed screen with lines of text, two speaker grilles
@@ -2953,6 +2959,16 @@ def build_optic():                                                              
     for k in range(48): a = 2 * math.pi * k / 48; p.append(rl(tubes([[(x, 21.7 * math.cos(a), cz + 21.7 * math.sin(a)) for x in (xr - 5.6, xr - 12.2)]], .5, M['gdk'], 5)))
     # rear cap
     p.append(rl(HL([bxs(x4 + .5, 1.4, 20.4, 81.6, 30), bxs(x4, .2, 20.4, 81.6, 30), bxs(x5 + 2.4, 0, 20.4, 81.6, 30), bxs(x5 + .8, .9, 20.4, 81.6, 30), bxs(x5, 2.6, 20.4, 81.6, 30)], 'bkg'))); lathe(p, x5 + .4, [(0, 0), (0, 15.4), (1.6, 15.4), (2.2, 14.4), (2.2, 13), (1., 12.6), (1., 0)], 'gmk', 64, (0, 56)); lathe(p, x5 - .5, [(0, 0), (0, 12.4), (.4, 12.4), (.4, 0)], 'gls', 64, (0, 56))
+    # roof: brass-lined inset panels, centre spine, vents and countersunk screws (this is what the player looks along)
+    for xa_, xb_ in ((x1 - 3, x2 + 4), (x3 - 5, x4 + 4)):
+        z = zT + .1; w = 14.; q_ = [(xa_, -w + 2), (xa_, w - 2), (xa_ - 2, w), (xb_ + 2, w), (xb_, w - 2), (xb_, -w + 2), (xb_ + 2, -w), (xa_ - 2, -w), (xa_, -w + 2)]
+        d_ = [(q_[i][0] + (q_[i + 1][0] - q_[i][0]) * t, q_[i][1] + (q_[i + 1][1] - q_[i][1]) * t, z) for i in range(8) for t in np.linspace(0, 1, 7)[:-1]] + [(*q_[0], z)]; p.append(rl(tubes([d_], .42, M['gln'], 6)))
+        plate_ = lambda x, g: [(x, y, zz) for y, zz in hs2([(0, zT + .9 - g), (3.4 - g, zT + .9 - g), (4.2 - g, zT + .1), (4.2 - g, zT - 1), (0, zT - 1)])]
+        p.append(rl(HL([plate_(xa_ - 4, .6), plate_(xa_ - 4.8, 0), plate_(xb_ + 4.8, 0), plate_(xb_ + 4, .6)], 'gmk')))
+        for s in BOTH:
+            for n_ in range(5): c = xb_ + 9 + n_ * 3.4; p.append(rl(tubes([[(c + t, s * (7.4 + t * 1.2), zT + .02) for t in (0, 1.5, 3)]], .75, M['kkk'], 6)))
+            for x in (xa_ - 4.6, xb_ + 4.6): p.append(rl(axl((x, s * 11., zT - .3), (0, 0, 1), [(0, 0), (0, 1.9), (.8, 1.8), (.95, 1.3), (.95, .8), (.3, .7), (.3, 0)], M['stl'], 24)))
+    for s in BOTH: p.append(rl(tubes([[(x, s * w_, zT - 4.7 * .5 + .1) for x in np.linspace(x5 - 3 if 0 else x4 - 3, x5 + 4, 5)] for w_ in (18.4,)], .01, M['gln'], 5))) if 0 else None
     # knobs, glow rod on its posts, hologram emitter
     kz = zT - .6
     def knob(u, v, y, r=3.9, h=9.4, sq=0): x = q2(u, v, y)[0]; p.append(rl(axl((x, y, kz), (0, 0, 1), [(0, 0), (0, r * 1.14), (2., r * 1.14), (2.6, r * .8), (3.8, r * .8), (4.2, r), (h - .8, r), (h, r * .86), (h, 0)], M['gmk'], 28))); [p.append(rl(tubes([[(x + r * math.cos(a), y + r * math.sin(a), kz + z) for z in (4.8, h - 1.2)]], .4, M['gmd'], 5))) for a in np.linspace(0, 2 * math.pi, 16, endpoint=False)]; return x
@@ -2991,7 +3007,7 @@ def build_all():
     energy('cyn', '#c070ff', 1.0); M['lens'] = simple('gsq_frs_gls', '#200a58', rough=.05); M['gtb'] = simple('gsq_frs_gtb', '#5a18c0', rough=.05); M['pane'] = simple('gsq_frs_pane', '#1c0650', rough=.05); M['pin'] = M['dk'] = M['gyd']; M['gy2'] = M['gyd']; O = {}; [L.clear() for L in (PFI, GLB_, GTB, GDR, GLW, GPN, GDR, PNL, FRO)]
     energy('cya', '#5ce8ff', 1.); energy('org', '#ffd070', 1.); M['lens'] = simple('gsq_lens', '#0a1c54', rough=.05)
     for i, (n, a, b, k) in enumerate([('stl', '#a2a4a8', '#989a9f', {'dirt': 0.01, 'grain': 0.0012, 'pits': 0.0, 'edge': 0.4, 'scratch': 0.05, 'wear': '#c8ccd0', 'metal': 0.97, 'rough': 0.22}), ('stb', '#adafb3', '#a3a5aa', {'dirt': 0.01, 'grain': 0.0012, 'pits': 0.0, 'edge': 0.4, 'scratch': 0.05, 'wear': '#d0d2d6', 'metal': 0.97, 'rough': 0.24}), ('stw', '#a8aaae', '#9ea0a5', {'dirt': 0.01, 'grain': 0.0012, 'pits': 0.0, 'edge': 0.3, 'scratch': 0.05, 'wear': '#dcdee2', 'metal': 0.92, 'rough': 0.32}), ('blu', '#14307e', '#102a70', {'dirt': 0.01, 'grain': 0.0012, 'pits': 0.0, 'edge': 0.5, 'scratch': 0.05, 'wear': '#7a90d8', 'metal': 0.82, 'rough': 0.26}), ('blg', '#1a3a9c', '#16348e', {'dirt': 0.01, 'grain': 0.0012, 'pits': 0.0, 'edge': 0.4, 'scratch': 0.05, 'wear': '#7a90d8', 'metal': 0.8, 'rough': 0.27}), ('nvy', '#0b1236', '#09102e', {'dirt': 0.01, 'grain': 0.0012, 'pits': 0.0, 'edge': 0.4, 'scratch': 0.05, 'wear': '#5468a8', 'metal': 0.8, 'rough': 0.3}), ('nvg', '#0c1440', '#0a1138', {'dirt': 0.01, 'grain': 0.0012, 'pits': 0.0, 'edge': 0.4, 'scratch': 0.05, 'wear': '#5468a8', 'metal': 0.8, 'rough': 0.29}), ('pnl', '#080d2a', '#070b24', {'dirt': 0.01, 'grain': 0.0012, 'pits': 0.0, 'edge': 0.2, 'scratch': 0.03, 'wear': '#4058a0', 'metal': 0.6, 'rough': 0.28}), ('glb', '#1a5c98', '#144e86', {'dirt': 0.01, 'grain': 0.0012, 'pits': 0.0, 'edge': 0.0, 'scratch': 0.0, 'wear': '#4080b0', 'metal': 0.2, 'rough': 0.14}), ('gmb', '#0a1c68', '#081858', {'dirt': 0.01, 'grain': 0.0012, 'pits': 0.0, 'edge': 0.2, 'scratch': 0.0, 'wear': '#6a90e8', 'metal': 0.5, 'rough': 0.1}), ('gdk', '#5c4a28', '#524222', {'dirt': 0.01, 'grain': 0.0012, 'pits': 0.0, 'edge': 0.4, 'scratch': 0.05, 'wear': '#b89850', 'metal': 0.94, 'rough': 0.34}), ('blk', '#1a1b1f', '#16171a', {'dirt': 0.01, 'grain': 0.0012, 'pits': 0.0, 'edge': 0.6, 'scratch': 0.05, 'wear': '#686c74', 'metal': 0.7, 'rough': 0.36}), ('bkg', '#131210', '#100f0d', {'dirt': 0.01, 'grain': 0.0012, 'pits': 0.0, 'edge': 0.4, 'scratch': 0.05, 'wear': '#8a7c60', 'metal': 0.75, 'rough': 0.3}), ('gmk', '#222327', '#1d1e21', {'dirt': 0.01, 'grain': 0.0012, 'pits': 0.0, 'edge': 0.6, 'scratch': 0.05, 'wear': '#74777e', 'metal': 0.86, 'rough': 0.36}), ('gmd', '#4a4c51', '#43454a', {'dirt': 0.01, 'grain': 0.0012, 'pits': 0.0, 'edge': 0.4, 'scratch': 0.05, 'wear': '#9a9ea6', 'metal': 0.92, 'rough': 0.34}), ('gld', '#a88a50', '#9c7e46', {'dirt': 0.01, 'grain': 0.0012, 'pits': 0.0, 'edge': 0.4, 'scratch': 0.05, 'wear': '#ecd498', 'metal': 0.97, 'rough': 0.26}), ('gln', '#d0b478', '#c8aa6c', {'dirt': 0.01, 'grain': 0.0012, 'pits': 0.0, 'edge': 0.2, 'scratch': 0.05, 'wear': '#f4e4b4', 'metal': 0.96, 'rough': 0.26}), ('cfb', '#1c1d20', '#18191b', {'dirt': 0.01, 'grain': 0.0012, 'pits': 0.0, 'edge': 0.15, 'scratch': 0.05, 'wear': '#565a62', 'metal': 0.45, 'rough': 0.3}), ('cfg', '#1c1d20', '#18191b', {'dirt': 0.01, 'grain': 0.0012, 'pits': 0.0, 'edge': 0.15, 'scratch': 0.05, 'wear': '#565a62', 'metal': 0.45, 'rough': 0.3}), ('cfl', '#3c3e43', '#36383c', {'dirt': 0.01, 'grain': 0.0012, 'pits': 0.0, 'edge': 0.3, 'scratch': 0.05, 'wear': '#80848c', 'metal': 0.5, 'rough': 0.36}), ('scr', '#24344e', '#203048', {'dirt': 0.01, 'grain': 0.0012, 'pits': 0.0, 'edge': 0.0, 'scratch': 0.0, 'wear': '#405070', 'metal': 0.2, 'rough': 0.24}), ('pls', '#3cb8f0', '#30a8e4', {'dirt': 0.0, 'grain': 0.0012, 'pits': 0, 'edge': 0, 'scratch': 0.0, 'wear': '#c8c6c2', 'metal': 0.0, 'rough': 0.5}), ('kkk', '#0a0a0b', '#070708', {'dirt': 0.0, 'grain': 0.0012, 'pits': 0, 'edge': 0, 'scratch': 0.0, 'wear': '#c8c6c2', 'metal': 0.0, 'rough': 0.7}), ('gls', '#0a0e16', '#080c13', {'dirt': 0.0, 'grain': 0.0012, 'pits': 0, 'edge': 0, 'scratch': 0.0, 'wear': '#c8c6c2', 'metal': 0.1, 'rough': 0.12})]): M[n] = W_(n + '2', a, b, 260000 + i, **k)
-    [cav(*q) for q in (('gld', 6., .14, 1.6), ('blu', 8., .10, 1.7), ('blg', 8., .10, 1.7), ('stl', 7., .12, 1.6), ('stb', 7., .12, 1.6), ('stw', 7., .12, 1.6), ('blk', 8., .13, 1.8), ('gmk', 7., .12, 1.7))]; [brush_(M[q], .93, 1.06) for q in ('stl', 'stb', 'stw')]; [twill(M[q], dash=3.2, line=5., hi=(3.8, 3.9, 4.1)) for q in ('cfb', 'cfg')]; plasma('pls', ((.24, (.01, .10, .22)), (.42, (.03, .26, .50)), (.56, (.10, .50, .82)), (.70, (.42, .86, 1.)), (.84, (.94, 1., 1.))), 46); [relief2(M[q], '../refs/myth/gsq_relief.png', a_, gc, gr, lo, gm) for q, a_, gc, gr, lo, gm in (('blg', .9, '#d0b478', .26, .5, .0), ('nvg', .9, '#d0b478', .26, .5, .0), ('cfg', .8, '#c8a860', .26, .5, .0), ('bkg', 1.2, '#c09a50', .26, .5, .0))]; relief2(M['pnl'], '../refs/myth/gsq_glyph.png', .4, '#8adcff', .4, .5, .0)
+    [cav(*q) for q in (('gld', 6., .14, 1.6), ('blu', 8., .10, 1.7), ('blg', 8., .10, 1.7), ('stl', 7., .12, 1.6), ('stb', 7., .12, 1.6), ('stw', 7., .12, 1.6), ('blk', 8., .13, 1.8), ('gmk', 7., .12, 1.7))]; [brush_(M[q], .93, 1.06) for q in ('stl', 'stb', 'stw')]; [twill(M[q], dash=3.2, line=5., hi=(3.8, 3.9, 4.1)) for q in ('cfb', 'cfg')]; plasma('pls', ((.24, (.01, .10, .22)), (.42, (.03, .26, .50)), (.56, (.10, .50, .82)), (.70, (.42, .86, 1.)), (.84, (.94, 1., 1.))), 46); [relief2(M[q], '../refs/myth/gsq_relief.png', a_, gc, gr, lo, gm, flip=(((-696.8, -626.9, -162.1, -86.5), (-706.3, -655.9, -83.3, -48.8)) if q == 'cfg' else ())) for q, a_, gc, gr, lo, gm in (('blg', .9, '#d0b478', .26, .5, .0), ('nvg', .9, '#d0b478', .26, .5, .0), ('cfg', .8, '#c8a860', .26, .5, .0), ('bkg', 1.2, '#c09a50', .26, .5, .0))]; relief2(M['pnl'], '../refs/myth/gsq_glyph.png', .4, '#8adcff', .4, .5, .0)
     for n, f in (('Muzzle', build_muzzle), ('Guard', build_guard), ('Receiver', build_receiver), ('Box', build_box), ('Lower', build_lower), ('Trigger', build_trigger), ('Mag', build_mag), ('Grip', build_grip), ('Stock', build_stock), ('Plate', build_plate), ('Hoses', build_hoses), ('Optic', build_optic)):
         if os.environ.get("ONLY") and n not in os.environ["ONLY"].split(","): continue
         O[n] = tryf(f, n); O[n].name = n; print('PART', n, len(O[n].data.polygons))
