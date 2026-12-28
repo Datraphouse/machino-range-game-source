@@ -908,6 +908,7 @@ t.userData = { u: 'm2_' + f + '.webp?v=' + BUILD };
     if (FIREDEF[name]) buildFireFx(name, cfg, root);
     try { const u = upgradeOptic(THREE, name, root, cfg.gcol || 0x60e0ff); if (u) (window.__OPTUP = window.__OPTUP || {})[name] = u; } catch (e) { console.warn('optic', name, e); }
     if (GS[name]) scaleGun(name, GS[name]);
+    if (cfg.wrap && GRIPS[name]) { const L = GRIPS[name].L.slice(), o = cfg.wo || [0, 0, 0]; WRAP.forEach((v, i) => { L[12 + i] = v + o[i]; }); GRIPS[name] = { ...GRIPS[name], L }; }   // two-handed hold: support hand wrapped round the grip hand (which sits at the same place on every pistol)
     if (name === 'revolver') seatRevolver(piv, GS[name]);
     setGunVisible(name, false);
   }
@@ -939,6 +940,7 @@ function drumFill(name) {
     g.dispose(); for (const k in src.attributes) g.setAttribute(k, src.attributes[k]); g.setIndex(A); src.setIndex(B); }
 }
 function drumDrop(name) { for (const { g } of LAZY[name].drum || []) { g.dispose(); g.setIndex(null); for (const k in g.attributes) g.deleteAttribute(k); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); } }
+const WRAP = [0.035, -0.025, 0.013];   // support-hand bone in <gun>_root space; per-gun nudge: cfg.wo
 function buildRig(name, cfg, root) {
   const b = man.getObjectByName(cfg.base + '_root'), r = new THREE.Bone(); r.name = name + '_root'; b.parent.add(r);
   r.position.copy(b.position); r.quaternion.copy(b.quaternion); r.scale.copy(b.scale); bones[r.name] = r;
@@ -1484,6 +1486,10 @@ function kickAim(g) {                        // spray pattern: moves where you a
 const DMG = { smg: [16, 1.5, 12, 30, 0.6], ar: [24, 1.6, 25, 55, 0.7], pulse: [21, 1.6, 25, 55, 0.7], carbine: [26, 1.6, 22, 50, 0.7],
   battle: [42, 1.7, 35, 70, 0.75], lmg: [25, 1.5, 30, 60, 0.7], marksman: [62, 1.8, 50, 100, 0.8], sniper: [110, 2.0, 80, 200, 0.85],
   pump: [15, 1.25, 8, 20, 0.3], hcannon: [58, 1.75, 20, 45, 0.6], sidearm: [22, 1.6, 15, 35, 0.6], launcher: [120, 1.0, 999, 999, 1], fusion: [16, 1.3, 15, 35, 0.6] };
+for (const g of 'ae9 tkd ddn ped bal hmb wkb cyc hgl jir mna spz vgd kgc lsk bct cpk hlj smr smw sdr sgn obr tmu nhk cif csw gbl cqc bmx vk3 sam rfd rew rat phm pdw pkp kgp gti gdn dgm art sgf hol pkh lhu icn'.split(' ')) if (GUNS[g]) GUNS[g].wrap = 1;   // two-handed handgun hold
+{ const DROP = { tkd: -28, ddn: -28, ped: -27, bal: -20, hmb: -22, wkb: -18, hgl: -14, jir: -28, spz: -6, vgd: -28, kgc: -3, lsk: -13, bct: -11, cpk: -28, hlj: -24, smr: -28, smw: -28, sdr: -26, sgn: -27, obr: -27, nhk: -9, cif: -28, csw: -7, gbl: -7, cqc: -28, bmx: -14, vk3: -12, rfd: -8, rat: -18, phm: -25, pdw: -4, kgp: -3, gdn: -24, dgm: -28, hol: -28, pkh: -14 };   // mm the wrapped hand sits lower so the thumb clears that gun's trigger guard (measured: qa_keep/handqa.js __guard)
+  for (const g in DROP) if (GUNS[g]) GUNS[g].wo = [0, 0, DROP[g] / 1000];
+  for (const g of ['bal', 'hmb', 'vgd', 'jir', 'dgm', 'hol', 'icn', 'spz', 'wkb', 'hgl', 'smw', 'lhu']) if (GUNS[g]) GUNS[g].wo = [0.018, 0, -0.012]; }   // guard too deep to go under: thumb lies along its outside
 if (GUNS.hlj) GUNS.hlj.ltf = [-0.0130, 0.2701, -0.0491];   // Hallelujah v2: support hand on the bone grip
 if (GUNS.sdr) GUNS.sdr.ltf = [-0.0160, 0.2701, -0.0491];
 if (GUNS.sgn) GUNS.sgn.ltf = [-0.0130, 0.2701, -0.0491];   // Sungun: support hand moved inward onto the carbon grip

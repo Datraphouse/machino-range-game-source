@@ -289,6 +289,7 @@ export function createFP(C) {
   // solved finger grips (contact-solved on each gun's mesh, see dist/anim/hands.js): R/L = fingers+thumb, Ion/Ioff = right index on the
   // trigger / straight along the frame. Stored as local quaternions; converted once.
   const HP = {}; for (const g in HANDJ) { HP[g] = {}; for (const k in HANDJ[g]) { HP[g][k] = {}; for (const n in HANDJ[g][k]) HP[g][k][n] = new THREE.Quaternion().fromArray(HANDJ[g][k][n]); } }
+  for (const g in GUNS) if (GUNS[g].wrap && HP[g]) HP[g].L = null;   // two-handed handgun hold: one closed support hand for all of them
   const _qf = new THREE.Quaternion(), _X = V(1, 0, 0);
   const flex = (n, a) => { if (a) vb[n].quaternion.multiply(_qf.setFromAxisAngle(_X, a)); };   // + = curl (Mixamo finger bones bend about local X)
   // gun sockets in the clone
