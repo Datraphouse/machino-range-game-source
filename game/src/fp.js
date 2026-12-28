@@ -148,6 +148,7 @@ if (FPG.krk) Object.assign(FPG.krk, { near: 0.03 });
 if (FPG.pkh) Object.assign(FPG.pkh, { near: 0.03, clean: 1 });   // Packin Heat: open reflex, nothing behind the glass but the canister
 if (FPG.pcm) Object.assign(FPG.pcm, { near: 0.03, adsZ: 0.19, zoom: 1.5, avf: 22, clean: 1, curl: 0.35 });   // Peacemaker: cheek forward of the folding butt cap, own open glass
 if (FPG.pru) Object.assign(FPG.pru, { near: 0.03, rlHip: [0.21, -0.13, 0.26], rlAds: [0.32, -0.19, 0.34] });   // long tube: further back on the shoulder so the left hand reaches the real foregrip
+if (FPG.ttr) Object.assign(FPG.ttr, { near: 0.03, rlHip: [0.21, -0.13, 0.24], rlAds: [0.33, -0.2, 0.33] });   // long toy stock: the left hand reaches the orange front handle
 if (FPG.tok) Object.assign(FPG.tok, { near: 0.03, rlHip: [0.21, -0.13, 0.28], rlAds: [0.33, -0.2, 0.37] });   // long tail: rests further back so the left hand reaches the braided foregrip
 if (FPG.knm) Object.assign(FPG.knm, { near: 0.03 });
 if (FPG.kgp) Object.assign(FPG.kgp, { near: 0.03 });
