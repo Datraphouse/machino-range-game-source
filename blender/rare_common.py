@@ -19,6 +19,27 @@ for a, b in [("'renders'", "'renders', GID"), ("'game', 'assets'", "'game', ASSE
 _tail = re.sub(r"shots = \{.*?\}\n", "shots = SHOTS\n", _tail, flags=re.S)
 _tail = _tail.replace("GROUPS = {", "_UNUSED = {", 1)
 _tail = _tail.replace("mats = {s.material for o in objs for s in o.material_slots}", "mats = {s.material for o in objs for s in o.material_slots if s.material}")   # empty slots (joins) crashed the P.E.B bake
+assert "        try: bpy.ops.uv.pack_islands" in _tail
+_tail = _tail.replace("        try: bpy.ops.uv.pack_islands", "        if 'UV_HOOK' in globals(): UV_HOOK(objs)\n        try: bpy.ops.uv.pack_islands", 1)
+UV_W = {}                                                              # per gun: {material tail: texture scale}, e.g. {'red': 1.8, 'gln': .5}
+import numpy as np
+def UV_HOOK(objs):                                                      # default: weight islands by material and shrink sliver faces, which otherwise unwrap across the whole atlas
+    for o in objs:
+        w = [UV_W.get(q.material.name.split('_', 1)[-1].split('.')[0].rstrip('0123456789'), 1.) if q.material else 1. for q in o.material_slots] or [1.]; bm = bmesh.from_edit_mesh(o.data); L = bm.loops.layers.uv.active; n = 0
+        A = [f.calc_area() for f in bm.faces]; U = []
+        for f in bm.faces:
+            q = [l[L].uv for l in f.loops]; U.append(abs(sum(q[i - 1].x * q[i].y - q[i].x * q[i - 1].y for i in range(len(q)))) / 2)
+        k = float(np.median([u / a for f, a, u in zip(bm.faces, A, U) if f.select and a > 1e-7 and u > 0] or [1.]))
+        for f, a, u in zip(bm.faces, A, U):
+            if u > 1e-5 and u > 40 * k * a:
+                c = f.loops[0][L].uv.copy(); n += 1
+                for l in f.loops: l[L].uv = c + (l[L].uv - c) * 1e-3
+            if not f.select: continue                                      # shared-swatch lettering and wires are placed later
+            s_ = w[min(f.material_index, len(w) - 1)]
+            if s_ != 1.:
+                for l in f.loops: l[L].uv *= s_
+        bmesh.update_edit_mesh(o.data)
+        print('UV hook', o.name, 'slivers', n, 'weights', sorted(set(w)), flush=True)
 exec(compile(_tail, 'gun_tail', 'exec'))
 
 def loft(name, stations, n=28, e=0.55):
