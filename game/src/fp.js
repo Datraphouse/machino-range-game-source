@@ -627,7 +627,7 @@ export function createFP(C) {
       F.lgap = best ? best.dist - 0.03 - 0.016 : null;   // palm bone sits ~1.6 cm under the skin of the palm
       F.lfix ??= {};
       if (fkey && !drawing && !reloading && !(fkey in F.lfix)) {
-        if ((F.lseen?.[fkey] || 0) > 12) { const tg = !best ? null : F.lgap > 0.07 ? 0.045 : F.lgap < -0.025 ? 0.0 : null;   // floating -> onto the gun, sunk in -> back to the skin
+        if ((F.lseen?.[fkey] || 0) > 12) { const tg = !best || GUNS[g].wrap ? null : F.lgap > 0.07 ? 0.045 : F.lgap < -0.025 ? 0.0 : null;   // floating -> onto the gun, sunk in -> back to the skin
           F.lfix[fkey] = tg === null ? null : best.d.clone().transformDirection(mw.clone().invert()).multiplyScalar(F.lgap - tg); } }
     }
     out.dbg = { r: rh.getWorldPosition(V()).distanceTo(hp), l: vb.mixamorigLeftHand.getWorldPosition(V()).distanceTo(F.lT || lpos), lw, oh: F.oh, slide: F.lslide || 0, gap: F.lgap };   // IK residuals (QA)
