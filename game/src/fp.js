@@ -150,6 +150,7 @@ if (FPG.pcm) Object.assign(FPG.pcm, { near: 0.03, adsZ: 0.19, zoom: 1.5, avf: 22
 if (FPG.pru) Object.assign(FPG.pru, { near: 0.03, rlHip: [0.21, -0.13, 0.26], rlAds: [0.32, -0.19, 0.34] });   // long tube: further back on the shoulder so the left hand reaches the real foregrip
 if (FPG.ttr) Object.assign(FPG.ttr, { near: 0.03, rlHip: [0.21, -0.13, 0.24], rlAds: [0.33, -0.2, 0.33] });   // long toy stock: the left hand reaches the orange front handle
 if (FPG.tok) Object.assign(FPG.tok, { near: 0.03, rlHip: [0.21, -0.13, 0.28], rlAds: [0.33, -0.2, 0.37] });   // long tail: rests further back so the left hand reaches the braided foregrip
+if (FPG.wnf) Object.assign(FPG.wnf, { near: 0.03, adsZ: 0.1, clean: 1, pipAds: 1, pip: { r: 0.0112, zoom: 3, gain: 1.7, col: 0xffa040 } });   // Wonderfoul: closed tube sight, live picture in the eyepiece
 if (FPG.upc) Object.assign(FPG.upc, { near: 0.03, adsZ: 0.27, hip: [0.4, -0.08, -0.27] });   // Upper Class bullpup: seated further back so the left hand reaches the front grip; cheek ahead of the butt pad
 if (FPG.knm) Object.assign(FPG.knm, { near: 0.03 });
 if (FPG.kgp) Object.assign(FPG.kgp, { near: 0.03 });
