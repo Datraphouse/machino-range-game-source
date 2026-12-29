@@ -275,10 +275,8 @@ const MYS = {
     shot: [['crack', 1.0, 1.0, 0, 0], ['tail', 0.95, 0.5, 0.01, 2400], ['spin', 1.0, 0.2, 0.05, 0]],
     magout: [['out', 0.9, 0.85, 0, 0]], magin: [['in', 0.92, 0.9, 0, 0]], rack: [['rack', 0.95, 0.95, 0, 0]],
     equip: [['equip', 0.85, 0.65, 0, 0], ['spin', 0.9, 0.3, 0.06, 0]] },
-  fbe: { real: 1, files: { boom: 'wav', whoosh: 'wav', tail: 'wav', zap: 'wav', out: 'wav', load: 'wav', close: 'wav', equip: 'wav', impact: 'wav' },   // Flameburst Engine: pitched rocket + low hit, engine-rev growl, pump close
-    shot: [['boom', 1.0, 1.0, 0, 0], ['whoosh', 0.9, 0.6, 0.01, 0], ['tail', 0.9, 0.45, 0.02, 3000], ['zap', 1.0, 0.18, 0, 0]],
-    magout: [['out', 0.9, 0.85, 0, 0]], magin: [['load', 0.9, 0.95, 0, 0]], rack: [['close', 0.9, 0.95, 0, 0]], equip: [['equip', 0.9, 0.7, 0, 0], ['zap', 1.2, 0.15, 0.1, 0]],
-    impact: [['impact', 0.95, 1.0, 0, 0]] },
+  fbe: { real: 1, files: { loop: 'flame_loop.wav', rev: 'flame_rev.wav', start: 'flame_start.wav', end: 'flame_end.wav', out: 'flame_out.wav', load: 'flame_load.wav', close: 'flame_close.wav', equip: 'flame_equip.wav' },   // Flameburst Engine (Sonniss GDC): house fire + jet blast + gas burner stream, 426 Hemi under load, Corvette C7 throttle blips (mkflame.py); the held loop is sfxFlame
+    shot: [], magout: [['out', 1.0, 0.85, 0, 0]], magin: [['load', 1.0, 0.95, 0, 0]], rack: [['close', 1.0, 0.95, 0, 0]], equip: [['equip', 1.0, 0.75, 0, 0]] },
   aac: { real: 1, files: { crack: 'wav', tail: 'wav', in: 'wav', out: 'wav', rack: 'wav', equip: 'wav', spin: 'wav' },   // All-American Compensator: 12 ga + comp crack, pump rack, tube hum
     shot: [['crack', 1.0, 1.0, 0, 0], ['tail', 0.95, 0.5, 0.01, 2400], ['spin', 1.0, 0.2, 0.05, 0]],
     magout: [['out', 0.9, 0.85, 0, 0]], magin: [['in', 0.92, 0.9, 0, 0]], rack: [['rack', 0.95, 0.95, 0, 0]],
@@ -443,11 +441,10 @@ const MYS = {
     shot: [['crack', 1.0, 1.0, 0, 0], ['tail', 1.0, 0.22, 0.03, 0], ['tick', 1.0, 0.16, 0.1, 0]],
     magout: [['out', 1.0, 0.8, 0, 0], ['rewind', 1.0, 0.4, 0.05, 0]], magin: [['in', 1.0, 0.9, 0, 0]], rack: [['rack', 1.0, 0.85, 0, 0]],
     equip: [['equip', 1.0, 0.65, 0, 0]], click: [['tick', 1.0, 0.6, 0, 0]], drop: [['out', 1.0, 0.85, 0, 0]] },
-  nhk: { real: 1, files: { crack: 'wav', tail: 'wav', in: 'wav', out: 'wav', rack: 'wav', equip: 'wav', spin: 'wav' },   // Nighthawk: Gamemaster revolver crack + sniper roll-off tail (scoped .50)
-    shot: [['crack', 0.86, 1.0, 0, 0], ['tail', 0.78, 0.6, 0.012, 2200]],
-    magout: [['out', 1.0, 0.8, 0, 0], ['spin', 1.0, 0.45, 0.06, 0]], rack: [['rack', 1.0, 0.85, 0, 0], ['spin', 0.85, 0.4, 0.1, 0]],
-    equip: [['equip', 1.0, 0.6, 0, 0], ['rack', 1.15, 0.35, 0.08, 0]],
-    click: [['in', 1.2, 0.7, 0, 0]], drop: [['out', 1.05, 0.85, 0, 0], ['spin', 1.2, 0.35, 0.05, 0]] },
+  nhk: { real: 1, files: { crack: 'hawk_crack.wav', tail: 'hawk_tail.wav', cry: 'hawk_cry.wav', open: 'hawk_open.wav', dump: 'hawk_dump.wav', load: 'hawk_load.wav', close: 'hawk_close.wav', equip: 'hawk_equip.wav' },   // Nighthawk (Sonniss GDC): Barrett .338 sniper crack on a .44 Magnum body, an eagle's cry riding the echo, real revolver cylinder foley (mkhawk.py)
+    shot: [['crack', 1.0, 1.0, 0, 0], ['tail', 1.0, 0.45, 0.015, 0], ['cry', 1.0, 0.09, 0.16, 0]],
+    click: [['open', 1.0, 0.8, 0, 0]], drop: [['dump', 1.0, 0.8, 0, 0]], magout: [['open', 1.0, 0.8, 0, 0]], magin: [['load', 1.0, 0.9, 0, 0]], rack: [['close', 1.0, 0.95, 0, 0]],
+    equip: [['equip', 1.0, 0.65, 0, 0]] },
   cif: { real: 1, files: { crack: 'wav', tail: 'ogg', in: 'wav', out: 'wav', rack: 'wav', equip: 'ogg', spin: 'wav' },
     shot: [['crack', 0.92, 1.0, 0, 0], ['tail', 0.8, 0.55, 0.01, 2600]],
     magout: [['out', 1.0, 0.8, 0, 0], ['spin', 1.1, 0.4, 0.05, 0]], rack: [['rack', 1.2, 0.8, 0, 0], ['spin', 0.9, 0.5, 0.08, 0]],
@@ -477,9 +474,10 @@ const MYS = {
     shot: [['crack', 0.95, 1.0, 0, 0], ['tail', 0.9, 0.45, 0.015, 2400], ['void', 0.8, 0.3, 0.0, 0], ['rack', 1.0, 0.55, 0.55, 0]],
     magout: [['out', 1.0, 0.85, 0, 0]], magin: [['in', 0.95, 0.9, 0, 0]], rack: [['rack', 1.0, 0.9, 0, 0]], equip: [['equip', 1.0, 0.6, 0, 0], ['rack', 1.1, 0.35, 0.15, 0]] },
   // KING CANNON: 1911 crack + tail, roaring sci-fi hum sweetener, slide rack
-  kgc: { real: 1, files: { crack: 'wav', tail: 'wav', hum: 'ogg', in: 'wav', out: 'wav', rack: 'wav', equip: 'ogg' },
-    shot: [['crack', 0.85, 1.0, 0, 0], ['tail', 0.8, 0.4, 0.012, 2600], ['hum', 0.9, 0.18, 0.0, 0]],
-    magout: [['out', 1.0, 0.85, 0, 0]], magin: [['in', 0.95, 0.9, 0, 0]], rack: [['rack', 1.0, 0.9, 0, 0]], equip: [['equip', 1.0, 0.6, 0, 0], ['rack', 1.1, 0.35, 0.12, 0]] },
+  kgc: { real: 1, files: { crack: 'king_crack.wav', tail: 'king_tail.wav', roar: 'king_roar.wav', growl: 'king_growl.wav', in: 'king_in.wav', out: 'king_out.wav', rack: 'king_rack.wav', equip: 'king_equip.wav' },   // King Cannon (Sonniss GDC): .50 pistol + howitzer + autocannon, the lion roars with the shot, coins and drawn steel in the handling (mkking.py)
+    shot: [['crack', 1.0, 1.0, 0, 0], ['roar', 1.0, 0.34, 0.03, 0], ['tail', 1.0, 0.4, 0.02, 0]],
+    magout: [['out', 1.0, 0.85, 0, 0]], magin: [['in', 1.0, 0.95, 0, 0]], rack: [['rack', 1.0, 0.9, 0, 0], ['growl', 1.0, 0.3, 0.1, 0]],
+    equip: [['equip', 1.0, 0.65, 0, 0], ['growl', 1.05, 0.28, 0.25, 0]], drop: [['out', 1.0, 0.85, 0, 0]] },
   // HEADHUNTER: Arisaka bolt-rifle crack + second take as tail, faint coil hum; shotgun-cock as the bolt cycle 0.45 s after each shot
   hhr: { real: 1, files: { crack: 'wav', tail: 'wav', hum: 'ogg', in: 'wav', out: 'wav', rack: 'wav', equip: 'ogg' },
     shot: [['crack', 1.0, 0.95, 0, 0], ['tail', 0.95, 0.35, 0.012, 3200], ['hum', 1.3, 0.08, 0.0, 0], ['rack', 1.15, 0.55, 0.45, 0]],
@@ -588,6 +586,11 @@ export function sfxSplat(d = 10, pan = 0, vol = 1) { if (!AC) return false; let 
 export function sfxVoid(k, d = 10, pan = 0, vol = 1) { if (!AC) return null; const buf = MYB['pbl_' + k]; if (!buf) return null;   // black hole: flight hum, suction, blast; returns a stop
   const s = AC.createBufferSource(), a = AC.createGain(), f = AC.createBiquadFilter(), P = AC.createStereoPanner(), t = AC.currentTime + Math.min(0.12, d / 343), g = vol / (1 + Math.pow(d / 26, 1.4)); s.buffer = buf; s.playbackRate.value = k === 'pull' ? 1 : rnd(0.04); a.gain.value = g; f.type = 'lowpass'; f.frequency.value = 19000 / (1 + Math.pow(d / 34, 1.5)); P.pan.value = Math.max(-0.75, Math.min(0.75, pan * 0.8));
   s.connect(f).connect(a).connect(P).connect(gdest(0.3)); s.start(t); return () => { try { const n = AC.currentTime; a.gain.setTargetAtTime(0, n, 0.05); s.stop(n + 0.3); } catch (e) {} }; }
+const FLS = { g: null };
+export function sfxFlame(g) { if (!AC) return; const t = AC.currentTime;          // flamethrower held: ignition, then the stream and the engine as two loops, the engine climbing with the trigger; let go: gutter-out and rev-down
+  if (g && !FLS.g) { if (!MYB[g + '_loop'] || !MYB[g + '_rev']) return; FLS.g = g; FLS.t = t; lay(g + '_start', rnd(0.03), 1.0, 0, 0, 0.35); for (const [k, v, at] of [['loop', 0.62, 0.10], ['rev', 0.32, 0.16]]) { const s = AC.createBufferSource(), a = AC.createGain(); s.buffer = MYB[g + '_' + k]; s.loop = true; a.gain.value = 0; a.gain.setTargetAtTime(v, t + 0.03, at); s.connect(a).connect(gdest(0.35)); s.start(t, Math.random() * Math.max(0, s.buffer.duration - 0.1)); FLS[k] = { s, a }; }
+    FLS.rev.s.playbackRate.setValueAtTime(0.7, t); FLS.rev.s.playbackRate.setTargetAtTime(1.12, t, 0.55); }
+  else if (!g && FLS.g) { const h = FLS.g; FLS.g = null; lay(h + '_end', rnd(0.03), Math.min(0.85, 0.35 + (t - FLS.t) * 0.6), 0, 0, 0.45); for (const k of ['loop', 'rev']) { const { s, a } = FLS[k]; a.gain.cancelScheduledValues(t); a.gain.setTargetAtTime(0, t, k === 'loop' ? 0.05 : 0.09); if (k === 'rev') s.playbackRate.setTargetAtTime(0.6, t, 0.2); s.stop(t + 0.6); } } }
 export function sfxMyth(g, act) { if (AC) mythPlay(g, act); }
 // world sounds: casing drops, bullet impacts, flybys / ricochets; gain falls off with distance
 let LASTSTEP = -1;

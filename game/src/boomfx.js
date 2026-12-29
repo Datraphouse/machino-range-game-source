@@ -3,7 +3,7 @@
 // sorted batch both glow (add) and hide what is behind it (soot). Layers: 2-3 frame flash, shock ring, fireball, ejecta jets, ground dust skirt, rising plume,
 // ember streaks, bouncing debris that smokes, scorch mark, flickering light.
 import * as THREE from 'three';
-const MAX = 520, rr = (a, b) => a + Math.random() * (b - a);
+const MAX = 760, rr = (a, b) => a + Math.random() * (b - a);
 function puffAtlas() {                                       // 2x2 billow tiles: rg = normal, b = crease heat, a = density
   const N = 192, W = N * 2, D = new Uint8Array(W * W * 4), H = new Float32Array(N * N);
   for (let t = 0; t < 4; t++) {
@@ -18,14 +18,14 @@ function puffAtlas() {                                       // 2x2 billow tiles
       D[o] = c8(0.5 - gx * l * 0.5); D[o + 1] = c8(0.5 - gy * l * 0.5); D[o + 2] = c8(0.42 + (blur - h0) * 4.2); { const lump = vn(x * 2.6 + 31, y * 2.6 + 17) * 0.65 + vn(x * 5.4 + 3, y * 5.4 + 8) * 0.35; D[o + 3] = c8(Math.max(0, h0 * 1.05 + (lump - 0.55) * (0.5 + r * 0.9)) * Math.min(1, Math.max(0, (0.97 - r) * 7))); } } }
   const T = new THREE.DataTexture(D, W, W); T.magFilter = T.minFilter = THREE.LinearFilter; T.needsUpdate = true; return T;
 }
-const VS = `attribute vec4 iP; attribute vec4 iA; attribute vec4 iB; attribute vec3 iC; attribute vec4 iV; uniform vec2 uG; varying vec2 vU; varying vec4 vA; varying vec4 vB; varying vec3 vC; varying float vY; varying float vZ; varying vec2 vR; varying float vG;
-void main(){ vU = position.xy; vA = iA; vB = iB; vC = iC; vG = iV.w; vec4 mv = viewMatrix * vec4(iP.xyz, 1.0); vec2 o; float c = cos(iB.x), s = sin(iB.x); vR = vec2(c, s);
+const VS = `attribute vec4 iP; attribute vec4 iA; attribute vec4 iB; attribute vec3 iC; attribute vec4 iV; uniform vec2 uG; varying vec2 vU; varying vec4 vA; varying vec4 vB; varying vec3 vC; varying float vY; varying float vZ; varying vec2 vR; varying float vG; varying float vF;
+void main(){ vF = clamp(iP.w * 2.2, 0.06, 1.0); vU = position.xy; vA = iA; vB = iB; vC = iC; vG = iV.w; vec4 mv = viewMatrix * vec4(iP.xyz, 1.0); vec2 o; float c = cos(iB.x), s = sin(iB.x); vR = vec2(c, s);
  if (iB.w > 1.5 && iB.w < 2.5) { vec3 v = (viewMatrix * vec4(iV.xyz, 0.0)).xyz; float l = length(v.xy); vec2 d = l > 0.001 ? v.xy / l : vec2(1.0, 0.0); o = d * position.x * (iP.w + l * 0.012) + vec2(-d.y, d.x) * position.y * iP.w; mv.xy += o; }
  else if (iB.w > 2.5) { vec4 w = vec4(iP.xyz + vec3(position.x, 0.0, position.y) * iP.w, 1.0); mv = viewMatrix * w; }
  else { o = mat2(c, s, -s, c) * position.xy * iP.w; mv.xy += o; }
  vec3 right = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]); vY = iP.y + (iB.w < 1.5 ? right.y * o.y + viewMatrix[1][0] * o.x : 1.0e3) - iV.w; vZ = -mv.z; gl_Position = projectionMatrix * mv; }`;
 // iA: alpha, heat, erosion, tile+seed | iB: rotation, albedo-lift, age, kind (0 puff, 1 flash, 2 ember, 3 ring)
-const FS = `uniform sampler2D uT; uniform vec3 uSun; uniform vec3 uSunC; uniform vec3 uSky; uniform vec3 uGnd; varying vec2 vU; varying vec4 vA; varying vec4 vB; varying vec3 vC; varying float vY; varying float vZ; varying vec2 vR; varying float vG;
+const FS = `uniform sampler2D uT; uniform vec3 uSun; uniform vec3 uSunC; uniform vec3 uSky; uniform vec3 uGnd; varying vec2 vU; varying vec4 vA; varying vec4 vB; varying vec3 vC; varying float vY; varying float vZ; varying vec2 vR; varying float vG; varying float vF;
 vec3 bb(float t){ t = clamp(t, 0.0, 1.3); float k = smoothstep(0.10, 0.42, t); return k * vec3(3.4 * t * t, 1.45 * pow(t, 3.6), 0.42 * pow(t, 6.5)); }
 vec4 tile(vec2 p, float k){ vec2 b = vec2(mod(k, 2.0), floor(k * 0.5)); return texture2D(uT, (clamp(p * 0.5 + 0.5, 0.012, 0.988) + b) * 0.5); }
 void main(){ float r = length(vU); vec4 o;
@@ -34,7 +34,7 @@ void main(){ float r = length(vU); vec4 o;
  else if (vB.w > 0.5) { float a = atan(vU.y, vU.x), sp = 0.62 + 0.38 * sin(a * 5.0 + vA.w * 9.0) * sin(a * 3.0 - vA.w * 5.0); float g = pow(max(0.0, 1.0 - r / sp), 2.0) * 1.3 + exp(-r * r * 26.0) * 2.0; g *= 1.0 - smoothstep(0.8, 1.0, r); o = vec4(vC * g * vA.x, 0.0); }
  else { float k = floor(vA.w), f = fract(vA.w); vec4 w = tile(vU * 0.55 + vec2(f - 0.5, 0.5 - f) * 0.5 + vec2(0.0, -vB.z * 0.10), mod(k + 1.0, 4.0));
   vec4 s = tile(vU + (w.rg - 0.5) * (0.16 + 0.22 * min(vB.z, 1.5)), k); float den = s.a * (0.72 + 0.56 * w.a);
-  float a = smoothstep(vA.z, vA.z + 0.46, den) * vA.x; a *= smoothstep(-0.05, 0.7, vY) * smoothstep(0.35, 1.5, vZ); if (a < 0.004) discard;
+  float a = smoothstep(vA.z, vA.z + 0.46, den) * vA.x; a *= smoothstep(-0.05, 0.7, vY) * smoothstep(0.35 * vF, 1.5 * vF, vZ); if (a < 0.004) discard;
   vec2 n2 = (s.rg * 2.0 - 1.0) * 0.85 + (w.rg - 0.5) * 0.5; n2 = vec2(n2.x * vR.x - n2.y * vR.y, n2.x * vR.y + n2.y * vR.x); vec3 n = normalize(vec3(n2, 0.75));
   float d = clamp(dot(n, uSun) * 0.62 + 0.38, 0.0, 1.0), up = clamp(n.y * 0.5 + 0.5, 0.0, 1.0), ao = 1.0 - 0.55 * smoothstep(0.35, 0.8, s.b);
   vec3 lit = vC * (uSunC * d * d + mix(uGnd, uSky, up)) * ao;

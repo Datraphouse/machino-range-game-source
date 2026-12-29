@@ -50,7 +50,7 @@ export function createCrosshair(el) {
     gap += (want - gap) * Math.min(1, dt * 18);
     if (S.hitT !== undefined && S.hitT !== lastHit) { lastHit = S.hitT; hitCrit = !!S.hitCrit; }
     alpha += ((hidden || !g ? 0 : 1) - alpha) * Math.min(1, dt * 16);
-    adsA += ((ads > 0.55 ? 0 : 1) - adsA) * Math.min(1, dt * 20);                        // the sight takes over in ADS
+    adsA += ((ads > 0.55 && S.gun !== 'fbe' ? 0 : 1) - adsA) * Math.min(1, dt * 20);                        // the sight takes over in ADS
     red += ((extra.over ? 1 : 0) - red) * Math.min(1, dt * 20);
     x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
     const cx = Math.round(w / 2) + 0.5, cy = Math.round(h / 2) + 0.5, G = gap * s * (0.6 + 0.4 * swap), L = tick * s, A = alpha * adsA;
