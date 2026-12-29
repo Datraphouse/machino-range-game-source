@@ -6,7 +6,7 @@
 import FIT from './adsfit.json';
 import * as THREE from 'three';
 import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import HOLDJ from './hold.json';
+import HOLDJ from './hold.json'; import { pgOf } from './pistolgrip.js';
 import HANDJ from './handpose.json';
 import { createSights, sightStyle } from './sights.js';
 import { OPTK } from './scopes.js';
@@ -573,7 +573,7 @@ export function createFP(C) {
       vm.position.sub(Rp).applyAxisAngle(_Y, F.blade).add(Rp); vm.rotateOnWorldAxis(_Y, F.blade); vm.position.z += F.hz; vm.updateMatrixWorld(true); }
     { // reach: slide the shoulder anchor forward until both grips are within 94% of arm length (body leans into the gun),
       // so the hands never fall short of the gun and the gun never floats off the hand
-      const R = ARM * 0.94, tR = V().setFromMatrixPosition(M.clone().multiply(G.rootLocal.clone().invert())), tL = V().setFromMatrixPosition(M.clone().multiply(GL));
+      const PG = pgOf(g), R = ARM * 0.94, tR = V().setFromMatrixPosition(M.clone().multiply(PG ? PG.H : G.rootLocal.clone().invert())), tL = V().setFromMatrixPosition(M.clone().multiply(PG ? PG.LM : GL));
       let dz = 0; for (const [b, t] of [[vb.mixamorigRightArm, tR], [vb.mixamorigLeftArm, tL]]) { const p = b.getWorldPosition(V()), h2 = R * R - (p.x - t.x) ** 2 - (p.y - t.y) ** 2, zMax = t.z + Math.sqrt(Math.max(0, h2)); if (p.z > zMax) dz = Math.min(dz, zMax - p.z); }
       F.shz = window.__hold ? Math.max(dz, -0.3) : THREE.MathUtils.damp(F.shz || 0, Math.max(dz, -0.3), 25, dt); vm.position.z += F.shz; vm.updateMatrixWorld(true); }
     // gun parts follow the gameplay mechanics (bolt, slide, pump, hammer, cylinder, crane)
@@ -584,14 +584,14 @@ export function createFP(C) {
     if (drawing && P.draw === 'boltcheck') vb.sniper_bolt.quaternion.copy(REST.sniper_bolt[1]).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -1.2 * bump(drawP, 0.7, 0.8, 0.95)));
     if (inspecting) inspectParts(g, S.time - F.inspectT);
     // ---- right hand: onto the grip (or the sniper bolt), then seat the gun exactly at M
-    const rh = vb.mixamorigRightHand, H = (RO ? M.clone().multiply(RO) : M.clone()).multiply(G.rootLocal.clone().invert()), hp = V(), hq = new THREE.Quaternion(); H.decompose(hp, hq, V());
+    const rh = vb.mixamorigRightHand, PH = pgOf(g), H = PH ? M.clone().multiply(PH.H) : (RO ? M.clone().multiply(RO) : M.clone()).multiply(G.rootLocal.clone().invert()), hp = V(), hq = new THREE.Quaternion(); H.decompose(hp, hq, V());
     // arm chain restarts from the aim-clip pose right before the IK (not earlier: gun parts placed above read last frame's hand)
     { const aq = ARMQ[K(g) === 'pistol' ? 'pistol' : 'rifle']; ARMB.forEach((n, i) => vb[n].quaternion.copy(aq[i])); }
     ik(vb.mixamorigRightArm, vb.mixamorigRightForeArm, rh, hp, 1); pole(vb.mixamorigRightArm, vb.mixamorigRightForeArm, hp, V(0.75, -0.65, 0.1), 0.5); setWorldRot(rh, hq); spreadTwist(vb.mixamorigRightForeArm, rh, 0.55);
     const root = vb[g + '_root']; root.updateMatrixWorld(true);
     const local = root.parent.matrixWorld.clone().invert().multiply(M); local.decompose(root.position, root.quaternion, V()); root.updateMatrixWorld(true);
     for (const n in G.fingers) if (n.includes('RightHand')) vb[n].quaternion.copy(G.fingers[n]);
-    const HG = HP[g], since = S.time - (F.shotT ?? -9);
+    const HG = PH || HP[g], since = S.time - (F.shotT ?? -9);
     // trigger discipline: the index rests straight along the frame and only goes onto the trigger when aiming or shooting
     { const want = (S.trigger || F.ads > 0.4 || since < 0.45) && !S.sprint && !reloading && !inspecting && !drawing ? 1 : 0; F.trig = THREE.MathUtils.damp(F.trig || 0, want, want > (F.trig || 0) ? (S.trigger ? 45 : 18) : 9, dt); }   // snaps on for a hip shot, eases off
     const squeeze = 0.16 * Math.exp(-since * 13) + 0.03 * F.trig;               // grip tightens on each shot, firmer while ready
@@ -602,7 +602,7 @@ export function createFP(C) {
       const kb = vb.sniper_bolt.getWorldPosition(V()).add(V(0.085, 0.03, -0.015).applyQuaternion(q)); ik(vb.mixamorigRightArm, vb.mixamorigRightForeArm, rh, kb, S.freeW); root.updateMatrixWorld(true);
       local.copy(root.parent.matrixWorld).invert().multiply(M); local.decompose(root.position, root.quaternion, V()); root.updateMatrixWorld(true); }
     // ---- left hand: grip on the gun (rides the pump), or the reload target
-    const L = M.clone(); if (REST[g + '_pump']) L.multiply(new THREE.Matrix4().makeTranslation(0, vb[g + '_pump'].position.y - REST[g + '_pump'][0].y, 0)); L.multiply(GL);
+    const L = M.clone(); if (REST[g + '_pump']) L.multiply(new THREE.Matrix4().makeTranslation(0, vb[g + '_pump'].position.y - REST[g + '_pump'][0].y, 0)); L.multiply(PH ? PH.LM : GL);
     const lp = V(), lq = new THREE.Quaternion(); L.decompose(lp, lq, V());
     F.lw = THREE.MathUtils.damp(F.lw || 0, RL ? RL.lw : 0, 16, dt); if (RL && RL.lt) F.ltFn = RL.lt;
     F.oh = THREE.MathUtils.damp(F.oh || 0, P.oneHand && P.solo && !inspecting ? 1 - F.ads : 0, 10, dt);   // two hands always (user's MW/Tarkov video); P.solo = 1 brings the one-handed hip hold back
@@ -636,7 +636,7 @@ export function createFP(C) {
       F.lgap = best ? best.dist - 0.03 - 0.016 : null;   // palm bone sits ~1.6 cm under the skin of the palm
       F.lfix ??= {};
       if (fkey && !drawing && !reloading && !(fkey in F.lfix)) {
-        if ((F.lseen?.[fkey] || 0) > 12) { const tg = !best || GUNS[g].wrap || GUNS[g].lh ? null : F.lgap > 0.07 ? 0.045 : F.lgap < -0.025 ? 0.0 : null;   // floating -> onto the gun, sunk in -> back to the skin
+        if ((F.lseen?.[fkey] || 0) > 12) { const tg = !best || PH || GUNS[g].wrap || GUNS[g].lh ? null : F.lgap > 0.07 ? 0.045 : F.lgap < -0.025 ? 0.0 : null;   // floating -> onto the gun, sunk in -> back to the skin
           F.lfix[fkey] = tg === null ? null : best.d.clone().transformDirection(mw.clone().invert()).multiplyScalar(F.lgap - tg); } }
     }
     out.dbg = { r: rh.getWorldPosition(V()).distanceTo(hp), l: vb.mixamorigLeftHand.getWorldPosition(V()).distanceTo(F.lT || lpos), lw, oh: F.oh, slide: F.lslide || 0, gap: F.lgap };   // IK residuals (QA)
