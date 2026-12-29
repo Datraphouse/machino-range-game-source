@@ -383,6 +383,7 @@ export function createFP(C) {
       const m = W[b.parent.name].clone().invert().multiply(W[b.name]), q = new THREE.Quaternion(); m.decompose(V(), q, V()); FQ0[b.name] = q; } }
   // left-hand gestures: 'point' (index out), 'thumb' (thumbs up), 'middle' (middle finger); curled fingers bend about local X
   const GEST = { point: { Index: 0, Middle: 1.5, Ring: 1.55, Pinky: 1.6, Thumb: 0.7 }, thumb: { Index: 1.55, Middle: 1.6, Ring: 1.6, Pinky: 1.6, Thumb: window.__thb ?? -0.5 },
+    fist: { Index: 1.6, Middle: 1.62, Ring: 1.62, Pinky: 1.62, Thumb: 0.95 }, cup: { Index: 0.72, Middle: 0.78, Ring: 0.82, Pinky: 0.86, Thumb: 0.35 }, flat: { Index: 0.12, Middle: 0.1, Ring: 0.12, Pinky: 0.18, Thumb: 0.1 },
     middle: { Index: 1.55, Middle: 0, Ring: 1.6, Pinky: 1.6, Thumb: 0.8 } };
   function gesture(kind, w, handQ) { if (!FQ0) bindFingers(); if (!w || !GEST[kind]) return;
     if (handQ) setWorldRot(vb.mixamorigLeftHand, handQ(), w);
@@ -538,7 +539,7 @@ export function createFP(C) {
     // reloads
     // the reload pose is a target the gun springs toward (it has mass: lag + a little overshoot), every impact
     // (mag release, seat slap, shell push, cylinder flick, bolt drop) kicks the spring, and a slow hand-held drift rides on top
-    const RL = reloading ? reloadPose(g, P) : null;
+    const RL = S.act ? actPose(g, S.act, dt) : reloading ? reloadPose(g, P) : null; LEGK.visible = false;
     const rs = F.rs || (F.rs = { p: V(), v: V(), r: V(), w: V() });
     if (!reloading && F.rlPrev !== undefined) F.rlPrev = undefined;
     const tpos = RL ? RL.pos : V(), trot = RL ? V(...RL.rot) : V();
@@ -659,7 +660,7 @@ export function createFP(C) {
     if (F.wl) { window.__palmTo(vb, 'mixamorigLeftHand', V(0, 1, -0.55), V(0, 0, -1), F.wl); for (const f of ['Index', 'Middle', 'Ring', 'Pinky']) for (const j of [1, 2, 3]) { const b = vb['mixamorigLeftHand' + f + j]; if (b) b.quaternion.slerp(_qf2.set(0, 0, 0, 1), 0.85 * F.wl); } }
     if (RL && RL.gesture) gesture(RL.gesture, RL.gw, RL.handQ);
     LOADER.visible = false;
-    if (RL && RL.after) RL.after();
+    if (RL && RL.after) RL.after(); if (PROPS && !S.act) PROPS(null);
     vm.updateMatrixWorld(true);
     // ---- muzzle flash, light from the world sun
     if (flashT > 0) { flashT -= dt; vb[g + '_muzzle'].getWorldPosition(flash.position); flash.scale.setScalar(C.GUNS[g].flash * (C.GUNS[g].pistolClass ? 0.45 : 0.9)); flash.visible = false; } else flash.visible = false;   // layered flash now drawn by gunfx.js
@@ -805,6 +806,30 @@ export function createFP(C) {
     LOADER.userData.r = []; for (let i = 0; i < 8; i++) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.034, 10), brass); LOADER.userData.r.push(r); LOADER.add(r); }
     const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.018, 12), dark); knob.position.y = -0.014; LOADER.add(knob); LOADER.visible = false; vmScene.add(LOADER); }
   const homeArc = (p, home, t) => arc(p, home, t, V(-0.02, -0.05, 0.03));
+
+  // ---- things the free hand does while the right hand keeps the gun: punch, air kick (props for grenades and healing are added to this)
+  const LEGK = new THREE.Group(); vmScene.add(LEGK); LEGK.visible = false; const _la = V(), _lb = V();
+  const trackV = (K, t) => { if (t <= K[0][0]) return V(...K[0][1]); for (let i = 1; i < K.length; i++) if (t <= K[i][0]) { const u = sm3(t, K[i - 1][0], K[i][0]); return V(...K[i - 1][1]).lerp(_la.set(...K[i][1]), u); } return V(...K.at(-1)[1]); };
+  // hand poses are aimed by two directions in view space: where the knuckles point and where the palm faces
+  const aimHand = (dir, palm, w) => window.__palmTo(vb, 'mixamorigLeftHand', V(...dir), V(...palm), w);
+  function actPose(g, A, dt) { const x = A.t / A.T, R0 = { pos: V(), rot: [0, 0, 0], lw: 1, kick: [], inn: 0, lqw: 0, lroll: 0, hold: 0, fist: 0 };
+    if (A.k === 'punch') { const J = [[0, [-0.17, -0.20, -0.34]], [0.13, [-0.23, -0.19, -0.20]], [0.30, [0.015, -0.055, -0.66]], [0.40, [0.03, -0.06, -0.64]], [0.72, [-0.17, -0.24, -0.34]], [1, [-0.12, -0.24, -0.38]]], w = sm3(x, 0, 0.1) * (1 - sm3(x, 0.74, 1)), out = sm3(x, 0.12, 0.3) * (1 - sm3(x, 0.42, 0.8)); R0.lt = () => trackV(J, A.t / A.T); R0.lw = w;
+      R0.pos.set(0.05, -0.05, 0.07).multiplyScalar(out + 0.35 * w); R0.rot = [-0.10 * w, -0.28 * out, -0.30 * out - 0.08 * w]; if (A.t - dt < 0.17 && A.t >= 0.17) R0.kick.push([[0, 0.05, 0.25], [0.5, 0.2, -0.3]]);
+      R0.after = () => { aimHand([0.10, 0.10, -1], [0.55 - 0.35 * out, -0.85, -0.05], w); gesture('fist', Math.min(1, w * 1.6)); }; return R0; }
+    if (A.k === 'kick') { const up = sm3(x, 0, 0.28), ex = sm3(x, 0.14, 0.32) * (1 - sm3(x, 0.46, 0.75)), dn = sm3(x, 0.55, 1), w = up * (1 - dn); R0.lw = 0; R0.pos.set(0.13 * w, -0.05 * w, 0.05 * w); R0.rot = [0.16 * w, -0.16 * w, -0.42 * w]; if (A.t - dt < 0.2 && A.t >= 0.2) R0.kick.push([[0, 0.06, 0.3], [0.6, 0, -0.2]]); R0.after = () => kickLeg(w, ex); return R0; }
+    if (PROPS) return PROPS(g, A, dt, R0, { V, sm3, trackV, aimHand, gesture, vb, x }); R0.lw = 0; return R0; }
+  let PROPS = null; out.setProps = (f) => { PROPS = f; };
+  // the boot: the leg pieces of whoever you play, posed on their own copy of the leg bones and drawn in front of the camera
+  let legFor = null, legM = []; const legB = {}; function legBuild() { const src = C.man; legFor = C.S.heroId || 'x'; for (const m of legM) LEGK.remove(m); legM = []; src.updateMatrixWorld(true); const RX = /Right(UpLeg|Leg|Foot|Toe)/;
+    src.traverse((o) => { if (!o.isSkinnedMesh || !o.visible) return; let p = o; while (p && p !== src) { if (!p.visible || /^SOCKET_/.test(p.name)) return; p = p.parent; } const G = o.geometry, si = G.attributes.skinIndex, sw = G.attributes.skinWeight, B = o.skeleton.bones, on = B.map((b) => RX.test(b.name)), ix = G.index ? G.index.array : Uint32Array.from({ length: si.count }, (_, i) => i), keep = [], yes = (v) => { let w = 0; for (let k = 0; k < 4; k++) if (on[si.getComponent(v, k)]) w += sw.getComponent(v, k); return w > 0.6; };
+      const Y = new Uint8Array(si.count); for (let i = 0; i < si.count; i++) Y[i] = yes(i) ? 1 : 0; for (let i = 0; i < ix.length; i += 3) if (Y[ix[i]] && Y[ix[i + 1]] && Y[ix[i + 2]]) keep.push(ix[i], ix[i + 1], ix[i + 2]); if (keep.length < 60) return;
+      const g2 = new THREE.BufferGeometry(); for (const k in G.attributes) g2.setAttribute(k, G.attributes[k]); g2.setIndex(keep); const bones = B.map((b, i) => (on[i] ? legB[b.name] ||= Object.assign(new THREE.Bone(), { name: b.name, matrixAutoUpdate: false }) : legB.mixamorigRightUpLeg ||= Object.assign(new THREE.Bone(), { name: 'mixamorigRightUpLeg', matrixAutoUpdate: false }))); const m = new THREE.SkinnedMesh(g2, o.material); m.bind(new THREE.Skeleton(bones, o.skeleton.boneInverses), new THREE.Matrix4()); m.frustumCulled = false; for (let i = 0; i < B.length; i++) if (on[i]) legB[B[i].name].userData.bind ||= o.skeleton.boneInverses[i].clone().invert(); LEGK.add(m); legM.push(m); }); }
+  const _lm = new THREE.Matrix4(), _lq = new THREE.Quaternion(), _lq2 = new THREE.Quaternion(); function kickLeg(w, ex) { if (legFor !== (C.S.heroId || 'x')) legBuild(); const H = legB.mixamorigRightUpLeg, K = legB.mixamorigRightLeg, Fo = legB.mixamorigRightFoot, To = legB.mixamorigRightToeBase; if (!H || !K || !Fo || !H.userData.bind) return; LEGK.visible = w > 0.01;
+    const P = (b) => V().setFromMatrixPosition(b.userData.bind), h0 = P(H), k0 = P(K), f0 = P(Fo), l1 = h0.distanceTo(k0), l2 = k0.distanceTo(f0), hip = V(0.06, -0.62 - 0.35 * (1 - w) + 0.10 * ex, 0.06 - 0.12 * ex), foot = V(0.04 - 0.07 * ex, -0.55 + 0.43 * ex - 0.5 * (1 - w), -0.38 - 0.54 * ex), d = V().subVectors(foot, hip), L = Math.min(d.length(), (l1 + l2) * 0.998); d.normalize(); const c = (l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), an = Math.acos(THREE.MathUtils.clamp(c, -1, 1)), side = V(1, 0, 0), kd = d.clone().applyAxisAngle(side, an), knee = hip.clone().addScaledVector(kd, l1); foot.copy(hip).addScaledVector(d, L);
+    // bind pose stands on +y facing +z in model space; the view looks down -z, so turn half way round first, then swing each bone onto its line
+    const flip = _lq.setFromAxisAngle(V(0, 1, 0), Math.PI), set = (b, at, from, to, extra) => { const b0 = b.userData.bind, p0 = V().setFromMatrixPosition(b0), dir0 = V().subVectors(from[1], from[0]).normalize().applyQuaternion(flip), q = new THREE.Quaternion().setFromUnitVectors(dir0, to).multiply(flip); if (extra) q.premultiply(extra); const R = new THREE.Matrix4().makeRotationFromQuaternion(q), M = new THREE.Matrix4().makeTranslation(at.x, at.y, at.z).multiply(R).multiply(_lm.makeTranslation(-p0.x, -p0.y, -p0.z)).multiply(b0); b.matrixWorld.copy(M); b.matrix.copy(M); };
+    set(H, hip, [h0, k0], kd); const sd = V().subVectors(foot, knee).normalize(); set(K, knee, [k0, f0], sd); const pt = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), Math.PI * 0.5 - Math.atan2(-sd.y, -sd.z) * 1 - 0.15 - 0.2 * ex); const t0 = To && To.userData.bind ? P(To) : f0.clone().add(V(0, -0.08, 0.14)), fd = V(0, Math.sin(1.15 * ex + 0.25), -Math.cos(1.15 * ex + 0.25)); set(Fo, foot, [f0, t0], fd); if (To && To.userData.bind) { const q = V().subVectors(t0, f0).length(); set(To, foot.clone().addScaledVector(fd, q), [f0, t0], fd); }
+    for (const n in legB) { const b = legB[n]; if (!b.userData.bind || /UpLeg|RightLeg$|Foot|ToeBase$/.test(n)) continue; b.matrixWorld.copy(To ? To.matrixWorld : Fo.matrixWorld); } for (const m of legM) m.skeleton.update(); }
 
   function reloadPose(g, P) {
     const R = S.time - S.reloadT, empty = S.reloadEmpty, cfg = GUNS[g] || {}, st = styleOf(g);

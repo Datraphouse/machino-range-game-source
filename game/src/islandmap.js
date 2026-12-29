@@ -1,7 +1,7 @@
 // The battle royale island (built by blender/island -> assets_map/island.bin). 1600 x 1600 m: height field with blended ground, 16 locations,
 // forests, water, grass near the camera. The whole island casts one sun shadow map, a second sharp one follows the player.
 import * as THREE from 'three';
-import { SKY, SUN_DIR } from './citymap.js';
+import { SKY, SUN_DIR, SURF } from './citymap.js';
 const HALF = 800, N = 641, S = 2.5, CH = 80;
 const LIT = `
 uniform sampler2DShadow uShF, uShN; uniform mat4 uMF, uMN; uniform float uSoft;
@@ -13,7 +13,7 @@ const vec3 SUNC = vec3(1.18, 1.0, .78) * 2.35;
 vec3 amb(vec3 n){ return mix(vec3(.40, .36, .30), vec3(.58, .74, 1.0), n.y * .5 + .5) * .62; }
 vec3 air(vec3 c, vec3 V, float dist, float y){ float a = 1. - exp(-max(dist - 30., 0.) * uAir), sg = pow(max(dot(V, uSun), 0.), 5.); a *= mix(1., .66, smoothstep(10., 120., y)) * mix(1., .42, smoothstep(60., 320., cameraPosition.y)); return mix(c, mix(uFog * vec3(.86, .97, 1.12), uFog * vec3(1.30, 1.10, .82), sg), min(a, .93)); }
 `;
-const HEAD = `precision highp sampler2DArray; precision highp sampler2DShadow; uniform sampler2DArray uTex; uniform vec3 uFog; uniform float uAir; ${SKY} ${LIT}`;
+const HEAD = `precision highp sampler2DArray; precision highp sampler2DShadow; uniform sampler2DArray uTex; uniform vec3 uFog; uniform float uAir; ${SKY} ${SURF} ${LIT}`;
 const END = `
 #ifdef TONE_MAPPING
  o.rgb = toneMapping(o.rgb);
@@ -32,14 +32,19 @@ void main(){ vec4 q = vec4(aPos.xyz * uSc, 1.); vec3 n = oct(aLm);
  q = modelMatrix * q;
 #endif
  vW = q.xyz; vN = n; vU = aUv / 512.; vC = aCol; vI = int(aPos.w + .5); gl_Position = projectionMatrix * viewMatrix * q; }`;
-const FS = `${HEAD} in vec2 vU; in vec3 vN; in vec4 vC; in vec3 vW; flat in int vI; uniform float uB; out vec4 o;
-void main(){ int md = vI / 32, ly = vI - md * 32; vec3 tint = vC.rgb * vC.rgb, V = vW - cameraPosition, n = normalize(vN), c; float dist = length(V), ao = vC.a; V /= dist;
+const FS = `${HEAD} in vec2 vU; in vec3 vN; in vec4 vC; in vec3 vW; flat in int vI; out vec4 o;
+void main(){ int md = vI / 32, ly = vI - md * 32; vec3 tint = vC.rgb * vC.rgb, V = vW - cameraPosition, g = normalize(vN), n = g, c; float dist = length(V), ao = vC.a; V /= dist;
   if (ly == 18) { o = vec4(air(tint * 2.6, V, dist, vW.y), 1.); }
-  else { vec3 alb = tint; float gl = 0.; if (ly < 16) { vec3 tx = texture(uTex, vec3(vU, float(ly))).rgb; alb *= tx; if (ly == 5 || ly == 9) gl = .35;
-      if (uB > 0. && dist < 22.) { vec3 a = dFdx(vW), b = dFdy(vW), s = uSun - n * dot(n, uSun), bp = cross(b, n), ap = cross(n, a); float dt = dot(a, bp); vec2 g = (dFdx(vU) * dot(s, bp) + dFdy(vU) * dot(s, ap)) / (abs(dt) < 1e-9 ? 1e-9 : dt); alb *= clamp(1. + (dot(tx, vec3(.33)) - dot(texture(uTex, vec3(vU + clamp(g * .012, -.02, .02), float(ly))).rgb, vec3(.33))) * uB * smoothstep(22., 7., dist), .55, 1.6); } }
-    float big = vn(vW.xz * .23 + vW.y * .31) * .5 + vn(vW.zy * .9 + vW.x * .7) * .5; alb *= .80 + .36 * big; float dr = smoothstep(.55, .95, vn(vec2(dot(vW.xz, vec2(n.z, -n.x)) * 1.7, vW.y * .16))) * (1. - abs(n.y)); alb *= 1. - .32 * dr;      // large stains, streaks running down the walls
-    float nl = max(dot(n, uSun), 0.), sh = nl > 0. ? sun(vW, n) : 0.; float a2 = ao * ao; if (ly == 4) alb *= .92; c = alb * (SUNC * nl * sh + amb(n) * mix(.10, 1., a2) + vec3(1.0, .72, .42) * .10 * (1. - a2));
-    vec3 r = reflect(V, n); float f = pow(1. - max(-dot(V, n), 0.), 5.); if (ly == 20) c = c * .6 + skyc(normalize(vec3(r.x, abs(r.y), r.z))) * (.08 + .8 * f) * ao; else if (gl > 0.) { vec3 h = normalize(uSun - V); c += (alb + .04) * SUNC * sh * pow(max(dot(n, h), 0.), 40.) * gl * 2. + skyc(normalize(vec3(r.x, abs(r.y), r.z))) * alb * (gl * .5 + f) * ao; }
+  else { if (ly == 5 || ly == 9) tint = tint * .86 + .045; vec3 alb = tint; float ro = ly == 20 ? .12 : .8, mt = 0.; if (ly < 16) { vec3 tx = texture(uTex, vec3(vU, float(ly))).rgb; if (ly == 6) tx = mix(vec3(dot(tx, vec3(.35, .5, .15))), tx, .38) * 1.45; alb *= tx;
+#ifdef RELIEF
+      vec3 d1 = dFdx(vW), d2 = dFdy(vW); vec2 u1 = dFdx(vU), u2 = dFdy(vU); float fd = smoothstep(58., 20., dist); if (fd > 0.) { n = relief(g, d1, d2, u1, u2, vU, float(ly), fd, ro); ro = mix(.8, ro, fd); } if (ly == 5 || ly == 9) mt = smoothstep(.74, .55, ro);
+#else
+      if (ly == 5 || ly == 9) { mt = .5; ro = .5; }
+#endif
+    }
+    float big = vn(vW.xz * .23 + vW.y * .31) * .5 + vn(vW.zy * .9 + vW.x * .7) * .5; alb *= .80 + .36 * big; float dr = smoothstep(.55, .95, vn(vec2(dot(vW.xz, vec2(g.z, -g.x)) * 1.7, vW.y * .16))) * (1. - abs(g.y)); alb *= 1. - .32 * dr; ro = min(1., ro + .12 * dr);      // large stains, streaks running down the walls
+    float nl = max(dot(n, uSun), 0.), sh = dot(g, uSun) > 0. ? sun(vW, g) : 0.; float a2 = ao * ao; if (ly == 4) alb *= .92; vec3 dif = alb * (1. - .85 * mt); c = dif * (SUNC * nl * sh + amb(n) * mix(.20, 1., a2) + vec3(1.0, .72, .42) * .10 * (1. - a2));
+    vec3 r = reflect(V, n); float f = pow(1. - max(-dot(V, n), 0.), 5.); vec3 F0 = mix(vec3(.04), alb, mt); if (ly == 20) c = c * .6 + skyc(normalize(vec3(r.x, abs(r.y), r.z))) * (.08 + .8 * f) * ao; else { float sm = 1. - ro; c += F0 * ggx(n, V, uSun, ro) * SUNC * sh * 1.4 + alb * mt * amb(n) * mix(.55, 1.25, a2) + skyr(r, ro) * (F0 * (.35 + .65 * sm) + sm * .7 * f * sm) * ao * mix(sm, 1., mt); }
     if (ly == 19) { vec2 p = vW.xz * 1.6; vec3 m = normalize(vec3((vn(p + uT * .5) - .5) * .18, 1., (vn(p.yx - uT * .4) - .5) * .18)); r = reflect(V, m); c = alb * .5 + skyc(normalize(vec3(r.x, abs(r.y), r.z))) * (.08 + .9 * pow(1. - max(-dot(V, m), 0.), 5.)); }
     o = vec4(air(c, V, dist, vW.y), 1.); }
   ${END}`;
@@ -54,25 +59,33 @@ const FT = `${HEAD} uniform sampler2D uNm, uSp; in vec3 vW; out vec4 o;
 vec3 tx(vec2 p, float l){ return texture(uTex, vec3(p, l)).rgb; }
 void main(){ vec2 g = ((vW.xz + 800.) / 2.5 + .5) / 641.; vec3 n = texture(uNm, g).xyz * 2. - 1.; n = normalize(n); vec4 sp = texture(uSp, g); vec3 V = vW - cameraPosition; float dist = length(V); V /= dist;
   vec2 p = vW.xz; vec2 wp = p + (vec2(vn(p * .13), vn(p.yx * .13 + 4.)) - .5) * 9.; float big = vn(wp * .021) * .5 + vn(wp * .067 + 7.) * .3 + vn(wp * .21 + 3.) * .2, mid = vn(wp * .33) * .55 + vn(p.yx * .9 + 2.) * .3 + vn(p * 2.3) * .15, near = smoothstep(70., 12., dist);
-  vec3 gr = tx(p * .25, 7.), di = tx(p * .19, 12.); float far = smoothstep(20., 160., dist); gr = mix(gr, tx(p * .031, 7.), far * .6);
-  vec3 grass = gr * mix(vec3(.52, .62, .36), vec3(.98, .82, .46), smoothstep(.30, .72, big)); float bare = smoothstep(.55, .80, big + mid * .18 - .02); grass = mix(grass, di * vec3(.95, .82, .62), bare * .75);
-  vec3 red = di * mix(vec3(1.22, .70, .46), vec3(.95, .50, .32), smoothstep(.25, .75, big)); red = mix(red, tx(p * .11, 4.) * vec3(.62, .32, .19), smoothstep(.45, .85, mid) * .45);
-  vec3 gard = mix(gr * vec3(1.05, .72, 1.35), gr * vec3(.55, .95, .85), smoothstep(.4, .65, big));
-  vec3 snow = mix(vec3(.30, .345, .43), vec3(.44, .47, .52), mid) * (.86 + .14 * tx(p * .3, 4.).g / .5);
+  vec3 gr = tx(p * .42, 7.), di = tx(p * .30, 12.); float far = smoothstep(20., 160., dist); gr = mix(gr, tx(p * .047, 7.), far * .6); gr = mix(gr, vec3(dot(gr, vec3(.3, .6, .1))), .22);
+  vec3 grass = gr * mix(vec3(.92, 1.16, .92), vec3(1.34, 1.22, .98), smoothstep(.30, .72, big)); float bare = smoothstep(.55, .80, big + mid * .18 - .02); grass = mix(grass, di * vec3(.95, .82, .62), bare * .75);
+  vec3 red = di * mix(vec3(1.22, .70, .46), vec3(.95, .50, .32), smoothstep(.25, .75, big)); red = mix(red, tx(p * .21, 19.) * vec3(1.22, .78, .56), smoothstep(.45, .85, mid) * .45);
+  vec3 gard = mix(gr * vec3(1.7, 1.05, 3.1), gr * vec3(.95, 1.45, 1.9), smoothstep(.4, .65, big));
+  vec3 snow = mix(vec3(.40, .45, .54), vec3(.55, .58, .63), mid) * tx(p * .16, 18.);
   vec3 c = mix(mix(mix(grass, red, sp.b), gard, sp.a), snow, 0.);
-  float sl = 1. - n.y; vec3 an = abs(n); float lay = vn(vec2(vW.y * .55 + vn(p * .06) * 3., 3.)); vec2 ru = an.x > an.z ? vW.zy : vW.xy; vec2 rw = ru + vec2(vn(ru * .09 + 3.), vn(ru.yx * .11)) * 7.; vec3 rk = tx(ru * .17, 4.), rk2 = tx(mat2(.83, .56, -.56, .83) * rw * .045, 4.); rk = mix(rk, rk2 * (.72 + .56 * vn(vec2(ru.x * .07, vW.y * .42) + 9.)), smoothstep(14., 75., dist) * .92); rk *= .82 + .36 * smoothstep(.3, .7, vn(rw * vec2(.05, .28) + 5.)); rk *= mix(vec3(.50, .45, .39), vec3(.36, .34, .33), lay) * (.75 + .5 * vn(vec2(dot(p, vec2(.7, .7)) * .8, vW.y * 1.6))); rk = mix(rk, rk * vec3(1.75, .86, .50), sp.b); rk = mix(rk, rk * vec3(1.05, 1.08, 1.25), sp.g);
-  c = mix(c, di * vec3(.8, .66, .5), smoothstep(.12, .24, sl + (mid - .5) * .08) * (1. - sp.b) * .7); float cl = smoothstep(.20, .32, sl + (mid - .5) * .10); c = mix(c, rk, cl); c = mix(c, snow, smoothstep(.35, .65, sp.g + (mid - .5) * .35) * (1. - smoothstep(.30, .46, sl)));
-  float sand = smoothstep(2.6, .7, vW.y + (big - .5) * 2.) * (1. - cl); c = mix(c, di * vec3(1.7, 1.45, 1.02), sand); c *= 1. - .45 * smoothstep(-.4, -1.5, vW.y);
-  if (sp.r > .02) { vec3 rd = tx(p * .2, 0.) * 1.15; float e = sp.r + (mid - .5) * .25; c = mix(c, di * vec3(.85, .75, .62), smoothstep(.05, .35, e) * .8); c = mix(c, rd, smoothstep(.42, .62, e)); }
-  c *= .86 + .28 * vn(p * 1.9) * near + .14 * (1. - near); float nl = max(dot(n, uSun), 0.), sh = nl > 0. ? sun(vW, n) : 0.; c *= SUNC * nl * sh + amb(n) * (.75 + .25 * n.y);
+  float sl = 1. - n.y; vec3 an = abs(n); float lay = vn(vec2(vW.y * .55 + vn(p * .06) * 3., 3.)); vec2 ru = an.x > an.z ? vW.zy : vW.xy; vec2 rw = ru + vec2(vn(ru * .09 + 3.), vn(ru.yx * .11)) * 7.; vec3 rk = tx(ru * .13, 16.) * 2.1, rk2 = tx(mat2(.83, .56, -.56, .83) * rw * .036, 16.) * 2.1; rk = mix(rk, rk2 * (.72 + .56 * vn(vec2(ru.x * .07, vW.y * .42) + 9.)), smoothstep(14., 75., dist) * .92); rk *= .82 + .36 * smoothstep(.3, .7, vn(rw * vec2(.05, .28) + 5.)); rk *= mix(vec3(.50, .45, .39), vec3(.36, .34, .33), lay) * (.75 + .5 * vn(vec2(dot(p, vec2(.7, .7)) * .8, vW.y * 1.6))); rk = mix(rk, rk * vec3(1.75, .86, .50), sp.b); rk = mix(rk, rk * vec3(1.05, 1.08, 1.25), sp.g);
+  vec3 gv = tx(p * .27, 19.); float sc = smoothstep(.10, .22, sl + (mid - .5) * .08) * (1. - sp.b) * .8; c = mix(c, gv * vec3(1.25, 1.12, .95), sc); float cl = smoothstep(.20, .32, sl + (mid - .5) * .10); c = mix(c, rk, cl); c = mix(c, snow, smoothstep(.35, .65, sp.g + (mid - .5) * .35) * (1. - smoothstep(.30, .46, sl)));
+  float sand = smoothstep(2.6, .7, vW.y + (big - .5) * 2.) * (1. - cl); c = mix(c, tx(p * .22, 17.) * vec3(.98, .96, .90), sand); c *= 1. - .45 * smoothstep(-.4, -1.5, vW.y);
+  float road = 0.; if (sp.r > .02) { vec3 rd = tx(p * .2, 0.) * 1.15; float e = sp.r + (mid - .5) * .25; c = mix(c, di * vec3(.85, .75, .62), smoothstep(.05, .35, e) * .8); road = smoothstep(.42, .62, e); c = mix(c, rd, road); }
+  c *= .86 + .28 * vn(p * 1.9) * near + .14 * (1. - near); float sh = dot(n, uSun) > 0. ? sun(vW, n) : 0.; vec3 m = n; float ro = .9;
+#ifdef RELIEF
+  float fd = smoothstep(46., 12., dist); vec2 q1 = dFdx(p), q2 = dFdy(p), r1 = dFdx(ru), r2 = dFdy(ru); if (fd > 0.) { float bs = smoothstep(.55, .80, big + mid * .18 - .02) * .75, sn = smoothstep(.35, .65, sp.g + (mid - .5) * .35), L = 7., S = .42; if (sp.b > .5 || bs > .45) { L = 12.; S = .30; } if (sc > .45) { L = 19.; S = .27; } if (sn > .5) { L = 18.; S = .16; } if (sand > .5) { L = 17.; S = .22; } if (road > .5) { L = 0.; S = .2; } bool rkk = cl > .5; vec2 uv = p * S, a1 = q1 * S, a2 = q2 * S; if (rkk) { L = 16.; uv = ru * .13; a1 = r1 * .13; a2 = r2 * .13; } vec3 q = textureGrad(uNr, vec3(uv, L), a1, a2).xyz; ro = mix(.9, q.z, fd); vec2 b = (q.xy * 2. - 1.) * fd * (L == 7. ? .7 : 1.);
+    m = rkk ? (an.x > an.z ? normalize(n + vec3(0., b.y, b.x) * 1.1) : normalize(n + vec3(b.x, b.y, 0.) * 1.1)) : normalize(n + vec3(b.x, 0., b.y) * 1.1); }
+#endif
+  float nl = max(dot(m, uSun), 0.); c = c * (SUNC * nl * sh + amb(m) * (.75 + .25 * n.y)) + ggx(m, V, uSun, ro) * SUNC * sh * .05;
   if (sp.g > .3 && near > 0.) c += vec3(.9, .95, 1.) * step(.985, h21(floor(p * 55.))) * near * sh * .35 * sp.g;
   o = vec4(air(c, V, dist, vW.y), 1.); ${END}`;
 const VWt = `out vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const FWt = `${HEAD} ${HT} in vec3 vW; out vec4 o; void main(){ vec3 V = vW - cameraPosition; float dist = length(V); V /= dist; vec2 p = vW.xz; float k = 1. / (1. + dist * .02);
   float hb = 0.; { vec2 q = (p + 800.) / 2.5, f = fract(q); ivec2 i = ivec2(floor(q)); if (abs(p.x) < 798. && abs(p.y) < 798.) hb = mix(mix(texelFetch(uH, i, 0).r, texelFetch(uH, i + ivec2(1, 0), 0).r, f.x), mix(texelFetch(uH, i + ivec2(0, 1), 0).r, texelFetch(uH, i + ivec2(1), 0).r, f.x), f.y); else hb = -9.; } float d = max(vW.y - hb, 0.);
-  vec2 a = p * .16 + uT * vec2(.05, .03), b = p * .43 - uT * vec2(.04, .07), e = p * 1.7 + uT * .2; vec2 s = vec2(vn(a + .7) - vn(a), vn(a.yx + 5.7) - vn(a.yx + 5.)) * .55 + vec2(vn(b + .5) - vn(b), vn(b.yx + 2.5) - vn(b.yx + 2.)) * .40 + vec2(vn(e) - .5, vn(e.yx) - .5) * .16; vec3 n = normalize(vec3(s.x * k, 1., s.y * k)), r = reflect(V, n); r.y = abs(r.y);
-  float f = .03 + .97 * pow(1. - max(-dot(V, n), 0.), 5.), sh = sun(vW, vec3(0., 1., 0.)); vec3 c = mix(vec3(.10, .34, .34), vec3(.012, .075, .13), 1. - exp(-d * .42)) * (.45 + .55 * sh); c = mix(c, skyc(normalize(r)), f); c += SUNC * pow(max(dot(r, uSun), 0.), 340.) * 4. * sh;
-  float fo = smoothstep(.75, .05, d + (vn(p * .9 + uT * .25) - .5) * .7) * smoothstep(.35, .62, vn(p * 2.3 - uT * .3)); c = mix(c, vec3(.85, .9, .92) * (.5 + .6 * sh), fo * .7); o = vec4(air(c, V, dist, 0.), 1.); ${END}`;
+  // four crossing sets of waves, finer ones fade out with distance; water swallows red first, so the bed shows sandy, then green, then blue
+  vec2 w = vec2(vn(p * .11 + uT * .03), vn(p.yx * .11 - uT * .025)) * 2.2, a = p * .21 + w + uT * vec2(.07, .04), b = p.yx * .57 - w - uT * vec2(.06, .10), e = p * 1.9 + w + uT * vec2(.22, -.15), g = (p + p.yx * vec2(.4, -.4)) * 5.3 - uT * vec2(.35, .25); float ka = 1. / (1. + dist * .012), kf = 1. - smoothstep(6., 38., dist);
+  vec2 s = vec2(vn(a + vec2(.6, 0)) - vn(a), vn(a + vec2(0, .6)) - vn(a)) * .30 + (vec2(vn(b + vec2(0, .5)) - vn(b), vn(b + vec2(.5, 0)) - vn(b))) * .24 + (vec2(vn(e + vec2(.4, 0)) - vn(e), vn(e + vec2(0, .4)) - vn(e)) * .17 + vec2(vn(g + vec2(.4, 0)) - vn(g), vn(g + vec2(0, .4)) - vn(g)) * .10) * kf; vec3 n = normalize(vec3(-s.x * ka, 1., -s.y * ka)), r = reflect(V, n); r.y = abs(r.y);
+  float f = .02 + .98 * pow(1. - max(-dot(V, n), 0.), 5.), sh = sun(vW, vec3(0., 1., 0.)), ds = d * (1. + 1. / max(-V.y, .22)) * .5; vec2 q2 = p + n.xz * d * 1.5; float ca = 1. - abs(vn(q2 * 1.5 + uT * .35) - vn(q2 * 1.7 - uT * .3 + 7.)) * 2.4; ca = pow(max(ca, 0.), 7.) * kf * smoothstep(.05, .5, d);
+  vec3 bed = vec3(.36, .29, .19) * (.62 + .5 * vn(q2 * .9) + .25 * vn(q2 * 5.) * kf) * (.4 + .75 * sh + ca * .6 * sh), c = bed * exp(-ds * vec3(1.15, .42, .36)) + vec3(.010, .072, .088) * (1. - exp(-ds * .75)) * (.45 + .65 * sh); c = mix(c, skyc(normalize(r)) * .92, f); c += SUNC * (pow(max(dot(r, uSun), 0.), 420.) * 5. + pow(max(dot(r, uSun), 0.), 60.) * .12) * sh;
+  float lap = sin(uT * .7 + vn(p * .12) * 9.) * .06, ln = d + lap + (vn(p * 1.3) - .5) * .16, lace = vn(p * 4.1 + w + uT * .2) * .55 + vn(p * 9.7 - uT * .25) * .45, fo = max((1. - smoothstep(.03, .15, ln)) * smoothstep(.34, .56, lace), (1. - smoothstep(.0, .07, abs(ln - .27))) * smoothstep(.50, .66, lace) * .7) * step(-8., hb); c = mix(c, vec3(.80, .84, .85) * (.38 + .62 * sh), fo * .75); o = vec4(air(c, V, dist, 0.), 1.); ${END}`;
 // ---- grass blades around the camera, placed on the ground by the graphics card
 const VG = `in vec3 aB; in vec2 aI; uniform sampler2D uSp, uOc; uniform vec3 uCam; uniform float uGs, uT; out vec3 vW; out float vK; out vec3 vT; ${HT}
 float hh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -99,7 +112,7 @@ export async function loadIsland({ scene, city, qual, renderer, build }) {
   const oc = sect('occ', Uint8Array, 1), ocT = new Uint8Array(1600 * 1600); for (let i = 0; i < ocT.length; i++) if (oc[i >> 3] >> (i & 7) & 1) ocT[i] = 255;
   const splat = sect('splat', Uint8Array, N * 4), U = { ...city.U, uH: { value: dt(ht, N, N, THREE.RedFormat, THREE.FloatType) }, uNm: { value: dt(nm, N, N, THREE.RGBAFormat, THREE.UnsignedByteType, 1, 1) }, uSp: { value: dt(splat, N, N, THREE.RGBAFormat, THREE.UnsignedByteType, 1) }, uOc: { value: dt(ocT, 1600, 1600, THREE.RedFormat, THREE.UnsignedByteType) },
     uShF: { value: null }, uShN: { value: null }, uMF: { value: new THREE.Matrix4() }, uMN: { value: new THREE.Matrix4() }, uSoft: { value: 1.6 / (low ? 1024 : 2048) }, uCam: { value: new THREE.Vector3() }, uGs: { value: low ? 0.8 : 0.55 }, uNear: { value: low ? 70 : 130 }, uIm: { value: null } }; U.uS = { value: city.U.uS.value }; city.img('island_signs.webp').then((t) => { U.uS.value = t; });
-  const SM = (vs, fs, o = {}, un = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...U, ...un }, vertexShader: vs, fragmentShader: fs, ...o }), sc = (v) => ({ uSc: { value: v } });
+  const SM = (vs, fs, o = {}, un = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...U, ...un }, vertexShader: vs, fragmentShader: fs, ...o, defines: { ...(low ? {} : { RELIEF: 1 }), ...o.defines } }), sc = (v) => ({ uSc: { value: v } });
   const solid = SM(VS, FS, {}, sc(1 / 400)), alpha = SM(VS, FA, { side: THREE.DoubleSide }, sc(1 / 400)), instS = SM(VS, FS, { defines: { INST: 1, SWAY: '0.' } }, sc(1 / 512)), instA = SM(VS, FA, { side: THREE.DoubleSide, defines: { INST: 1, SWAY: '1.' } }, sc(1 / 512));
   const dO = { side: THREE.DoubleSide, defines: { ALPHA: 'false' }, colorWrite: false }, dA = { ...dO, defines: { ALPHA: 'true' } }, dSolid = SM(VS, FD0, dO, sc(1 / 400)), dAlpha = SM(VS, FD, dA, sc(1 / 400)), dInst = SM(VS, FD0, { ...dO, defines: { INST: 1, SWAY: '0.', ALPHA: 'false' } }, sc(1 / 512)), dInstA = SM(VS, FD, { ...dA, defines: { INST: 1, SWAY: '0.', ALPHA: 'true' } }, sc(1 / 512)), dCity = SM(VS, FD0, dO, sc(1 / 512));
   const shS = new THREE.Scene(); shS.matrixAutoUpdate = false; const shB = [], shNearOnly = [];

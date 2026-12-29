@@ -7,13 +7,21 @@ float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); 
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1,0)), f.x), mix(h21(i + vec2(0,1)), h21(i + vec2(1,1)), f.x), f.y); }
 vec3 skyc(vec3 d){ float y = max(d.y, 0.); vec3 c = mix(vec3(.80,.80,.78), vec3(.36,.56,.86), 1. - exp(-y * 3.6)); c = mix(c, vec3(.13,.28,.58), smoothstep(.25, 1., y));
   float s = max(dot(d, uSun), 0.); return c + vec3(1.,.74,.42) * (pow(s, 8.) * .16 + pow(s, 64.) * .25); }`;
+// surface maps: .xy = relief, .z = roughness. Read with explicit gradients so the lookup can sit behind a distance test.
+export const SURF = `
+#ifdef RELIEF
+uniform sampler2DArray uNr;
+vec3 relief(vec3 n, vec3 dp1, vec3 dp2, vec2 d1, vec2 d2, vec2 uv, float ly, float k, out float ro){ vec3 q = textureGrad(uNr, vec3(uv, ly), d1, d2).xyz; ro = q.z; vec2 b = (q.xy * 2. - 1.) * k; vec3 bp = cross(dp2, n), ap = cross(n, dp1), T = bp * d1.x + ap * d2.x, B = bp * d1.y + ap * d2.y; float m = max(dot(T, T), dot(B, B)); if (m <= 0.) return n; m = inversesqrt(m); return normalize(n * sqrt(max(1. - dot(b, b), .05)) + T * m * b.x + B * m * b.y); }
+#endif
+vec3 skyr(vec3 r, float ro){ vec3 d = normalize(vec3(r.x, abs(r.y) + ro * .4, r.z)); vec3 m = mix(vec3(.60,.66,.72), vec3(.30,.47,.74), d.y); return ro > .6 ? m : mix(skyc(d), m, smoothstep(.45, .6, ro)); }
+float ggx(vec3 n, vec3 V, vec3 l, float ro){ vec3 h = normalize(l - V); float a = max(ro * ro, .02), a2 = a * a, nh = max(dot(n, h), 0.), d = nh * nh * (a2 - 1.) + 1., lh = max(dot(l, h), .1); return a2 / (d * d * lh * lh * (ro + .5) * 12.566) * max(dot(n, l), 0.); }`;
 const VS = `
 in vec4 aPos; in vec2 aUv; in vec2 aLm; in vec4 aCol; uniform float uSc; out vec2 vU; out vec2 vL; out vec4 vC; out vec3 vW; flat out int vI;
 void main(){ vec4 w = modelMatrix * vec4(aPos.xyz * uSc, 1.); vW = w.xyz; vU = aUv / 512.; vL = aLm; vC = aCol; vI = int(aPos.w + .5); gl_Position = projectionMatrix * viewMatrix * w; }`;
 const FS = `
-precision highp sampler2DArray; uniform sampler2DArray uTex; uniform sampler2D uLm; uniform float uE, uK, uB; uniform vec3 uFog; uniform vec2 uFd; uniform float uAir;
+precision highp sampler2DArray; uniform sampler2DArray uTex; uniform sampler2D uLm; uniform float uE, uK; uniform vec3 uFog; uniform vec2 uFd; uniform float uAir;
 in vec2 vU; in vec2 vL; in vec4 vC; in vec3 vW; flat in int vI; out vec4 o;
-${SKY}
+${SKY} ${SURF}
 vec3 room(vec2 q, vec3 d, vec3 n, vec3 id){                     // a furnished box behind every pane: no geometry needed
   vec3 T = normalize(cross(vec3(0,1,0), n)), r = vec3(dot(d, T), d.y, max(-dot(d, n), .05)); vec3 p = vec3(q.x * 1.4 + .9, q.y * 1.9 + .6, 0.), R = vec3(3.2, 3., 3.4);
   vec3 t = vec3((r.x > 0. ? R.x - p.x : p.x) / max(abs(r.x), 1e-3), (r.y > 0. ? R.y - p.y : p.y) / max(abs(r.y), 1e-3), R.z / r.z); float m = min(t.x, min(t.y, t.z)); vec3 h = p + r * m;
@@ -24,10 +32,14 @@ vec3 room(vec2 q, vec3 d, vec3 n, vec3 id){                     // a furnished b
   return c; }
 void main(){
   int md = vI / 32, ly = vI - md * 32; vec3 tint = vC.rgb * vC.rgb, c; vec3 V = vW - cameraPosition; float dist = length(V); V /= dist;
-  if (ly < 16) { vec3 tx = texture(uTex, vec3(vU, float(ly))).rgb; c = tx * tint; float sl = 1.;
+  if (ly < 16) { vec3 tx = texture(uTex, vec3(vU, float(ly))).rgb; if (ly == 6) tx = mix(vec3(dot(tx, vec3(.35, .5, .15))), tx, .38) * 1.45; c = tx * tint; float sl = 1.;
     if (md == 0) { vec3 l = texture(uLm, vL).rgb; l *= l; sl = smoothstep(.10, .42, dot(l, vec3(.3, .6, .1))); l *= mix(vec3(.80, .93, 1.16), vec3(1.13, 1.02, .86), sl) * mix(.90, 1.10, sl); c *= l; }      // open shade is lit by blue sky, sunlit walls by a warm sun
-    if (uB > 0. && dist < 26.) { vec3 a = dFdx(vW), b = dFdy(vW), n = cross(a, b); float nl = length(n); n /= max(nl, 1e-9); if (dot(n, V) > 0.) n = -n; vec3 s = uSun - n * dot(n, uSun), bp = cross(b, n), ap = cross(n, a); float dt = dot(a, bp); vec2 g = (dFdx(vU) * dot(s, bp) + dFdy(vU) * dot(s, ap)) / (abs(dt) < 1e-9 ? 1e-9 : dt);
-      float h0 = dot(tx, vec3(.33)), h1 = dot(texture(uTex, vec3(vU + clamp(g * .012, -.02, .02), float(ly))).rgb, vec3(.33)); c *= clamp(1. + (h0 - h1) * uB * (.35 + .65 * sl) * smoothstep(26., 8., dist), .55, 1.6); }      // joints and stones get a lit and a shaded side
+#ifdef RELIEF
+    float fd = smoothstep(55., 18., dist); vec3 d1 = dFdx(vW), d2 = dFdy(vW); vec2 u1 = dFdx(vU), u2 = dFdy(vU);
+    if (fd > 0.) { vec3 g = normalize(cross(d1, d2)); if (dot(g, V) > 0.) g = -g; float ro, mt = ly == 5 || ly == 9 ? 1. : 0.; vec3 n = relief(g, d1, d2, u1, u2, vU, float(ly), fd, ro); mt *= smoothstep(.72, .55, ro); float a0 = max(dot(g, uSun), 0.), a1 = max(dot(n, uSun), 0.), up = (n.y - g.y) * .35 + 1.;
+      float k = mix(up * (1. + (dot(n, -V) - dot(g, -V)) * .25), (a1 + .30) / (a0 + .30), sl * step(.02, a0)); c *= clamp(k, .30, 2.1); vec3 r = reflect(V, n); float f = pow(1. - max(-dot(V, n), 0.), 5.), sm = 1. - ro; vec3 F0 = mix(vec3(.04), c * .8 + .1, mt);
+      c += (F0 * ggx(n, V, uSun, ro) * vec3(2.6, 2.2, 1.7) * sl + skyr(r, ro) * (F0 + (sm * .8) * f) * sm * sm * mix(.30, .55, sl) * (1. + mt)) * fd / (uE * uK); }
+#endif
     c *= uE * uK; }
   else if (ly == 18) c = tint * 2.4;
   else { vec3 n = normalize(cross(dFdx(vW), dFdy(vW))); if (dot(n, V) > 0.) n = -n;
@@ -56,8 +68,8 @@ void main(){ vec4 t = vI == 1 ? texture(uF, vU) : texture(uS, vU); if (t.a < .45
  o = linearToOutputTexel(o); }`;
 export const SUN_DIR = new THREE.Vector3(4, 8, -3).normalize();
 export function loadCity({ scene, targets, COL, build, qual, onReady }) {
-  const A = 'assets_map/', v = '?v=' + build, low = qual === 'low', U = { uTex: { value: null }, uLm: { value: null }, uS: { value: null }, uF: { value: null }, uE: { value: 2.5 }, uK: { value: 1.4 }, uFog: { value: new THREE.Color(.70, .73, .76) }, uFd: { value: new THREE.Vector2(60, 420) }, uSun: { value: SUN_DIR }, uT: { value: 0 }, uB: { value: low ? 0 : 1.9 }, uAir: { value: .0021 } };
-  const base = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...U, uSc: { value: 1 / 512 } }, vertexShader: VS, fragmentShader: FS }), farM = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...U, uSc: { value: 1 / 64 } }, vertexShader: VS, fragmentShader: FS });
+  const A = 'assets_map/', v = '?v=' + build, low = qual === 'low', U = { uTex: { value: null }, uLm: { value: null }, uS: { value: null }, uF: { value: null }, uE: { value: 2.5 }, uK: { value: 1.4 }, uFog: { value: new THREE.Color(.70, .73, .76) }, uFd: { value: new THREE.Vector2(60, 420) }, uSun: { value: SUN_DIR }, uT: { value: 0 }, uNr: { value: null }, uAir: { value: .0021 } };
+  const base = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, defines: low ? {} : { RELIEF: 1 }, uniforms: { ...U, uSc: { value: 1 / 512 } }, vertexShader: VS, fragmentShader: FS }), farM = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...U, uSc: { value: 1 / 64 } }, vertexShader: VS, fragmentShader: FS });
   const alpha = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...U, uSc: { value: 1 / 512 } }, vertexShader: VS, fragmentShader: FA, side: THREE.DoubleSide });
   // ---- sky dome: drawn last, behind everything
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, defines: low ? {} : { CLOUDS: 1 }, uniforms: { uSun: U.uSun, uT: U.uT },
@@ -78,9 +90,13 @@ void main(){ vec3 d = normalize(vD), c = skyc(d); c += vec3(1.,.9,.7) * smoothst
   const jobs = [
     bmp('city_lm' + (low ? '_s' : '') + '.webp', { imageOrientation: 'flipY' }).then((b) => { const t = tex(b, false); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; U.uLm.value = t; }),
     bmp('city_signs.webp').then((b) => { U.uS.value = tex(b, true); }), bmp('city_leaf.webp').then((b) => { U.uF.value = tex(b, true); }),
-    bmp('city_tex' + (low ? '_s' : '') + '.webp').then(async (b) => { const n = b.width / 4, c = new OffscreenCanvas(n, n).getContext('2d', { willReadFrequently: true }), d = new Uint8Array(n * n * 4 * 16);
-      for (let i = 0; i < 16; i++) { c.setTransform(1, 0, 0, -1, 0, n); c.drawImage(b, (i % 4) * n, (i >> 2) * n, n, n, 0, 0, n, n); d.set(c.getImageData(0, 0, n, n).data, i * n * n * 4); if (i === 2 || i === 6) { const k = document.createElement('canvas'); k.width = k.height = 256; k.getContext('2d').drawImage(c.canvas, 0, 0, 256, 256); api.canv[i] = k; } if (i % 4 === 3) await new Promise((r) => setTimeout(r)); }
-      const t = new THREE.DataArrayTexture(d, n, n, 16); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = low ? 2 : qual === 'med' ? 4 : 8; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; U.uTex.value = t; b.close(); })];
+    bmp('city_tex2' + (low ? '_s' : '') + '.webp').then(async (b) => { const n = b.width / 4, c = new OffscreenCanvas(n, n).getContext('2d', { willReadFrequently: true }), d = new Uint8Array(n * n * 4 * 20);
+      for (let i = 0; i < 20; i++) { c.setTransform(1, 0, 0, -1, 0, n); c.drawImage(b, (i % 4) * n, (i >> 2) * n, n, n, 0, 0, n, n); d.set(c.getImageData(0, 0, n, n).data, i * n * n * 4); if (i === 2 || i === 6) { const k = document.createElement('canvas'); k.width = k.height = 256; k.getContext('2d').drawImage(c.canvas, 0, 0, 256, 256); api.canv[i] = k; } if (i % 4 === 3) await new Promise((r) => setTimeout(r)); }
+      const t = new THREE.DataArrayTexture(d, n, n, 20); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = low ? 2 : 4; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; U.uTex.value = t; b.close(); })];
+  // relief and roughness, one grey picture each so nothing is lost to colour compression (not on Low)
+  if (!low) jobs.push((async () => { const n = qual === 'med' ? 512 : 1024, d = new Uint8Array(n * n * 4 * 20), c = new OffscreenCanvas(n, n).getContext('2d', { willReadFrequently: true }); c.imageSmoothingQuality = 'high';
+    for (const [k, f] of [[0, 'city_nx'], [1, 'city_ny'], [2, 'city_rg']]) { const b = await bmp(f + '.webp'), s = b.width / 4; for (let i = 0; i < 20; i++) { c.setTransform(1, 0, 0, -1, 0, n); c.drawImage(b, (i % 4) * s, (i >> 2) * s, s, s, 0, 0, n, n); const q = c.getImageData(0, 0, n, n).data; for (let p = 0, o = i * n * n * 4 + k; p < q.length; p += 4, o += 4) d[o] = q[p]; if (i % 3 === 2) await new Promise((r) => setTimeout(r)); } b.close(); }
+    for (let p = 3; p < d.length; p += 4) d[p] = 255; const t = new THREE.DataArrayTexture(d, n, n, 20); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; U.uNr.value = t; })());
   // ---- collision grid: 8 m cells, every box also listed in the cells within 1.5 m of it
   const CELL = 8, GRID = new Map(), key = (i, j) => (i + 512) * 1024 + j + 512, EMPTY = []; let stamp = 0;
   const addCol = (b) => { const a = Math.floor((b.min.x - 1.5) / CELL), c = Math.floor((b.max.x + 1.5) / CELL), d = Math.floor((b.min.z - 1.5) / CELL), e = Math.floor((b.max.z + 1.5) / CELL); b.q = 0; b.surf = b.surf || 0;

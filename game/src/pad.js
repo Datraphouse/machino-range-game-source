@@ -112,7 +112,7 @@ export function createPad(X) {
     // buttons
     if (S.dead) { if (hit(B.X) || hit(B.A)) X.die(); prev.set(b); haptics(now); return; }
     if (hit(B.A)) { k.Space = true; X.jump(); } if (up(B.A)) k.Space = false; if (hit(B.B)) { k.KeyC = true; X.crouch(); } if (up(B.B)) k.KeyC = false;
-    if (!(X.own && X.own(hit, B))) { if (hit(B.X)) X.reload(); if (hit(B.Y)) X.view(); if (hit(B.R3)) X.inspect(); if (hit(B.LB)) X.gun(-1); if (hit(B.RB)) X.gun(1); if (hit(B.BACK)) X.hero();
+    if (!(X.own && X.own(hit, B))) { if (hit(B.X)) X.reload(); if (hit(B.Y)) X.inspect(); if (hit(B.R3)) X.melee(); if (hit(B.LB)) X.gun(-1); if (hit(B.RB)) X.gun(1); if (hit(B.BACK)) X.hero();
     if (S.ads) { if (hit(B.UP)) X.zoom(1); if (hit(B.DOWN)) X.zoom(-1); } if (hit(B.LEFT)) X.gun(-10); if (hit(B.RIGHT)) X.gun(10); }
     const lt = b[B.LT] > (adsOn ? 0.2 : 0.35), rt = b[B.RT] > (fireOn ? 0.2 : 0.35); if (lt && !adsOn) { run = false; P.sprinting = false; k.ShiftLeft = false; X.unsprint(); } if (lt && !S.ads) X.setAds(true); if (!lt && adsOn) X.setAds(false); adsOn = lt; if (rt && !fireOn) { S.trigger = true; X.fire(); } if (!rt && fireOn) S.trigger = false; fireOn = rt;
     // look: stick (deg/s) + gyro (degrees turned)
