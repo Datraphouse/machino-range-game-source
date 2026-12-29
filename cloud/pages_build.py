@@ -11,7 +11,7 @@ guns={k[:-4] for k in I['files'] if k.endswith('.glb') and '/' not in k}
 def group(k):
     if k.startswith('assets_map/'): return 'map'
     if k.startswith('sfx/'): return 'sfx-'+(k.split('/')[1] if k.count('/')>1 else 'base')
-    g=k.split('.')[0].split('_')[0]; return g if g in guns or g=='s1' else 'core'
+    g=k.split('.')[0].split('_')[0]; return g if g in guns or g in ('s1','h1') else 'core'
 G=collections.defaultdict(list)
 for k in sorted(list(I['files'])+loose): G[group(k)].append(k)
 os.makedirs(OUT+'/p',exist_ok=True); X={'gz':sorted(gz),'packs':[],'urls':[],'files':{}}; keep=set(); CAP=24<<20
@@ -29,6 +29,7 @@ for g,ks in sorted(G.items()):
 for n in os.listdir(OUT+'/p'):
     if n not in keep: os.remove(f'{OUT}/p/{n}')
 json.dump(X,open(OUT+'/vfs_index.json','w'),separators=(',',':'))
+open('anim.js','wb').write(open(DIST+'/anim.js','rb').read())      # always the current build
 for n in ('index.html','anim.js','vfs.js'): open(f'{OUT}/{n}','wb').write(open(n,'rb').read())
 open(OUT+'/.nojekyll','w').close()
 open(OUT+'/README.md','w').write('# Machino Range\n\nPlayable build: https://datraphouse.github.io/machino-range/\n\nBrowser shooting range. Developers: press F2 in the game (or add ?debug to the link) for wireframe, texture and lighting views, collision boxes, free camera, slow motion and performance numbers. This repo only holds the built game; the source is in machino-range-game-source.\n\nSound credits: Free Firearm Sound Library (CC0), Kenney (CC0), OpenGameArt CC0 packs, Sonniss GDC game audio bundles. Character animations: Adobe Mixamo. Assets are part of the game and are not offered for separate reuse.\n')
