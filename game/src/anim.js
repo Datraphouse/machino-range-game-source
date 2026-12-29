@@ -392,7 +392,7 @@ async function tangentsOf(G) {   // three's computeTangents, time-sliced (a 120k
 // decode + downscale in a worker and hand back raw pixels: uploading those takes ~4 ms, an ImageBitmap ~20-70 ms (it is converted on the main thread)
 let TW = null, twId = 0; const twQ = new Map();
 try { TW = new Worker(URL.createObjectURL(new Blob([`let C=null,X=null;onmessage=async(e)=>{const{id,b,size}=e.data;try{const o={premultiplyAlpha:'none',colorSpaceConversion:'none'},im=await createImageBitmap(b,o),n=Math.min(size,im.width),h=Math.round(im.height*n/im.width);
-  if(!C||C.width!==n||C.height!==h){C=new OffscreenCanvas(n,h);X=C.getContext('2d',{willReadFrequently:true});X.imageSmoothingQuality='high'}X.drawImage(im,0,0,n,h);im.close();const d=X.getImageData(0,0,n,h).data;postMessage({id,w:n,h,d:d.buffer},[d.buffer])}catch(x){postMessage({id,err:String(x)})}}`], { type: 'text/javascript' })));
+  if(!C||C.width!==n||C.height!==h){C=new OffscreenCanvas(n,h);X=C.getContext('2d',{willReadFrequently:true});X.imageSmoothingQuality='high'}X.clearRect(0,0,n,h);X.drawImage(im,0,0,n,h);im.close();const d=X.getImageData(0,0,n,h).data;postMessage({id,w:n,h,d:d.buffer},[d.buffer])}catch(x){postMessage({id,err:String(x)})}}`], { type: 'text/javascript' })));
   const dead = () => { TW = null; for (const q of twQ.values()) q(null); twQ.clear(); };
   TW.onmessage = (e) => { const q = twQ.get(e.data.id); twQ.delete(e.data.id); if (q) q(e.data.err ? null : e.data); }; TW.onerror = dead; } catch (e) { TW = null; }
 async function texFill(t, size) {
@@ -738,15 +738,16 @@ function applyGrips(dt, clipName, act) {
 // Built once in the bind pose (Machino faces +Z, his right is -X): [parent bone, grip position, barrel direction, top-of-gun direction]
 const SLOT = { A: ['mixamorigSpine2', [-0.08, 1.22, -0.21], [0.38, -0.92, 0], [0, 0, -1]], B: ['mixamorigSpine2', [0.08, 1.22, -0.27], [-0.38, -0.92, 0], [0, 0, -1]],   // low enough that stocks stay under the shoulder camera
   H: ['mixamorigRightUpLeg', [-0.2, 0.98, 0.03], [0, -0.97, 0.24], [0, 0.24, 0.97]], H2: ['mixamorigLeftUpLeg', [0.2, 0.98, 0.03], [0, -0.97, 0.24], [0, 0.24, 0.97]] };
-const SLOTOFF = {};
+const SLOTOFF = {}, SLOTH = {};      // SLOTH: per-character shifts, so guns clear thicker armour and pouches
 function buildSlots() {
   man.updateMatrixWorld(true);
   for (const s in SLOT) { const [b, pos, bar, top] = SLOT[s];
     const Y = new THREE.Vector3(...bar).normalize().negate(), Z = new THREE.Vector3(...top); Z.addScaledVector(Y, -Z.dot(Y)).normalize();   // gun: barrel = -Y, top = +Z
     const X = new THREE.Vector3().crossVectors(Y, Z), M = new THREE.Matrix4().makeBasis(X, Y, Z).setPosition(...pos);
-    SLOTOFF[s] = bones[b].matrixWorld.clone().invert().multiply(M); }
+    SLOTOFF[s] = bones[b].matrixWorld.clone().invert().multiply(M);
+    for (const id in HEROES) { const d = HEROES[id].slots && HEROES[id].slots[s]; if (d) (SLOTH[id] ||= {})[s] = bones[b].matrixWorld.clone().invert().multiply(M.clone().setPosition(pos[0] + d[0], pos[1] + d[1], pos[2] + d[2])); } }
 }
-function slotLocal(s, r, p, q) { _m1.copy(bones[SLOT[s][0]].matrixWorld).multiply(SLOTOFF[s]); _m2.copy(r.parent.matrixWorld).invert().multiply(_m1); _m2.decompose(p, q, _sc); }
+function slotLocal(s, r, p, q) { const hs = HERO && SLOTH[HERO.id]; _m1.copy(bones[SLOT[s][0]].matrixWorld).multiply((hs && hs[s]) || SLOTOFF[s]); _m2.copy(r.parent.matrixWorld).invert().multiply(_m1); _m2.decompose(p, q, _sc); }
 // when in each draw / put-away the right hand reaches the holster: the clip frame where the hand is nearest the slot
 const GRAB = {};
 function computeGrabs() {
