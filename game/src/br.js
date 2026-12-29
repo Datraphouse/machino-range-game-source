@@ -249,6 +249,7 @@ export function createBR(X) {
   const fr = new THREE.Frustum(), pm = new THREE.Matrix4(), sph = new THREE.Sphere(new THREE.Vector3(), 1.6);
   // looping sounds that follow what is happening to you
   const LP = {}; function lp(k, on, v = 1, rate = 1) { let q = LP[k]; if (on && !q) { q = X.sfxB(k, { loop: true, vol: 0.001 }); if (q) LP[k] = q; } if (!q) return; if (!on) { q.stop(0.35); LP[k] = null; } else { q.v = (q.v || 0) + (v - (q.v || 0)) * 0.12; q.g.gain.value = q.v; q.s.playbackRate.value = rate; } }
+  BR.meSt = () => (me ? me.st : '');
   BR.quiet = () => { for (const k in LP) lp(k, false); }; let beatT = 0;
   function sounds(dt) { const a = me.st, live = BR.phase === 'live'; lp('ship', live && a === 'ship', 0.55); lp('wind', live && a === 'fall', 0.75, 1.15); beatT -= dt; if (live && !me.dead && a === 'play' && (me.down || me.hp < 30) && beatT <= 0) { beatT = me.down ? 1.0 : 0.85; X.sfxB('beat', { vol: me.down ? 0.55 : 0.4 }); } }
   BR.tick = (dt) => { if (!BR.on || !me) return; sounds(dt); frameN++; T += dt; pathQ = 0; me.pos.copy(man.position); me.yaw = S.yaw; me.pitch = S.pitch; me.vx = S.vel.x; me.vz = S.vel.z; me.slide = S.move === 'slide'; me.crouch = !!S.crouch; me.air = S.airborne; me.gun = S.gun || me.gun; if (!me.dead) me.nrm = null;

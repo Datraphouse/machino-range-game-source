@@ -1,11 +1,11 @@
 import numpy as np,struct
 SR=44100
-def load(p):
-    b=open(p,'rb').read(); i=12; fm=None
+def load(p,st=0,ln=None):          # st, ln: read only that many seconds (long recordings)
+    b=open(p,'rb').read() if ln is None else np.memmap(p,np.uint8,'r'); i=12; fm=None
     while i+8<=len(b):
-        k=b[i:i+4]; n=struct.unpack('<I',b[i+4:i+8])[0]
-        if k==b'fmt ': tag,ch,sr,_,_,bits=struct.unpack('<HHIIHH',b[i+8:i+24]); tag=struct.unpack('<H',b[i+32:i+34])[0] if tag==0xFFFE else tag
-        if k==b'data': raw=b[i+8:i+8+n]; break
+        k=bytes(b[i:i+4]); n=struct.unpack('<I',bytes(b[i+4:i+8]))[0]
+        if k==b'fmt ': tag,ch,sr,_,_,bits=struct.unpack('<HHIIHH',bytes(b[i+8:i+24])); tag=struct.unpack('<H',bytes(b[i+32:i+34]))[0] if tag==0xFFFE else tag
+        if k==b'data': raw=b[i+8:i+8+n]; w=bits//8*ch*sr; T=len(raw)/w; st=min(st,max(0,T-(ln or 0))); raw=raw if ln is None else bytes(raw[int(st*sr)*(w//sr):int((st+ln)*sr)*(w//sr)]); break
         i+=8+n+(n&1)
     w=bits//8; raw=raw[:len(raw)//(w*ch)*(w*ch)]
     if tag==3: a=np.frombuffer(raw,'<f4' if w==4 else '<f8').astype(float)
