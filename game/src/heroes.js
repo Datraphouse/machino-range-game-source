@@ -1,7 +1,7 @@
 // Playable characters. Machino lives in the game's own model; every other character is a body bound onto the same skeleton (and onto the
 // first-person arms' skeleton), so all animations, holds and guns work unchanged. Only the chosen character's textures stay in memory.
 import * as THREE from 'three';
-import { ClothSim } from './clothsim.js';
+import { ClothSim } from './clothsim.js'; import { paint, uni, setUni, savedPaint, clean } from './paint.js';
 export const HEROES = {
   machino: { name: 'Machino', pre: 'm2_', sleeve: 0x2b211b, lift: { head: 1.45, upper: 2.3, arms: 2.0, legs: 1.9 } },
   sundance: { name: 'Sundance', pre: 's1_', body: 's1_body.glb', cloth: 's1_cloth.json', tint: [0.95, 0.82, 0.70], lift: { head: 1, upper: 1, arms: 1, legs: 1, cloth: 0.85 }, glow: 0xff2ad0, sew: [['coatL', -1, 'coatR', -1, 4]] },
@@ -14,9 +14,12 @@ export function createHeroes({ man, scene, renderer, load, texFill, texUp, S, BU
   const mk = (id) => sets[id] ||= { id, tp: [], fp: [], tex: [], mats: {}, loaded: false };
   function tex(s, f, srgb) { const t = new THREE.Texture(); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.userData = { u: HEROES[s.id].pre + f + '.webp?v=' + BUILD, sz: /_orm/.test(f) || small() ? 1024 : 2048 }; s.tex.push(t); return t; }
   function mat(s, a) { if (s.mats[a]) return s.mats[a]; const orm = tex(s, a + '_orm'); return (s.mats[a] = new THREE.MeshStandardMaterial({ name: s.id + '_' + a, map: tex(s, a + '_color', true), normalMap: tex(s, a + '_normal'), aoMap: orm, roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: a === 'cloth' ? 0 : 1, envMapIntensity: a === 'cloth' ? 0.8 : 1.1, side: THREE.DoubleSide, alphaTest: a === 'cloth' && HEROES[s.id].fringe ? 0.5 : 0, color: a === 'cloth' || !HEROES[s.id].tint ? new THREE.Color().setScalar(HEROES[s.id].lift[a] || 1) : new THREE.Color().setRGB(...HEROES[s.id].tint).multiplyScalar(HEROES[s.id].lift[a]) })); }
-  H.mat = (id, a) => mat(mk(id), a);
+  // Machino's colours (paint.js): one set of colours shared by the third-person body and the first-person arms
+  H.paint = savedPaint(); const PU = uni(H.paint); H.setPaint = (p) => { H.paint = clean(p); setUni(PU, H.paint); try { localStorage.setItem('mr_paint', JSON.stringify(H.paint)); } catch (e) {} };
+  H.mat = (id, a) => { const s = mk(id), had = s.mats[a], m = mat(s, a); if (!had && id === 'machino') paint(m, PU, { head: 0, upper: 1, arms: 1, legs: 2 }[a]); return m; };
+  H.keep = false; H.raw = async () => { H.keep = true; const s = mk('machino'); await fill(s); return s; };      // battle royale: other Machinos wear these pictures as well
   const fill = (s) => (s.on ? Promise.resolve() : (s.on = true, Promise.all(s.tex.map((t) => texFill(t, t.userData.sz).then((im) => texUp(t, im))))));
-  const drop = (s) => { if (!s.on) return; s.on = false; for (const t of s.tex) t.dispose(); };
+  const drop = (s) => { if (!s.on || (H.keep && s.id === 'machino')) return; s.on = false; for (const t of s.tex) t.dispose(); };
   function bindTo(src, bones, parent, castShadow) { const sk = src.skeleton, m = new THREE.SkinnedMesh(src.geometry, src.material); m.name = src.name; m.bind(new THREE.Skeleton(sk.bones.map((b) => bones[b.name]), sk.bones.map((b) => inv[b.name])), new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = castShadow && !src.userData.glow; m.receiveShadow = castShadow; parent.add(m); return m; }
   async function build(id) { const s = mk(id), h = HEROES[id]; if (s.loaded) return s; const g = await load(h.body); const src = []; g.scene.traverse((o) => { if (o.isSkinnedMesh) src.push(o); });
     if (h.pads) padBones(); const glow = h.eye ? new THREE.MeshStandardMaterial({ name: id + '_eye', color: 0xffffff, emissive: h.eye, emissiveIntensity: 0.9, roughness: 0.3 }) : petals(new THREE.MeshStandardMaterial({ name: id + '_glow', color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.22, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 1.1 })); if (h.glow) s.glow = glow;

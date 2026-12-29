@@ -11,7 +11,7 @@ const VS = `
 in vec4 aPos; in vec2 aUv; in vec2 aLm; in vec4 aCol; uniform float uSc; out vec2 vU; out vec2 vL; out vec4 vC; out vec3 vW; flat out int vI;
 void main(){ vec4 w = modelMatrix * vec4(aPos.xyz * uSc, 1.); vW = w.xyz; vU = aUv / 512.; vL = aLm; vC = aCol; vI = int(aPos.w + .5); gl_Position = projectionMatrix * viewMatrix * w; }`;
 const FS = `
-precision highp sampler2DArray; uniform sampler2DArray uTex; uniform sampler2D uLm; uniform float uE, uK, uB; uniform vec3 uFog; uniform vec2 uFd;
+precision highp sampler2DArray; uniform sampler2DArray uTex; uniform sampler2D uLm; uniform float uE, uK, uB; uniform vec3 uFog; uniform vec2 uFd; uniform float uAir;
 in vec2 vU; in vec2 vL; in vec4 vC; in vec3 vW; flat in int vI; out vec4 o;
 ${SKY}
 vec3 room(vec2 q, vec3 d, vec3 n, vec3 id){                     // a furnished box behind every pane: no geometry needed
@@ -38,7 +38,7 @@ void main(){
     else if (ly == 17) { vec2 g = fract(vU), i = floor(vU); float w = step(.2, g.x) * step(g.x, .8) * step(.28, g.y) * step(g.y, .82), k = h21(i + floor(vW.xz * .04)); float aa = clamp(1.4 - fwidth(vU.x) * 2., 0., 1.); c = tint * uE * uK; c = mix(c, mix(c * .42 + sk * .18, vec3(1.1,.8,.45), step(.86, k)), w * aa); }
     else if (ly == 19) c = tint * uE * uK * .6 + sk * (f + .12);
     else c = tint * uE * uK + sk * (f * .6 + .03); }
-  float g = clamp((dist - uFd.x) / (uFd.y - uFd.x), 0., 1.), sg = pow(max(dot(V, uSun), 0.), 5.); g = max(g * g * .92, (1. - exp(-max(dist - 18., 0.) * .0021)) * .62); c = mix(c, mix(uFog * vec3(.90, .97, 1.08), uFog * vec3(1.28, 1.10, .84), sg), g);      // air: cool away from the sun, golden towards it
+  float g = clamp((dist - uFd.x) / (uFd.y - uFd.x), 0., 1.), sg = pow(max(dot(V, uSun), 0.), 5.); g = max(g * g * .92, (1. - exp(-max(dist - 18., 0.) * uAir)) * .62); c = mix(c, mix(uFog * vec3(.90, .97, 1.08), uFog * vec3(1.28, 1.10, .84), sg), g);      // air: cool away from the sun, golden towards it
   o = vec4(c, 1.);
   
 #ifdef TONE_MAPPING
@@ -56,7 +56,7 @@ void main(){ vec4 t = vI == 1 ? texture(uF, vU) : texture(uS, vU); if (t.a < .45
  o = linearToOutputTexel(o); }`;
 export const SUN_DIR = new THREE.Vector3(4, 8, -3).normalize();
 export function loadCity({ scene, targets, COL, build, qual, onReady }) {
-  const A = 'assets_map/', v = '?v=' + build, low = qual === 'low', U = { uTex: { value: null }, uLm: { value: null }, uS: { value: null }, uF: { value: null }, uE: { value: 2.5 }, uK: { value: 1.4 }, uFog: { value: new THREE.Color(.70, .73, .76) }, uFd: { value: new THREE.Vector2(60, 420) }, uSun: { value: SUN_DIR }, uT: { value: 0 }, uB: { value: low ? 0 : 1.9 } };
+  const A = 'assets_map/', v = '?v=' + build, low = qual === 'low', U = { uTex: { value: null }, uLm: { value: null }, uS: { value: null }, uF: { value: null }, uE: { value: 2.5 }, uK: { value: 1.4 }, uFog: { value: new THREE.Color(.70, .73, .76) }, uFd: { value: new THREE.Vector2(60, 420) }, uSun: { value: SUN_DIR }, uT: { value: 0 }, uB: { value: low ? 0 : 1.9 }, uAir: { value: .0021 } };
   const base = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...U, uSc: { value: 1 / 512 } }, vertexShader: VS, fragmentShader: FS }), farM = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...U, uSc: { value: 1 / 64 } }, vertexShader: VS, fragmentShader: FS });
   const alpha = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...U, uSc: { value: 1 / 512 } }, vertexShader: VS, fragmentShader: FA, side: THREE.DoubleSide });
   // ---- sky dome: drawn last, behind everything
@@ -71,6 +71,7 @@ void main(){ vec3 d = normalize(vD), c = skyc(d); c += vec3(1.,.9,.7) * smoothst
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }` })); dome.frustumCulled = false; dome.renderOrder = 50; dome.name = 'sky'; scene.add(dome);
+  const readBin = (f) => fetch(A + f + v).then((r) => r.arrayBuffer()).then((ab) => { const h = new Uint8Array(ab, 0, 2); return h[0] === 31 && h[1] === 139 ? new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : ab; });
   // ---- textures
   const bmp = (f, o) => fetch(A + f + v).then((r) => r.blob()).then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', ...o }));
   const tex = (b, srgb) => { const t = new THREE.Texture(b); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; return t; };
@@ -89,20 +90,32 @@ void main(){ vec3 d = normalize(vD), c = skyc(d); c += vec3(1.,.9,.7) * smoothst
   const proxy = ['concrete', 'metal', 'wood'].map((s) => { const o = new THREE.Object3D(); o.userData = { surface: s, world: true }; scene.add(o); return o; });
   function cast(o, d, n0, far) {                                                           // walk the grid, slab-test the boxes
     let best = far, hb = null, hn = 0; stamp++; const ix = 1 / (d.x || 1e-9), iy = 1 / (d.y || 1e-9), iz = 1 / (d.z || 1e-9);
-    if (d.y < 0 && o.y > 0) { const t = -o.y * iy; if (t > n0 && t < best) { best = t; hb = 'ground'; } }
+    if (api.H) { const H = api.H; let t = Math.max(n0, 0.01), k = 0;                        // open land: step along the ray, longer steps the higher it is above the ground
+      for (; t < best && k < 260; k++) { const y = o.y + d.y * t, c = y - Math.max(H(o.x + d.x * t, o.z + d.z * t), api.sea); if (c <= 0) { let a = Math.max(n0, t - api.lastS), b = t; for (let q = 0; q < 9; q++) { const m = (a + b) / 2; if (o.y + d.y * m > Math.max(H(o.x + d.x * m, o.z + d.z * m), api.sea)) a = m; else b = m; } if (b > n0) { best = b; hb = 'ground'; } break; } if (d.y > 0 && y > 115) break; api.lastS = Math.max(0.35, c * 0.55); t += api.lastS; } }
+    else if (d.y < 0 && o.y > 0) { const t = -o.y * iy; if (t > n0 && t < best) { best = t; hb = 'ground'; } }
     let i = Math.floor(o.x / CELL), j = Math.floor(o.z / CELL); const si = d.x > 0 ? 1 : -1, sj = d.z > 0 ? 1 : -1; let tx = ((i + (si > 0 ? 1 : 0)) * CELL - o.x) * ix, tz = ((j + (sj > 0 ? 1 : 0)) * CELL - o.z) * iz; const dx = Math.abs(CELL * ix), dz = Math.abs(CELL * iz);
-    for (let s = 0, t0 = 0; s < 80 && t0 <= best; s++) { const l = GRID.get(key(i, j));
+    for (let s = 0, t0 = 0; s < 130 && t0 <= best; s++) { const l = GRID.get(key(i, j));
       if (l) for (const b of l) { if (b.q === stamp || b.own) continue; b.q = stamp; const m = b.min, M = b.max;
         let a = (m.x - o.x) * ix, c = (M.x - o.x) * ix, lo = Math.min(a, c), hi = Math.max(a, c), ax = 0; a = (m.y - o.y) * iy; c = (M.y - o.y) * iy; let q = Math.min(a, c); if (q > lo) { lo = q; ax = 1; } hi = Math.min(hi, Math.max(a, c)); a = (m.z - o.z) * iz; c = (M.z - o.z) * iz; q = Math.min(a, c); if (q > lo) { lo = q; ax = 2; } hi = Math.min(hi, Math.max(a, c));
         if (lo <= hi && lo > n0 && lo < best) { best = lo; hb = b; hn = ax; } }
       if (tx < tz) { t0 = tx; tx += dx; i += si; } else { t0 = tz; tz += dz; j += sj; } }
     return hb ? { t: best, b: hb, ax: hb === 'ground' ? 1 : hn } : null; }
-  proxy[0].raycast = (rc, out) => { const r = rc.ray, h = cast(r.origin, r.direction, rc.near, Math.min(rc.far, 400)); if (!h) return; const n = new THREE.Vector3(); n.setComponent(h.ax, r.direction.getComponent(h.ax) > 0 ? -1 : 1);
+  proxy[0].raycast = (rc, out) => { const r = rc.ray, h = cast(r.origin, r.direction, rc.near, Math.min(rc.far, api.H ? 900 : 400)); if (!h) return; const n = new THREE.Vector3(); if (h.b === 'ground' && api.N) api.N(r.origin.x + r.direction.x * h.t, r.origin.z + r.direction.z * h.t, n); else n.setComponent(h.ax, r.direction.getComponent(h.ax) > 0 ? -1 : 1);
     out.push({ distance: h.t, point: r.at(h.t, new THREE.Vector3()), face: { normal: n, a: 0, b: 0, c: 0 }, object: proxy[h.b === 'ground' ? 0 : h.b.surf] }); };
   targets.push(proxy[0]);
-  const meshes = [], api = { near, cast, meshes, U, dome, ready: false, draw: low ? [20, 66, 34] : qual === 'med' ? [42, 140, 62] : [60, 200, 90], ncol: 0, canv: {}, lod: 1,
+  const meshes = [], api = { near, cast, meshes, U, dome, ready: false, draw: low ? [20, 66, 34] : qual === 'med' ? [42, 140, 62] : [60, 200, 90], ncol: 0, canv: {}, lod: 1, H: null, N: null, sea: -1e9, lastS: 1, addCol, GRID, alphaMat: () => alpha,
     tick(cam, t) { U.uT.value = t; const p = cam.position; for (const m of meshes) { if (m.k === 0) continue; const b = m.bb, dx = Math.max(b.min.x - p.x, 0, p.x - b.max.x), dy = Math.max(b.min.y - p.y, 0, p.y - b.max.y), dz = Math.max(b.min.z - p.z, 0, p.z - b.max.z), d = Math.sqrt(dx * dx + dy * dy + dz * dz); m.o.visible = d < api.lod * api.draw[m.k === 2 ? 0 : m.k === 3 ? 2 : 1]; } } };
-  jobs.push(fetch(A + 'city.bin' + v).then((r) => r.arrayBuffer()).then((ab) => { const h = new Uint8Array(ab, 0, 2); return h[0] === 31 && h[1] === 139 ? new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : ab; }).then((ab) => {
+  // battle royale: the city stands in open land, so the outer wall and the painted skyline go away (and come back for the range)
+  const isWall = (x0, z0, x1, z1) => x1 <= -118.5 || x0 >= 118.5 || z1 <= -108.5 || z0 >= 128.5; let cut = null;
+  api.open = (on) => { if (on === !!cut) return; if (on) { cut = { v: [], b: [] };
+      for (const m of meshes) { if (m.kind === 'far') { m.o.visible = false; m.o.layers.disableAll(); continue; } if (m.bb.min.x > -118 && m.bb.max.x < 118 && m.bb.min.z > -108 && m.bb.max.z < 128) continue; const B = m.o.geometry.attributes.aPos.data, a = B.array, n = a.length / 40, o = m.o.position, s = 1 / 512; let ch = null;
+        for (let q = 0; q < n; q++) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y1 = -1e9; for (let k = 0; k < 4; k++) { const i = q * 40 + k * 10, x = a[i] * s + o.x, y = a[i + 1] * s + o.y, z = a[i + 2] * s + o.z; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); y1 = Math.max(y1, y); } if (y1 > 0.3 && isWall(x0, z0, x1, z1)) { ch ||= a.slice(); for (let k = 1; k < 4; k++) for (let c = 0; c < 3; c++) a[q * 40 + k * 10 + c] = a[q * 40 + c]; } }
+        if (ch) { cut.v.push([B, ch]); B.needsUpdate = true; } }
+      for (const [k, l] of GRID) { const w = l.filter((b) => !b.isl && b.max.y > 0.3 && isWall(b.min.x, b.min.z, b.max.x, b.max.z)); if (w.length) { cut.b.push([k, w]); GRID.set(k, l.filter((b) => !w.includes(b))); } } }
+    else { for (const [B, ch] of cut.v) { B.array.set(ch); B.needsUpdate = true; } for (const [k, w] of cut.b) GRID.set(k, (GRID.get(k) || []).concat(w)); for (const m of meshes) if (m.kind === 'far') { m.o.visible = true; m.o.layers.enable(0); } cut = null; } };
+  api.bin = readBin;
+  api.img = (f) => bmp(f).then((b) => tex(b, true));
+  jobs.push(readBin('city.bin').then((ab) => {
     const hl = new DataView(ab).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, hl))), o0 = 4 + hl; U.uE.value = H.emax;
     const idx = new Uint32Array(H.maxq * 6); for (let i = 0, q = 0; q < H.maxq; q++) { const a = q * 4; idx[i++] = a; idx[i++] = a + 1; idx[i++] = a + 2; idx[i++] = a; idx[i++] = a + 2; idx[i++] = a + 3; }
     const IB = new THREE.BufferAttribute(idx, 1);
