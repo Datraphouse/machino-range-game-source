@@ -4,7 +4,7 @@ import HOLDT from './hold.json';
 import HANDT from './handpose.json';
 import { createFP, ZLV, FP_TUNING, studioEnv, reloadSpec, RSTY, RL_SHELL, RL_HC, RL_SLOT, CSW_STRIP, meshIn } from './fp.js';
 import { music } from './music.js';
-import { sfx as SFXP, sfxGun, sfxCls, sfxPrep, sfxMyth, sfxWorld, sfxMove, sfxFly, sfxBoom, audioStart } from './sfx.js';
+import { sfx as SFXP, sfxGun, sfxCls, sfxPrep, sfxMyth, sfxWorld, sfxMove, sfxFly, sfxBoom, sfxSplat, audioStart } from './sfx.js'; import { createMagmaFX } from './magmafx.js';
 import { createCrosshair, archOf } from './crosshair.js';
 import { createGunFX } from './gunfx.js';
 import { createFlightFX } from './flightfx.js';
@@ -192,7 +192,7 @@ const GUNS = {
   ltl: { label: "LET THERE BE LIGHT — Mythic star-chart furnace shotgun", base: 'rifle', bd: 1, leg: 1, lfx: 1, env: 0.95, f90: 0.09, lux: 1, cls: 'pump', gcol: 0xff8a1c, fcol: 0xffb030, gcol2: 0xffd060, gcol3: 0x40e8e0, anchor: [-694.0, -146.0], lt: [-280.0, -134.0], muzzle: [0, 0], sight: [-560.0, 61.4], auto: 0, flash: 2.4, mag: 6, rate: 0.8, mech: 'pump', parts: { Slide: 'pump', Trigger: 'trigger' }, groups: { Rail: 'upper', Muzzle: 'upper', Receiver: 'upper', Optic: 'upper', GlowCyan: 'upper', Glow2: 'upper', Glow3: 'upper', OpticGlass: 'upper', Chin: 'lower', Body: 'lower', Slide: 'lower', Tube: 'lower', SpinCore: 'lower', Frame: 'attach', Trigger: 'attach', Grip: 'attach', Stock: 'attach' }, hide: [] },
   lnh: { label: "LIONHUNTER — Mythic engraved marksman rifle", base: 'rifle', bd: 1, leg: 1, lfx: 1, cls: 'marksman', gcol: 0x5a50ff, fcol: 0x5a50ff, anchor: [-1020.8, -96.8], lt: [-756.8, -70.4], muzzle: [0, 0], sight: [-932.8, 65.1], auto: 0, flash: 2.4, mag: 20, rate: 0.32, mech: 'none', parts: { Trigger: 'trigger' }, groups: { Body: 'upper', Receiver: 'upper', Optic: 'upper', Muzzle: 'lower', Frame: 'lower', Magazine: 'lower', Trigger: 'lower', RecoilBolt: 'lower', Grip: 'attach', Stock: 'attach' }, hide: [] },
   lsw: { label: "LITESHOW — Mythic gilded crystal SMG", base: 'rifle', bd: 1, leg: 1, lfx: 1, env: 1.1, lux: 1, cls: 'ar', gcol: 0x50ffd8, gcol3: 0xffdc90, fcol: 0x50ffd8, anchor: [-405, -92], lt: [-246, -118], lh: { c: [-244, -118], ax: [-0.29, -0.957], r: 23 }, muzzle: [0, 0], sight: [-365, 74], auto: 1, flash: 1.9, mag: 40, rate: 0.07, mech: 'none', parts: { Trigger: 'trigger', Mag: 'mag' }, groups: { Barrel: 'upper', Shell: 'upper', Tube: 'upper', Crystal: 'upper', PlasmaFire: 'upper', GlowCyan: 'upper', Glow3: 'upper', OpticGlass: 'upper', Recv: 'lower', Trigger: 'lower', Mag: 'lower', Sight: 'lower', Fore: 'lower', Stock: 'attach', Grip: 'attach' }, hide: [] },
-  mgc: { label: "MAGMA CANNON — Mythic volcanic pump shotgun", base: 'shotgun', bd: 1, leg: 1, lfx: 1, cls: 'pump', gcol: 0xff5a10, fcol: 0xff5a10, anchor: [-826.8, -117.0], lt: [-631.8, -109.2], muzzle: [0, 0], sight: [-745.7, 70.2], auto: 0, flash: 2.6, mag: 5, rate: 0.85, mech: 'pump', parts: { Pump: 'pump', Trigger: 'trigger' }, groups: { Body: 'upper', Receiver: 'upper', Optic: 'upper', SpinCore: 'upper', Muzzle: 'lower', Frame: 'lower', Pump: 'lower', Trigger: 'lower', Magazine: 'lower', Grip: 'attach', Stock: 'attach' }, hide: [] },
+  mgc: { label: "MAGMA CANNON — Mythic volcanic pump shotgun", base: 'rifle', bd: 1, leg: 1, lfx: 1, env: 0.95, f90: 0.09, lux: 1, cls: 'pump', gcol: 0xffa626, fcol: 0xff7a18, gcol2: 0xff4a08, gcol3: 0xd02404, anchor: [-722.0, -146.0], lt: [-318.0, -138.0], muzzle: [0, 0], sight: [-645.0, 53.5], auto: 0, flash: 2.6, mag: 5, rate: 0.85, mech: 'pump', parts: { Slide: 'pump', Trigger: 'trigger' }, groups: { Rail: 'upper', Muzzle: 'upper', Receiver: 'upper', GlowCyan: 'upper', Glow2: 'upper', Glow3: 'upper', Chin: 'lower', Body: 'lower', Slide: 'lower', Tube: 'lower', SpinCore: 'lower', Frame: 'attach', Trigger: 'attach', Grip: 'attach', Stock: 'attach' }, hide: [] },
   mdw: { label: "MEDAL OF WAR — Mythic camo bullpup carbine", base: 'rifle', bd: 1, leg: 1, lfx: 1, cls: 'ar', gcol: 0x30ff60, fcol: 0x30ff60, anchor: [-540.6, -135.2], lt: [-227.9, -55.7], muzzle: [0, 0], sight: [-530.0, 61.0], auto: 1, flash: 2.2, mag: 30, rate: 0.09, mech: 'none', parts: { Trigger: 'trigger' }, groups: { Body: 'upper', Receiver: 'upper', Optic: 'upper', Muzzle: 'lower', Frame: 'lower', Magazine: 'lower', Trigger: 'lower', RecoilBolt: 'lower', Grip: 'attach', Stock: 'attach' }, hide: [] },
   mgd: { label: "MEGA DEATH — Mythic void-stream bullpup projector", base: 'rifle', bd: 1, leg: 1, lfx: 1, cls: 'ar', gcol: 0xa040ff, fcol: 0xa040ff, anchor: [-733.5, -126.0], lt: [-560.0, -140.0], muzzle: [0, 0], sight: [-595.0, 132.0], auto: 1, flash: 2.6, mag: 24, rate: 0.11, mech: 'none', parts: { Trigger: 'trigger' }, groups: { Body: 'upper', Receiver: 'upper', Optic: 'upper', OpticGlass: 'upper', SpinCore: 'upper', GlassTubes: 'upper', Muzzle: 'lower', Frame: 'lower', Sleeve: 'lower', Trigger: 'lower', Magazine: 'lower', Grip: 'attach', Stock: 'attach' }, hide: [] },
   msd: { label: "MONSTEROUS DESTROYER — Mythic dragon-scale shoulder launcher", base: 'rifle', bd: 1, leg: 1, lfx: 1, cls: 'launcher', gcol: 0x30e8ff, fcol: 0x30e8ff, anchor: [-793.0, -119.0], lt: [-521.0, -133.0], muzzle: [0, 0], sight: [-618.0, 123.0], auto: 0, flash: 3.6, mag: 1, rate: 1.25, mech: 'none', parts: { Trigger: 'trigger' }, groups: { Tube: 'upper', Shroud: 'upper', Receiver: 'upper', Optic: 'upper', Rail: 'lower', Frame: 'lower', Trigger: 'lower', Fore: 'lower', RecoilBolt: 'lower', SpinCore: 'lower', Grip: 'attach', Exhaust: 'attach' }, hide: [] },
@@ -490,8 +490,8 @@ window.__TFX = TFX; window.__tfxTick = tfxTick;
 // vents: [x, y, z, half-length x, half-height z, weight] in Blender mm (normal = sign of y, out of the side).
 const FIREDEF = { ltl: { vents: [[-78, 29, 2, 28, 7, 1.2], [-150, 29, 2, 29, 7, 1.2], [-225, 29, 2, 29, 7, 1.2], [-300, 29, 2, 29, 7, 1.2],
   [-113, 37, -60, 30, 16, 0.6], [-575, 25, -50, 70, 20, 0.7]], rate: 130, burst: 110, N: 1000, sz: 0.34, sp: 0.35 },
-  mgc: { vents: [[-200, 31, -5, 34, 17, 1.4], [-306, 32, -5, 37, 17, 1.4], [-404, 33, -5, 36, 17, 1.3], [-497, 34, -5, 33, 17, 1.2],
-    [-250, 41, -107, 50, 21, 0.9], [-470, 30, -175, 70, 10, 0.6], [-755, 41, -48, 52, 30, 0.7], [-60, 30, 40, 16, 10, 0.5]], rate: 120, burst: 80, N: 1200 } };
+  mgc: { vents: [[-78, 29, 2, 28, 7, 1.2], [-157, 29, 2, 28, 7, 1.2], [-240, 29, 2, 28, 7, 1.2], [-322, 29, 2, 26, 7, 1.2],
+    [-124, 40, -64, 34, 14, 0.5], [-575, 28, -50, 60, 18, 0.6], [-18, 7, 40, 8, 6, 0.4]], rate: 130, burst: 110, N: 1000, sz: 0.34, sp: 0.35 } };
 const FIRE = {}; let FIRESPR = null;
 function fireSprite() { if (FIRESPR) return FIRESPR; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
   const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
@@ -1494,6 +1494,8 @@ function coneDeg(g) { const B = BAL[gunCls(g)] || BAL.ar, sp = hsp(), m = Math.m
 function dirAt(f, deg, th) { if (deg <= 0) return f.clone(); const a = THREE.MathUtils.degToRad(deg), u = new THREE.Vector3().crossVectors(f, Y_UP).normalize(), w = new THREE.Vector3().crossVectors(u, f);
   return f.clone().multiplyScalar(Math.cos(a)).addScaledVector(u, Math.sin(a) * Math.cos(th)).addScaledVector(w, Math.sin(a) * Math.sin(th)).normalize(); }
 const _bR = new THREE.Raycaster(), _bD = new THREE.Vector3();
+function segHit(p, n) { _bD.subVectors(n, p); const L = _bD.length(); if (L < 1e-5) return null; _bR.set(p, _bD.normalize()); _bR.far = L; const hit = _bR.intersectObjects(targets, false)[0];   // one flight step against the world
+  if (hit) return { point: hit.point.clone(), h: hit }; if (n.y <= 0 && p.y > 0) return { point: p.clone().lerp(n, p.y / (p.y - n.y)), h: null, ground: true }; return null; }
 function flight(o, d, spd, gs) {             // integrate the bullet (1/120 s steps, swept ray per step) to its first hit
   const p = o.clone(), v = d.clone().multiplyScalar(spd), h = 1 / 120, G = 750 * HU * gs;
   for (let t = 0; t < 2; t += h) { const n = p.clone().addScaledVector(v, h); n.y -= 0.5 * G * h * h; v.y -= G * h;
@@ -1886,6 +1888,14 @@ function splash(g, p, direct, rad = 3) {                     // blast damage: fu
     const n = Math.round(dmgAt(g, 0, false) * 0.8 * (1 - d / rad)); if (n < 1) continue; t.userData.hit = 1; dmgPop(n, false); S.dmgLog = (S.dmgLog || []).concat([[g, n, 'splash']]).slice(-50); } }
 // every explosive goes through here (rockets, grenades, micro-rockets, firework bombs): boomfx.js draws it
 const BOOM = window.__boom = createBoomFX(scene, camera, { ground: groundAt, sun, light: lightGet, free: lightPut, low: () => QUAL === 'low' });
+const MAGMA = { mgc: 1 };                                  // guns that throw globs of molten rock: they arc, drip fire, explode and leave cooling lava (magmafx.js)
+const LAVA = window.__lava = createMagmaFX(scene, { ground: groundAt, boom: BOOM, light: lightGet, free: lightPut, glow: solarCore, low: () => QUAL === 'low', hit: segHit });
+let lavaT = -9;
+function magmaShot(g, o, fwd) { const a = beamStart(g, new THREE.Vector3()), spd = 38, gs = 0.5; LAVA.spit(a, fwd);
+  for (let i = 0; i < 5; i++) { const d = i ? dirAt(fwd, (3.0 - 1.1 * adsAmt()) * (0.8 + 0.4 * Math.random()), (i - 1) / 4 * 6.283 + 0.785 + (Math.random() - 0.5) * 0.5) : fwd.clone(), sp = spd * (i ? 0.9 + 0.2 * Math.random() : 1) , K = i ? 0.42 : 0.8;   // the big glob goes where you aim, four small ones around it
+    LAVA.fire({ o: o.clone(), d, spd: sp, g: 750 * HU * gs, a, r: i ? 0.075 + 0.025 * Math.random() : 0.16, lit: !i, done: (r) => { const p = r.point, n = hitN(r) || (r.ground ? new THREE.Vector3(0, 1, 0) : null), dist = p.distanceTo(camera.position), first = S.time - lavaT > 0.1; if (first) lavaT = S.time;
+      blast(p, g, K, { n, quiet: i > 0, snd: null }); if (n) LAVA.splat(p, n, K * 1.15, !!r.ground || !!(r.h && r.h.object.userData.world)); if (first || !i) sfxSplat(dist, BPV.copy(p).applyMatrix4(camera.matrixWorldInverse).x / Math.max(1, dist), i ? 0.6 : 1);
+      impact(g, r); if (!i) for (let k = 0; k < 3; k++) if (r.h && !r.h.object.userData.world) impact(g, r); splash(g, p, r.h && r.h.object, i ? 1.6 : 3); } }); } }
 const BPV = new THREE.Vector3();
 function blast(p, g, K = 1, o = {}) { const d = p.distanceTo(camera.position), pan = BPV.copy(p).applyMatrix4(camera.matrixWorldInverse).x / Math.max(1, d);
   const b = sfxBoom(d, pan, K, o.quiet ? 0.7 : 1); if (b && b.du) music.duck(b.du, b.at); else if (!b && !o.quiet) { if (o.snd) sfx(o.snd); else sfxMyth(g, 'impact'); }   // real layered blast; the old sound only covers the first seconds of loading
@@ -1922,6 +1932,7 @@ function shot0(g) { if (LFX[g]) LFX[g].surge = 0.9; fireBurst(g);
     ray.set(o, dirAt(fwd, coneDeg(g) * Math.sqrt(Math.random()), Math.random() * 6.283)); const h = ray.intersectObjects(targets, false)[0];
     beam(g, h ? h.point.clone() : ray.ray.at(80, new THREE.Vector3())); if (h) impact(g, { h, point: h.point }); return; }
   if (g === 'trusted') return;
+  if (MAGMA[g]) return magmaShot(g, o, fwd);
   const n = shotgun ? 9 : 1, R = [];                         // shotguns: fixed pattern (centre + ring of 8), tighter in ADS
   for (let i = 0; i < n; i++) { const d = shotgun ? dirAt(fwd, i ? 3.2 - 1.0 * adsAmt() : 0, (i - 1) / 8 * 6.283) : dirAt(fwd, coneDeg(g) * Math.sqrt(Math.random()), Math.random() * 6.283);
     R.push(flight(o, d, B[0] * HU, B[1])); }
@@ -1961,7 +1972,7 @@ function sciOf(g) { const c = GUNS[g] || {}; return !!(c.energy || c.beam || c.p
 window.__sciOf = sciOf;
 function gfxShot(g) {
   const cfg = GUNS[g], cl = gunCls(g), dir = camera.getWorldDirection(new THREE.Vector3()), en = isEnergy(g), col = shotCol(g), myth = TIER[g] === 'mythic', pump = cl === 'pump' || g === 'shotgun' || g === 'defender', heavy = pump || ['sniper', 'marksman', 'hcannon', 'launcher', 'lmg'].includes(cl) || g === 'amr';
-  const k = THREE.MathUtils.clamp((cfg.flash || 0.4) * 0.18, 0.062, 0.092) * (heavy ? 1.3 : 1), rk = cl === 'launcher' || GL_IDS.includes(g) || SOLAR[g] || g === 'trusted' || MICRO.includes(g);
+  const k = THREE.MathUtils.clamp((cfg.flash || 0.4) * 0.18, 0.062, 0.092) * (heavy ? 1.3 : 1), rk = cl === 'launcher' || GL_IDS.includes(g) || SOLAR[g] || g === 'trusted' || MICRO.includes(g) || !!MAGMA[g];
   const o = { k, col, energy: en, big: heavy, brake: ['sniper', 'marksman'].includes(cl) || g === 'amr', sparks: (pump ? 9 : 5) + (myth ? 4 : 0), ads: S.fp ? adsAmt() : 0, sparkCol: col || 0xffb050, needles: pump ? 7 : cl === 'fusion' ? 5 : 1, fan: cl === 'fusion' ? 0.14 : 0.26, noNeedle: rk || !!cfg.beam, nlen: heavy ? 0.5 : 0.38, nw: heavy ? 0.0036 : 0.0028 };
   if (S.fp && fp && fp.vb[g + '_muzzle']) { const mb = fp.vb[g + '_muzzle'], vp = mb.getWorldPosition(new THREE.Vector3()), vd = fp.vmCam.getWorldPosition(new THREE.Vector3()).addScaledVector(fp.vmCam.getWorldDirection(new THREE.Vector3()), 18).sub(vp).normalize(); GFX.muzzle(fp.vmScene, vp, vd, { ...o, k: k * (1 - 0.55 * o.ads), fp: 1, at: (v) => mb.getWorldPosition(v) }); }
   else { const mb = bones[g + '_muzzle']; muzzle(g, v1); GFX.muzzle(scene, v1.clone(), dir, { ...o, k: k * 1.5, nlen: o.nlen * 2, nw: o.nw * 1.6, at: (v) => mb.getWorldPosition(v) }); }
@@ -2105,7 +2116,7 @@ function step(dt) {
   // fx
   if (flashT > 0) { flashT -= dt; if (S.gun) { muzzle(S.gun, v1); flash.position.copy(v1); flashLight.position.copy(v1); } if (flashT <= 0) { flash.visible = false; flashLight.intensity = 0; } }
   if (S.charging && S.gun && !S.fp) { muzzle(S.gun, v1); flash.position.copy(v1); flash.visible = true; flash.material.color.set(0x9050ff); flash.scale.setScalar(0.08 + Math.random() * 0.12); }
-  tickBeams(dt); tickTracers(dt); stepRockets(dt); stepSolars(dt); stepShells(dt); GFX.tick(dt);
+  tickBeams(dt); tickTracers(dt); stepRockets(dt); stepSolars(dt); LAVA.tick(dt); stepShells(dt); GFX.tick(dt);
   { const F = S.fly, th = F ? F.thrust : 0, gl = F && F.out ? 0.25 + 0.75 * S.flyGl / MV.flyGlide : 0;
     S.flyKick = Math.max(0, (S.flyKick || 0) - dt * 2.2);
     FFX.tick(dt, { fp: S.fp, slide: S.move === 'slide' ? hsp() : 0, thrust: th, glide: gl, feet: [footPos(0).clone(), footPos(1).clone()], pos: man.position, vel: _fv.set(S.vel.x, S.vy, S.vel.z), ground: groundAt(man.position.x, man.position.z, man.position.y), camera, res: renderer.domElement.height });
@@ -2244,7 +2255,7 @@ function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h
 addEventListener('resize', resize); resize();
 // Rebuilt Common guns (v2 models) have new barrel lengths: slide each rig muzzle bone along the bore to the real barrel tip (mm, GLB frame)
 // barrel-tip corrections (mm forward along the bore) measured on the real meshes with dist/anim/fireqa.js __muz/__muz2: every shot must leave the visible end of the barrel
-const MUZF = { pistol: 78, ae9: 16, ryu: 12, cob: 12, otb: 12, utr: 10, ddg: -12, kgk: -12, fex: -15, sdr: -16, spd: -17, sep: -22, lnh: -32, sgn: -35, smr: -46, mgc: -50, msd: -55, rhg: -9, smw: -9 };
+const MUZF = { pistol: 78, ae9: 16, ryu: 12, cob: 12, otb: 12, utr: 10, ddg: -12, kgk: -12, fex: -15, sdr: -16, spd: -17, sep: -22, lnh: -32, sgn: -35, smr: -46, msd: -55, rhg: -9, smw: -9 };
 const MUZX = { rifle: 700, shotgun: 547, sniper: 814, charge: 395 }, MUZY = { rifle: -1, shotgun: 5, sniper: 0, charge: 1.5 };
 function fixMuzzles() { man.updateMatrixWorld(true);
   for (const [g, mx] of Object.entries(MUZX)) { const mz = bones[g + '_muzzle'], sk = man.getObjectByName('SOCKET_' + g); if (!mz || !sk || !mz.parent) continue;

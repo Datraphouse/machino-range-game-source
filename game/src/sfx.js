@@ -377,10 +377,10 @@ const MYS = {
     shot: [['crack', 1.0, 1.0, 0, 0], ['tail', 0.96, 0.4, 0.01, 3000], ['zap', 1.0, 0.15, 0.02, 0]],
     magout: [['out', 1.0, 0.8, 0, 0]], magin: [['in', 1.0, 0.9, 0, 0]], rack: [['rack', 1.0, 0.85, 0, 0]],
     equip: [['equip', 1.0, 0.6, 0, 0], ['zap', 1.1, 0.25, 0.5, 0]], click: [['in', 1.0, 0.7, 0, 0]], drop: [['out', 1.0, 0.85, 0, 0]] },
-  mgc: { real: 1, files: { boom: 'wav', whoosh: 'wav', tail: 'wav', out: 'wav', load: 'wav', rack: 'wav', equip: 'wav', impact: 'wav' },   // Magma Cannon: deep volcanic boom + lava hiss; 12 ga blast + roaring flame whoosh out of the vents, fire crackle tail, pump rack
-    shot: [['boom', 1.0, 1.0, 0, 0], ['whoosh', 1.1, 0.35, 0.03, 0], ['tail', 1.0, 0.4, 0.2, 0]],
+  mgc: { real: 1, files: { shot: 'magma_shot.wav', roar: 'magma_roar.wav', tail: 'magma_tail.wav', splat0: 'magma_splat0.wav', splat1: 'magma_splat1.wav', splat2: 'magma_splat2.wav', out: 'magma_out.wav', load: 'magma_load.wav', rack: 'magma_rack.wav', equip: 'magma_equip.wav' },   // Magma Cannon (Sonniss GDC): wet volcanic thump, roaring globs, Kilauea lava crackle; mud splat + sizzle where they land (mkmagma.py)
+    shot: [['shot', 1.0, 1.15, 0, 0], ['roar', 1.0, 0.5, 0.05, 0], ['tail', 1.0, 0.38, 0.22, 0]],
     magout: [['out', 1.0, 0.85, 0, 0]], magin: [['load', 1.0, 0.95, 0, 0]], rack: [['rack', 1.0, 0.95, 0, 0]], equip: [['equip', 1.0, 0.7, 0, 0]],
-    impact: [['impact', 1.0, 0.8, 0, 0]] },
+    impact: [['splat0', 1.0, 0.8, 0, 0]] },
   mdw: { real: 1, files: { crack: 'wav', tail: 'wav', zap: 'wav', in: 'wav', out: 'wav', rack: 'wav', equip: 'wav' },   // Medal Of War: hard military carbine crack, tight bolt clack, short tail
     shot: [['crack', 1.0, 1.0, 0, 0], ['tail', 0.96, 0.4, 0.01, 3000], ['zap', 1.0, 0.15, 0.02, 0]],
     magout: [['out', 1.0, 0.8, 0, 0]], magin: [['in', 1.0, 0.9, 0, 0]], rack: [['rack', 1.0, 0.85, 0, 0]],
@@ -582,6 +582,10 @@ function mythPlay(g, act) { if (!MYS[g] || !MYS[g].real) return false; const L =
     const gn = AC.createGain(); gn.gain.value = gain; let n = s; if (lp) { const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; n.connect(f); n = f; }
     n.connect(gn).connect(gdest(act === 'shot' ? 0.6 : 0.2)); s.start(t); }
   return ok; }
+let SPLN = -1;
+export function sfxSplat(d = 10, pan = 0, vol = 1) { if (!AC) return false; let i; do { i = Math.floor(Math.random() * 3); } while (i === SPLN); SPLN = i; const buf = MYB['mgc_splat' + i]; if (!buf) return false;   // lava hitting something: heard from where it lands
+  const s = AC.createBufferSource(), a = AC.createGain(), f = AC.createBiquadFilter(), P = AC.createStereoPanner(); s.buffer = buf; s.playbackRate.value = rnd(0.06); a.gain.value = vol / (1 + Math.pow(d / 22, 1.4)); f.type = 'lowpass'; f.frequency.value = 18000 / (1 + Math.pow(d / 30, 1.5)); P.pan.value = Math.max(-0.75, Math.min(0.75, pan * 0.8));
+  s.connect(f).connect(a).connect(P).connect(gdest(0.25)); s.start(AC.currentTime + Math.min(0.3, d / 343)); return true; }
 export function sfxMyth(g, act) { if (AC) mythPlay(g, act); }
 // world sounds: casing drops, bullet impacts, flybys / ricochets; gain falls off with distance
 let LASTSTEP = -1;

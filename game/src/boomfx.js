@@ -93,5 +93,5 @@ export function createBoomFX(scene, camera, api) {           // api: ground(x, z
       A.iP.setXYZW(n, p.x, p.y, p.z, s); A.iA.setXYZW(n, a, p.heat, er, p.seed); A.iB.setXYZW(n, p.rot, p.tint, p.t, p.kind); A.iC.setXYZ(n, p.r, p.g, p.b); A.iV.setXYZW(n, p.vx, p.vy, p.vz, p.gy); n++; }
     g.instanceCount = n; for (const k in A) { A[k].clearUpdateRanges(); A[k].addUpdateRange(0, n * A[k].itemSize); A[k].needsUpdate = true; }
   }
-  return { blast, tick, get n() { return P.length; }, clear() { P.length = CH.length = 0; } };
+  return { blast, tick, add, get n() { return P.length; }, clear() { P.length = CH.length = 0; } };
 }

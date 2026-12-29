@@ -11,7 +11,7 @@ def state(up):
             if k in fg: gz.add(k)
     J['gz']=sorted(gz); live={n for s in J['files'].values() for n,_,_ in s}; return J,[p for p in OLD if p not in live]
 if sys.argv[1]=='plan':
-    used=1055537841-5100787; up=set(); gone=set(); batch=[]
+    used=1034042506; up=set(); gone=set(); batch=[]
     for n in N:
         if used+SZ[n]>1073741824-300000: print('NO ROOM for',n); break
         used+=SZ[n]; up.add(n); batch.append(n); d=[p for p in state(up)[1] if p not in gone]

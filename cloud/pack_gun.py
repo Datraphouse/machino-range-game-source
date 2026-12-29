@@ -3,7 +3,7 @@
 import json, gzip, glob, os, sys, zipfile, hashlib, shutil
 os.chdir(os.path.dirname(os.path.abspath(__file__))); g = sys.argv[1]; sd = sys.argv[2] if len(sys.argv) > 2 else 'myth'; A = '../game/dist/anim'
 I = json.load(open('vfs_index.json')); N = len(I['packs']); gz = set(I.get('gz', [])); assert 'PENDING' not in json.dumps(I['urls'])
-fs = sorted(glob.glob(f'{A}/{g}.glb') + glob.glob(f'{A}/{g}_*.webp') + glob.glob(f'{A}/sfx/{sd}/{g}_*.wav')); assert fs; p = f'pack{N}.zip'; src = {}
+fs = sorted(glob.glob(f'{A}/{g}.glb') + glob.glob(f'{A}/{g}_*.webp') + glob.glob(f'{A}/sfx/{sd}/{g}_*.wav') + (glob.glob(f'{A}/sfx/{sd}/magma_*.wav') if g == 'mgc' else [])); assert fs; p = f'pack{N}.zip'; src = {}
 with zipfile.ZipFile(p, 'w', zipfile.ZIP_STORED) as z:
     for f in fs:
         k = os.path.relpath(f, A).replace('\\', '/'); d = open(f, 'rb').read(); c = gzip.compress(d, 9, mtime=0) if not k.endswith('.webp') else d
