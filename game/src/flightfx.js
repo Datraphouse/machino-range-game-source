@@ -121,7 +121,7 @@ export function createFlightFX(scene) {
   // ground dust: soft, lit-looking grey puffs that roll outward along the floor and lift as they slow down
   const dust = (x, y, z, n, s0, s1, size) => { for (let i = 0; i < n; i++) { const a = R() * 6.283, s = rr(s0, s1); DU.emit(v.set(x + Math.cos(a) * 0.15, y + rr(0.03, 0.12), z + Math.sin(a) * 0.15), d.set(Math.cos(a) * s, rr(0.1, 0.5), Math.sin(a) * s), rr(0.5, 1.1), size * rr(0.7, 1.3), C_DUST, C_DUST2, 3.2, -0.15, 2.4); } };
   return {
-    kick(p, n) { for (let i = 0; i < 9; i++) DU.emit(v.set(p.x - n.x * 0.3, p.y + rr(0.2, 0.7), p.z - n.z * 0.3), d.set(n.x * rr(0.5, 2) + rr(-0.8, 0.8), rr(-0.6, 0.6), n.z * rr(0.5, 2) + rr(-0.8, 0.8)), rr(0.35, 0.7), rr(0.08, 0.16), C_DUST, C_DUST2, 3, 0.4, 2); },
+    kick(p, n, N = 9) { for (let i = 0; i < N; i++) DU.emit(v.set(p.x - n.x * 0.3, p.y + rr(0.2, 0.7), p.z - n.z * 0.3), d.set(n.x * rr(0.5, 2) + rr(-0.8, 0.8), rr(-0.6, 0.6), n.z * rr(0.5, 2) + rr(-0.8, 0.8)), rr(0.35, 0.7), rr(0.08, 0.16), C_DUST, C_DUST2, 3, 0.4, 2); },
     // launch: ground shockwave + air ring at the boots + plasma puff ring + sparks
     burst(p, ground, k = 1) { const h = p.y - ground;
       RG.spawn(new THREE.Vector3(p.x, p.y + 0.05, p.z), 0.15, 0.9 + 0.8 * k, 0.28, C_CYAN);       // pressure ring at the boots

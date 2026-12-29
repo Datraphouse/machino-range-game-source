@@ -462,7 +462,8 @@ export function createFP(C) {
     if (F.spPrev !== undefined && spT !== F.spPrev && F.rs) { if (spT) F.rs.w.add(V(0.25, 0.35, 0.15)); else { F.rs.v.add(V(0, -0.02, -0.22)); F.rs.w.add(V(-0.7, -0.25, 0.35)); } }
     F.spPrev = spT; F.exert = THREE.MathUtils.clamp((F.exert || 0) + (S.sprint ? dt / 4 : -dt / 6), 0, 1);
     F.crouch = THREE.MathUtils.damp(F.crouch, S.crouch ? 1 : 0, 8, dt); F.slide = THREE.MathUtils.damp(F.slide, S.move === 'slide' ? 1 : 0, 10, dt);
-    F.air = THREE.MathUtils.damp(F.air, S.airborne ? 1 : 0, 8, dt);
+    F.air = THREE.MathUtils.damp(F.air, S.airborne && !S.wr ? 1 : 0, 8, dt);
+    { const on = S.wr && (S.wrPre || 0) < -0.4 && F.ads < 0.1 && !S.ads && !S.trigger && !S.busy && !S.one && S.time - (F.shotT ?? -9) > 0.6; F.wl = THREE.MathUtils.damp(F.wl || 0, on ? 1 : 0, on ? 11 : 17, dt); if (F.wl < 0.004) F.wl = 0; F.wr = THREE.MathUtils.damp(F.wr || 0, S.wr ? S.wrPre : 0, 9, dt); }   // wall run: the free hand reaches for a wall on the left
     F.climb = THREE.MathUtils.damp(F.climb || 0, S.climbing && !S.mantle ? 1 : 0, 14, dt);                 // wall-climb: gun tucked low-right
     { const M = S.mantle, u = M ? Math.min(1, M.t / M.T) : 0; F.mant = THREE.MathUtils.damp(F.mant || 0, M ? Math.sin(Math.PI * Math.min(1, u * 1.15)) : 0, 18, dt); }
     F.cph = (F.cph || 0) + dt * 9 * F.climb;
@@ -490,7 +491,7 @@ export function createFP(C) {
     const vx = S.vel.dot(rt), vz = S.vel.dot(fw), spd = Math.hypot(vx, vz);
     F.inert.x = THREE.MathUtils.damp(F.inert.x, THREE.MathUtils.clamp(vx, -6, 6), 6, dt); F.inert.z = THREE.MathUtils.damp(F.inert.z, THREE.MathUtils.clamp(vz, -6, 6), 6, dt);
     const sprW = THREE.MathUtils.clamp(F.sprint, 0, 1.1), jogW = 1 - Math.min(1, sprW);
-    if (!S.airborne && S.move !== 'slide') F.bob += dt * spd * lerp(1.9, 1.65, Math.min(1, sprW));   // phase per metre: ~0.37 s steps jogging, ~0.3 s sprinting
+    if ((!S.airborne || S.wr) && S.move !== 'slide') F.bob += dt * spd * lerp(1.9, 1.65, Math.min(1, sprW));   // phase per metre: ~0.37 s steps jogging, ~0.3 s sprinting
     const bobA = Math.min(spd / 4.4, 1.45) * P.bob * (1 - 0.8 * F.ads) * (1 - F.air) * jogW;
     const sA = Math.min(spd / 6.3, 1.2) * sprW * (P.bob || 1) * (1 - F.air) * (1 - 0.6 * (F.rlInn || 0)), c3 = Math.abs(Math.cos(F.bob)) ** 3;   // sprint bob: sharp foot-plant dips
     const breathe = (1 - 0.6 * F.ads) * (P.scope ? 1.8 : 1);
@@ -513,7 +514,7 @@ export function createFP(C) {
     add([-0.03, -0.01, 0], [0, 0, 0.08], F.crouch * (1 - F.ads)); add([-0.05, -0.025, 0.03], [0.04, 0.03, 0.62], F.slide * (1 - F.ads));   // slide: gun canted over
     if (S.feel) { const M = S.feel.out, c = 1 - F.climb; pos.x += M.pos[0] * c; pos.y += M.pos[1] * c; pos.z += M.pos[2]; rp += M.rot[0] * c; rr += M.rot[2] * c; }   // jump / fall / flight / landing springs (movefeel.js)
     add([0.05, -0.15, 0.05], [-0.55, 0.25, 0.6], F.climb); pos.y += Math.sin(F.cph) * 0.018 * F.climb; rr += Math.sin(F.cph) * 0.05 * F.climb;   // hand-over-hand
-    add([0.02, -0.13, 0.04], [-0.65, 0.1, 0.25], F.mant);
+    add([0.02, -0.13, 0.04], [-0.65, 0.1, 0.25], F.mant); { const a = Math.abs(F.wr || 0) * (1 - F.ads); add([-0.012 * Math.sign(F.wr || 0), -0.012, 0.012], [0.03, 0, 0.1 * Math.sign(F.wr || 0)], a); }
     // sway + inertia + bob + breathing
     ry += F.sway.x; rp += F.sway.y; pos.x -= F.sway.x * 0.12; pos.y -= F.sway.y * 0.1;
     pos.x -= F.inert.x * 0.004 * (1 - 0.7 * F.ads); rr -= F.inert.x * 0.018 * (1 - 0.7 * F.ads); pos.z += F.inert.z * 0.003 * (1 - 0.7 * F.ads);
@@ -617,18 +618,19 @@ export function createFP(C) {
     { const tL = lgw ? lpos.clone().add(V(-0.05, -0.35, 0.1).multiplyScalar(lgw * (1 - F.oh))) : lpos;
       // contact fit: the support palm settles onto the gun's underside (learned per gun in the first frames after equip, kept in gun space)
       // floating-grip fix: guns whose support palm hangs off the gun get a one-shot offset toward the gun (measured once per gun, kept in gun space)
-      if (!lgw && lw < 0.5 && F.oh < 0.5 && F.lfix) { const fh = F.lfix[g + ':h'], fa = F.lfix[g + ':a'], mw0 = vb[g + '_root'].matrixWorld, k = 1 - 2 * lw;
+      if (F.wl) tL.lerp(V(-0.265 + 0.012 * Math.sin(F.bob), -0.075 + 0.02 * Math.cos(F.bob), -0.47 + 0.03 * Math.sin(F.bob)), F.wl);
+      if (!lgw && !F.wl && lw < 0.5 && F.oh < 0.5 && F.lfix) { const fh = F.lfix[g + ':h'], fa = F.lfix[g + ':a'], mw0 = vb[g + '_root'].matrixWorld, k = 1 - 2 * lw;
         const add = (v, w) => { if (v && w > 0) tL.add(v.clone().transformDirection(mw0).multiplyScalar(v.length() * w * k)); };
         add(fh, 1 - F.ads); add(fa, F.ads); }
       // reach slide: a support grip beyond arm's length slides back along the gun until the hand can hold it (never floats in the air)
-      if (lw < 0.5 && F.oh < 0.5 && !lgw) { const sh = vb.mixamorigLeftArm.getWorldPosition(V()), el = vb.mixamorigLeftForeArm.getWorldPosition(V()), wr = vb.mixamorigLeftHand.getWorldPosition(V());
+      if (lw < 0.5 && F.oh < 0.5 && !lgw && !(F.wl > 0.5)) { const sh = vb.mixamorigLeftArm.getWorldPosition(V()), el = vb.mixamorigLeftForeArm.getWorldPosition(V()), wr = vb.mixamorigLeftHand.getWorldPosition(V());
         const R = (sh.distanceTo(el) + el.distanceTo(wr)) * 0.985, d = V().subVectors(tL, sh), dd = d.lengthSq();
         if (dd > R * R) { const bk = V(0, 1, 0).transformDirection(vb[g + '_root'].matrixWorld), db = d.dot(bk), disc = db * db - dd + R * R;
           const sl = Math.min(0.4, Math.max(0, disc >= 0 ? -db - Math.sqrt(disc) : -db)); tL.addScaledVector(bk, sl * (1 - 2 * lw)); F.lslide = sl; } else F.lslide = 0; }
       F.lT = tL; ik(vb.mixamorigLeftArm, vb.mixamorigLeftForeArm, vb.mixamorigLeftHand, tL, 1); pole(vb.mixamorigLeftArm, vb.mixamorigLeftForeArm, tL, window.__lpole ? V(...window.__lpole) : hold.lp ? V(...hold.lp) : V(-0.7, -1, 0.1), window.__lpw ?? 0.85); }
     // measure the palm-to-gun gap: nearest gun surface along up / inward / diagonals (QA + contact fit learning)
     const fkey = F.ads > 0.95 ? g + ':a' : F.ads < 0.05 ? g + ':h' : ''; let fitNow = !!window.__gapQA;
-    if (fkey && !drawing && !reloading && !lgw && lw < 0.01 && F.oh < 0.5 && !(F.lfix && fkey in F.lfix)) { F.lseen ??= {}; if ((F.lseen[fkey] = (F.lseen[fkey] || 0) + 1) > 12) fitNow = true; }
+    if (fkey && !F.wl && !drawing && !reloading && !lgw && lw < 0.01 && F.oh < 0.5 && !(F.lfix && fkey in F.lfix)) { F.lseen ??= {}; if ((F.lseen[fkey] = (F.lseen[fkey] || 0) + 1) > 12) fitNow = true; }
     if (fitNow && !lgw && lw < 0.01 && F.oh < 0.5) { const T = THREE, mw = vb[g + '_root'].matrixWorld, up = V(0, 0, 1).transformDirection(mw), inw = V(-1, 0, 0).transformDirection(mw);
       const palm = vb.mixamorigLeftHand.getWorldPosition(V()).lerp(vb.mixamorigLeftHandMiddle1.getWorldPosition(V()), 0.6);
       F.lray ??= new T.Raycaster(); F.lmesh ??= {}; if (!F.lmesh[g]) { F.lmesh[g] = []; vb[g + '_root'].traverse((o) => { if (o.isMesh && !/Glow|Lens/.test(o.name + (o.parent ? o.parent.name : ''))) F.lmesh[g].push(o); }); }
@@ -654,6 +656,7 @@ export function createFP(C) {
       const regrip = idle * (ph < 0.42 ? Math.sin(ph / 0.42 * Math.PI) : 0) * 0.32, life = 0.025 * Math.sin(S.time * 1.7) * idle;
       for (const n in HG.L) { vb[n].quaternion.copy(HG.L[n]); if (PH && PH.pump && pw > 0.01 && G.fingers[n]) vb[n].quaternion.slerp(_qf2.copy(G.fingers[n]), pw); const j = +n.slice(-1); if (!n.includes('Thumb')) flex(n, -(open * 0.35 + regrip) * (j === 1 ? 0.7 : 1) + life + squeeze * 0.5 * (1 - open) * (j > 1 ? 1 : 0) + F.fist * (j > 1 ? 0.7 : 0.4)); } }
     else for (const n in G.fingers) if (n.includes('LeftHand')) { vb[n].quaternion.copy(G.fingers[n]); if (!n.includes('Thumb')) flex(n, -0.35 * lw * (1 - F.hold) + 0.6 * F.fist + (window.__curl ?? P.curl ?? 0) * (1 - lw)); }
+    if (F.wl) { window.__palmTo(vb, 'mixamorigLeftHand', V(0, 1, -0.55), V(0, 0, -1), F.wl); for (const f of ['Index', 'Middle', 'Ring', 'Pinky']) for (const j of [1, 2, 3]) { const b = vb['mixamorigLeftHand' + f + j]; if (b) b.quaternion.slerp(_qf2.set(0, 0, 0, 1), 0.85 * F.wl); } }
     if (RL && RL.gesture) gesture(RL.gesture, RL.gw, RL.handQ);
     LOADER.visible = false;
     if (RL && RL.after) RL.after();

@@ -709,7 +709,7 @@ function applyGrips(dt, clipName, act) {
     const on = aiming() || S.trigger ? 1 : 0; for (const n in PH.R) bones[n].quaternion.slerp(PH.R[n], w); for (const n in PH.Ion) bones[n].quaternion.slerp((on ? PH.Ion : PH.Ioff)[n], w); }
   if (S.rhW > 0.001 && S.rhF) twoBoneIK(bones.mixamorigRightArm, bones.mixamorigRightForeArm, rh, S.rhF(_vt2), S.rhW);
   // left hand: IK onto the handguard / forend (rides the shotgun pump), or to a reload target (shell, speed-loader)
-  const lw = gripW * hW, ow = S.lhW || 0;
+  const lw = gripW * hW * (1 - (S.fp ? 0 : S.wrH * S.wrW)), ow = S.lhW || 0;
   if (lw < 0.01 && ow < 0.01) { man.updateMatrixWorld(true); return; }
   _m1.copy(r.matrixWorld); if (GUNS[S.gun].pump || S.gun === 'shotgun') if (S.pumpY) _m1.multiply(_mT.makeTranslation(0, S.pumpY, 0));
   const cr = cradleOf(S.gun, r);   // pump shotguns: palm-up cradle under the forend, same hand transform + fingers as first person
@@ -1155,7 +1155,7 @@ const J = { take: 0.88, land: 1.42, end: 1.9, air: 0.74, landT: 0.4 };
 // part of each clip played: [start, end] fraction for mantles (the pull-over), climb = playback speed multiplier
 const CLW = { mx_mantle_high: [0.3, 0.97], mx_mantle_low: [0.15, 0.95], mx_climb_wall: [0, 1, 1.6] };
 function locomotion(dt, f, r) {
-  const P = S.move === 'normal' && !S.airborne && (f || r) ? plan(f, r) : null, pz = upperPose();
+  const P = S.move === 'normal' && !S.airborne && (f || r) ? plan(f, r) : S.wr ? { set: [['mx_rifle_sprint', 1]], V: LOCO.sprint, arms: false } : null, pz = upperPose();
   S.poseName = pz; let armsLoco = false, legsMove = false, target = 0;
   // Mixamo climb / mantle clips (refs/mixamo/clips3, root motion stripped - physics moves the body): full body, scrubbed by the
   // climb timer / mantle progress. Gun stays in the right hand, left hand comes off it (NOGRIP).
@@ -1167,16 +1167,16 @@ function locomotion(dt, f, r) {
     for (const [a, e] of W) if (e.manual) a.timeScale = 0;
     S.cfixT = 0; S.upperAct = S.one || up; S.poseName = CL; return 0;
   }
-  if (S.airborne || S.land > 0) {
+  if ((S.airborne && !S.wr) || S.land > 0) {
     const a = mixer.clipAction(lower('mx_rifle_jump')); pose(a, 'lo', S.airborne ? 1 : S.land / J.landT * (S.landK ?? 1) * (P ? 0.45 : 1), 14).manual = true;
     a.time = S.airborne ? J.take + (J.land - J.take) * (S.airU = S.fly ? THREE.MathUtils.damp(S.airU || 0, S.fly.out ? 0.2 : 0.06, 8, dt) : S.airT < 0.1 ? S.airT / J.air : Math.max(Math.min(S.airT / J.air, 1) * (S.flyUsed ? 0 : 1), THREE.MathUtils.damp(S.airU || 0, S.flyUsed ? THREE.MathUtils.clamp(-S.vy / 9, 0.1, 0.95) : 1, 6, dt))) : J.land + (J.end - J.land) * (1 - S.land / J.landT); }
   if (S.move === 'slide') {
     const a = mixer.clipAction(lower('mx_omni_slide')), d = a.getClip().duration; pose(a, 'lo', 1, 12).manual = true;
     a.time = Math.min(d - 0.01, d * 0.28 + S.moveT * 0.95); legsMove = true;
-  } else if (!S.airborne) {
+  } else if (!S.airborne || S.wr) {
     if (P) {
       let sv = 0, si = 0; for (const [n, w] of P.set) { sv += w * NATIVE[n]; si += w / clips[n].duration; }
-      target = THREE.MathUtils.clamp(P.V / sv, 0.75, 2) * sv; S.phase = (S.phase + dt * (S.vel.length() / sv) * si) % 1;
+      target = THREE.MathUtils.clamp(P.V / sv, 0.75, 2) * sv; S.phase = (S.phase + dt * (Math.min(S.vel.length(), S.wr ? 8.6 : 99) / sv) * si) % 1;
       for (const [n, w, u] of P.set) { pose(mixer.clipAction(lower(n)), 'lo', w, 9).loco = true; if (P.arms) pose(mixer.clipAction(upper(u || n)), 'up', w, 9).loco = true; }
       armsLoco = P.arms; legsMove = true;
     } else { const lw = S.land > 0 ? 1 - S.land / J.landT : 1, ck = S.ck || 0;
@@ -1228,7 +1228,11 @@ const MV = { walk: 5.15, sprint: 7.75, crouch: 2.35, accel: 10, friction: 6, sto
   flyDelay: 0.1, flyCD: 0.12, flyFuel: 1.2, flyGlide: 2.8, flyBurstV: 6.6, flyBurstT: 0.1, flyBurstH: 2.4, flyClimb: 5.0, flyClimbEnd: 1.2, flyCatch: 0.3,
   flyFloat0: -0.7, flyFloat1: -3.0, flyH: 8.3, flySteer: 13, flyDrag: 0.22, flyMaxH: 11.5, flySoft: 0.35,
   // Borderlands 4-style air dash (research/air_dash.md): any direction while flying, a hard burst that settles into a faster glide. Each one burns half a jet meter.
-  dashV: 22, dashT: 0.17, dashEase: 0.16, dashOut: 11.5, dashCost: 0.5, dashCD: 0.38 };
+  dashV: 22, dashT: 0.17, dashEase: 0.16, dashOut: 11.5, dashCost: 0.5, dashCD: 0.38,
+  // Titanfall 2-style wall run (research/wall_run.md): grips, then gravity slowly wins; speed builds above a sprint, a jump off keeps it all and adds a kick away from the wall
+  wrT: 1.75, wrGrip: 0.95, wrSpeed: 10.2, wrAccel: 6, wrMax: 14, wrDrag: 1.4, wrMin: 3.6, wrRise: 0.35, wrSag: -3.6, wrReach: 0.46, wrGap: 0.38, wrHigh: 0.45, wrJumpOut: 5.0, wrJumpUp: 7.2, wrKick: 1.4, wrLate: 1.0, wrCoyote: 0.2, wrRefuel: 0.5,
+  // momentum (from the Apex ranked footage): nothing on the ground should eat the speed you earned
+  carryT: 0.35, carryK: 0.12, carve: 1.0, slideOut: 5.4, stepGain: 9, mantleKeep: 0.8, mantleOut: 6.6 };
 window.__MV = MV;
 const hsp = () => Math.hypot(S.vel.x, S.vel.z);
 function accelerate(wd, ws, a, dt, cap) { const cur = S.vel.x * wd.x + S.vel.z * wd.z, add = Math.min(ws, cap === undefined ? ws : cap) - cur; if (add <= 0) return;
@@ -1247,10 +1251,10 @@ function collide() { let res = null; const y = man.position.y, P = MV.radius;
     res = { b, n }; } return res; }
 // Apex mantle: airborne, pushing forward into a ledge whose top is within reach -> pull up and over (~0.3-0.65 s, momentum lost)
 // Apex wall-climb: airborne, facing a taller wall (< 45 deg off) with forward held -> climb at a fixed speed for a limited time, once per jump
-function startMantle(hit) { const b = hit.b, n = hit.n, rel = b.max.y - man.position.y, P = MV.radius;
+function startMantle(hit, sp = 0) { const b = hit.b, n = hit.n, rel = b.max.y - man.position.y, P = MV.radius;
   const to = new THREE.Vector3(THREE.MathUtils.clamp(man.position.x - n.x * (P + 0.3), b.min.x + 0.1, b.max.x - 0.1), b.max.y, THREE.MathUtils.clamp(man.position.z - n.z * (P + 0.3), b.min.z + 0.1, b.max.z - 0.1));
-  S.mantle = { t: 0, T: 0.3 + 0.35 * Math.max(0, rel) / MV.mantleReach, a: man.position.clone(), b: to, d: n.clone().negate() };
-  S.vel.set(0, 0, 0); S.vy = 0; S.climbing = false; S.crouch = false; endFly(true); sfx('cloth'); }
+  S.mantle = { t: 0, T: (0.3 + 0.35 * Math.max(0, rel) / MV.mantleReach) * (rel < 0.95 && sp > 5.5 ? 0.72 : 1), out: Math.max(MV.walk * 0.6, Math.min(MV.mantleOut, sp * MV.mantleKeep)), a: man.position.clone(), b: to, d: n.clone().negate() };
+  S.vel.set(0, 0, 0); S.vy = 0; S.climbing = false; S.crouch = false; endWall(); endFly(true); sfx('cloth'); }
 // ---- procedural climb / mantle body (no mocap clip in the library): left hand slaps up the wall hand-over-hand (or plants on the
 // ledge and pushes while the body rises), gun drops to a one-hand low carry, chest leans into the wall, legs scramble / tuck.
 function climbPose(dt) {
@@ -1274,22 +1278,74 @@ function climbPose(dt) {
 const _cq = new THREE.Quaternion(), CPB = ['mixamorigSpine1', 'mixamorigRightArm', 'mixamorigLeftArm', 'mixamorigLeftForeArm', 'mixamorigLeftHand', 'mixamorigLeftUpLeg', 'mixamorigRightUpLeg', 'mixamorigLeftLeg', 'mixamorigRightLeg'];
 let CPS = null;
 function climbUndo() { if (!CPS) return; for (const [b, q] of CPS) b.quaternion.copy(q); CPS = null; }
-function apexMove(dt, wd, ws) {
+// ---- Titanfall 2-style wall run. Any wall face taller than the chest works: jump at it (or fly into it) while moving along it.
+S.wr = null; S.wrW = 0; S.wrPre = 0; const WN = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, -1)];
+// nearest face looking along n at (x, z): tall = must cover shin to chest, otherwise anything the body would hit. d = distance from the body's centre
+function wallAt(n, x, z, reach, tall) { let best = null; const y = man.position.y;
+  for (const b of colsNear(x, z)) { if (tall ? b.min.y > y + 0.7 || b.max.y < y + 1.15 : b.max.y <= y + MV.step || b.min.y >= y + 1.8) continue;
+    const d = n.x ? (x - (n.x > 0 ? b.max.x : b.min.x)) * n.x : (z - (n.z > 0 ? b.max.z : b.min.z)) * n.z; if (d < -0.12 || d > reach) continue;
+    if (n.x ? z < b.min.z - 0.05 || z > b.max.z + 0.05 : x < b.min.x - 0.05 || x > b.max.x + 0.05) continue; if (!best || d < best.d) best = { b, d }; } return best; }
+const planeOf = (n, d) => (man.position.x * n.x + man.position.z * n.z) - d;
+function tryWall(px, pz, wd) { if (S.dead || S.mantle || S.climbing || S.airT < 0.08 || S.vy < -11 || moveAxes()[0] <= 0 || !wd.lengthSq() || (S.fly && S.fly.dash) || S.time - (S.wrT ?? -9) < 0.12) return;
+  if (man.position.y - groundAt(man.position.x, man.position.z, man.position.y) < MV.wrHigh) return; const sp = Math.hypot(px, pz), fx = Math.sin(S.yaw), fz = Math.cos(S.yaw);
+  for (const n of WN) { const face = -(fx * n.x + fz * n.z), into = -(px * n.x + pz * n.z), push = -(wd.x * n.x + wd.z * n.z); if (face > 0.72 || face < -0.4 || (S.fly ? push < 0.15 : into < 0.25 && push < 0.1)) continue;
+    const ax = px + n.x * into, az = pz + n.z * into, al = Math.hypot(ax, az); if (al < MV.wrMin) continue; const dx = ax / al, dz = az / al; if (wd.x * dx + wd.z * dz < 0.3) continue;
+    const w = wallAt(n, man.position.x, man.position.z, MV.wrReach, true); if (!w) continue; const pl = planeOf(n, w.d), L = S.wrLast;
+    if (L && L.n === n && Math.abs(L.p - pl) < 0.6 && man.position.y > L.y - 0.6) continue;                       // the same wall only again from lower down: no climbing by re-grabbing
+    if (S.fly) endFly(true); S.climbUsed = true; S.wrC = null; S.wallN = null;
+    S.wr = { t: 0, n, dx, dz, y0: man.position.y, p: pl, v: Math.min(Math.max(al, sp * 0.94), MV.wrMax), lost: 0, top: w.b.max.y }; S.vy = S.vy < 0 ? S.vy * 0.3 : Math.min(S.vy, 3.4); S.land = 0; S.crouch = false; S.wrN = (S.wrN || 0) + 1;
+    S.flyFuel = Math.max(S.flyFuel, MV.flyFuel * MV.wrRefuel); S.flyGl = Math.max(S.flyGl, MV.flyGlide * MV.wrRefuel); S.flyUsed = false;      // touching a wall gives half the jets back
+    S.stepAcc = 0.9; FEEL.wall(wallSide(n)); sfxMove('land', 0.6, 1.25); sfxMove('cloth', 0.6); FFX.kick(man.position, n, 6); PAD.pulse(0.35, 0.3, 90); return; } }
+const wallSide = (n) => n.x * Math.cos(S.yaw) - n.z * Math.sin(S.yaw);                             // +1 = the wall is on your right, -1 = left, fades as you look away
+function endWall() { const R = S.wr; if (!R) return; S.wr = null; S.wrLast = { n: R.n, p: R.p, y: R.y0 }; S.wrT = S.time; S.wrC = R; S.jumped = true; }
+function wallStep(R, dt, wd) { R.t += dt; const g = Math.max(0, (R.t - MV.wrGrip) / (MV.wrT - MV.wrGrip)), a = moveAxes();
+  R.v = R.v < MV.wrSpeed ? Math.min(MV.wrSpeed, R.v + MV.wrAccel * dt) : Math.max(MV.wrSpeed, R.v - MV.wrDrag * dt);
+  S.vy = THREE.MathUtils.damp(S.vy, g ? MV.wrRise + (MV.wrSag - MV.wrRise) * g * g * (3 - 2 * g) : MV.wrRise, 7, dt); if (S.vy > 0 && R.top - man.position.y < 1.4) S.vy = 0;   // never carried over the top edge
+  S.vel.x = R.dx * R.v; S.vel.z = R.dz * R.v;
+  if (R.t >= MV.wrT || S.dead || a[0] <= 0 || wd.x * R.dx + wd.z * R.dz < -0.1 || wd.x * R.n.x + wd.z * R.n.z > 0.8) { endWall(); S.vel.x += R.n.x * 1.2; S.vel.z += R.n.z * 1.2; } }
+function wallHug(dt) { const R = S.wr, p = man.position, al = S.vel.x * R.dx + S.vel.z * R.dz; if (al < R.v * 0.4) { endWall(); return; }        // ran into something
+  const w = wallAt(R.n, p.x, p.z, MV.wrReach + 0.3, true), a = wallAt(R.n, p.x + R.dx * 0.55, p.z + R.dz * 0.55, MV.wrReach, false);              // look ahead: ledges and pillars up to ~40 cm are stepped around
+  if (!w) { R.lost += dt; if (R.lost > 0.07) endWall(); return; } R.lost = 0; R.top = w.b.max.y; R.p = planeOf(R.n, w.d);
+  const d = MV.wrGap - Math.min(w.d, a ? a.d : 9), m = Math.sign(d) * Math.min(Math.abs(d), 7 * dt); p.x += R.n.x * m; p.z += R.n.z * m; }
+function wallJump() { const R = S.wr || S.wrC; endWall(); S.wrC = null; const wd = moveDir(), u = R.t / MV.wrT, k = R.t < 0.16 ? MV.wrKick : u > 0.8 && u < 1 ? MV.wrLate : 0, v = Math.min(R.v + k, MV.wrMax + 1), n = R.n;
+  S.vel.set(R.dx * v + n.x * MV.wrJumpOut, 0, R.dz * v + n.z * MV.wrJumpOut); if (wd) { S.vel.x += wd.x * 0.8; S.vel.z += wd.z * 0.8; }                // instant kick or last-moment jump = small speed bonus
+  S.vy = MV.wrJumpUp; S.airborne = true; S.airT = 0; S.jumped = true; S.jumpT = S.time; S.wrJ = (S.wrJ || 0) + 1; FEEL.bounce(wallSide(n)); sfxMove('jump', 1.15, 0.95); sfxMove('step', 1.2, 0.9); sfxMove('cloth', 0.5); FFX.kick(man.position, n, 12); PAD.pulse(0.5, 0.35, 110); }
+// view leans away from a wall you are about to reach (starts before contact)
+function wallSense(dt) { let to = 0; if (S.wr) to = wallSide(S.wr.n); else if (S.airborne && !S.mantle && !S.climbing && !S.dead && moveAxes()[0] > 0 && hsp() > MV.wrMin && man.position.y - groundAt(man.position.x, man.position.z, man.position.y) > MV.wrHigh)
+    for (const n of WN) { const s = wallSide(n), into = -(S.vel.x * n.x + S.vel.z * n.z); if (Math.abs(s) < 0.7 || into < 0.6) continue; const w = wallAt(n, man.position.x, man.position.z, 0.32 + into * 0.3, true); if (w && !(S.wrLast && S.wrLast.n === n && Math.abs(S.wrLast.p - planeOf(n, w.d)) < 0.6 && man.position.y > S.wrLast.y - 0.6)) to = s * 0.55 * (1 - Math.max(0, w.d - 0.4) / (into * 0.3)); }
+  S.wrPre = THREE.MathUtils.damp(S.wrPre, THREE.MathUtils.clamp(to, -1, 1), S.wr ? 11 : 8, dt); S.wrW = THREE.MathUtils.damp(S.wrW, S.wr ? 1 : 0, S.wr ? 13 : 9, dt); if (S.wr) S.wrV = S.wr; }
+// third-person body: hips lean off the wall round the running line (feet to the wall, head out) and turn into the run; the free hand slides along a wall on the left
+const WPB = ['mixamorigHips', 'mixamorigSpine', 'mixamorigSpine1', 'mixamorigSpine2', 'mixamorigLeftArm', 'mixamorigLeftForeArm', 'mixamorigLeftHand', ...['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'].flatMap((f) => [1, 2, 3].map((i) => 'mixamorigLeftHand' + f + i))]; let WPS = null;
+const _wax = new THREE.Vector3(), _wq = new THREE.Quaternion(), _wt = new THREE.Vector3();
+function wallUndo() { if (!WPS) return; for (const [b, q] of WPS) b.quaternion.copy(q); WPS = null; }
+function wallPose() { const w = S.wrW, R = S.wrV; if (w < 0.01 || !R || S.fp) return; WPS = WPB.filter((n) => bones[n]).map((n) => [bones[n], bones[n].quaternion.clone()]); man.updateMatrixWorld(true);
+  let dy = Math.atan2(R.dx, R.dz) - man.rotation.y; dy = THREE.MathUtils.clamp(Math.atan2(Math.sin(dy), Math.cos(dy)), -0.9, 0.9);
+  rotWorld(bones.mixamorigHips, _wq.setFromAxisAngle(Y_UP, dy * w)); _wax.set(R.dx, 0, R.dz); const s = Math.sign(R.dz * -R.n.x + R.dx * R.n.z) || 1;      // sign that tips the head toward n
+  rotWorld(bones.mixamorigHips, _wq.setFromAxisAngle(_wax, s * 0.36 * w)); rotWorld(bones.mixamorigSpine, _wq.setFromAxisAngle(_wax, -s * 0.1 * w)); rotWorld(bones.mixamorigSpine1, _wq.setFromAxisAngle(_wax, -s * 0.08 * w)); }
+const wallHandOn = () => !!(S.wr && -wallSide(S.wr.n) > 0.45 && !aiming() && !S.trigger && !S.busy && !S.one); S.wrH = 0;
+function palmTo(B, wrist, up, thumb, k) { const p = (n) => B[wrist + n].getWorldPosition(new THREE.Vector3()), h = B[wrist], a = p('Middle1').sub(h.getWorldPosition(new THREE.Vector3())).normalize(), b = p('Index1').sub(p('Pinky1')); b.addScaledVector(a, -b.dot(a)).normalize();
+  const u = up.clone().normalize(), t = thumb.clone().addScaledVector(u, -thumb.dot(u)).normalize(), m = (x, y) => new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y)), q = new THREE.Quaternion().setFromRotationMatrix(m(u, t).multiply(m(a, b).transpose()));
+  rotWorld(h, new THREE.Quaternion().slerp(q, k)); }
+window.__palmTo = palmTo;
+function wallHand() { const w = S.wrH * S.wrW, R = S.wrV; if (w < 0.01 || !R || S.fp) return; const p = man.position, ph = (S.phase || 0) * Math.PI * 2;
+  _wt.set(p.x, p.y + 1.52 + 0.05 * Math.sin(ph), p.z).addScaledVector(_wax.set(R.dx, 0, R.dz), 0.34 + 0.07 * Math.cos(ph)).addScaledVector(R.n, 0.05 - MV.wrGap); twoBoneIK(bones.mixamorigLeftArm, bones.mixamorigLeftForeArm, bones.mixamorigLeftHand, _wt, w);
+  palmTo(bones, 'mixamorigLeftHand', new THREE.Vector3(R.dx * 0.5, 1, R.dz * 0.5), new THREE.Vector3(R.dx, 0, R.dz), w); man.updateMatrixWorld(true); }
+function apexMove(dt, wd, ws) { const preX = S.vel.x, preZ = S.vel.z, preS = Math.hypot(preX, preZ);
   if (S.mantle) { const M = S.mantle; M.t += dt; if (S.sgReq && M.t / M.T >= 1 - MV.sgWin) { S.sgReq = false; superglide(); return; } const u = Math.min(1, M.t / M.T), up = Math.min(1, u / 0.7), fw = Math.max(0, (u - 0.45) / 0.55);
     man.position.set(M.a.x + (M.b.x - M.a.x) * fw, M.a.y + (M.b.y - M.a.y) * (1 - (1 - up) ** 2), M.a.z + (M.b.z - M.a.z) * fw);
-    if (u >= 1) { S.mantle = null; S.airborne = false; endFly(true); refuel(); S.sgReq = false; S.vy = 0; S.gT = 0; S.climbT = 0; S.climbUsed = false; S.land = J.landT * 0.5;
-      S.vel.set(M.d.x * MV.walk * 0.6, 0, M.d.z * MV.walk * 0.6); sfxMove('land', 0.7); }
+    if (u >= 1) { S.mantle = null; S.wr = null; S.wrLast = null; S.wrC = null; S.airborne = false; endFly(true); refuel(); S.sgReq = false; S.vy = 0; S.gT = 0; S.climbT = 0; S.climbUsed = false; S.land = J.landT * 0.5;
+      { const o = moveAxes()[0] > 0 ? M.out : MV.walk * 0.6; S.vel.set(M.d.x * o, 0, M.d.z * o); } S.landAt = S.time; S.fatigue = false; sfxMove('land', 0.7); }
     return; }
   if (ws > 0 && !S.airborne && S.move === 'normal') S.wishV = ws;
   if (S.airborne) {
     const F = S.fly;
-    if (wd.lengthSq() && !S.climbing) { if (!F) accelerate(wd, S.wishV || MV.walk, MV.airAccel, dt, MV.airCap); }
+    if (wd.lengthSq() && !S.climbing && !S.wr) { if (!F) accelerate(wd, S.wishV || MV.walk, MV.airAccel, dt, MV.airCap); }
     S.airT += dt; S.flySoft = Math.max(0, (S.flySoft || 0) - dt);
-    const vy0 = S.vy; if (F) flyStep(F, dt, wd); else S.vy -= MV.grav * (1 - 0.65 * S.flySoft / MV.flySoft) * dt;   // a cut flight hangs for a beat before gravity takes over
+    const vy0 = S.vy; if (F) flyStep(F, dt, wd); else if (S.wr) wallStep(S.wr, dt, wd); else S.vy -= MV.grav * (1 - 0.65 * S.flySoft / MV.flySoft) * dt;   // a cut flight hangs for a beat before gravity takes over
     man.position.y += (F ? S.vy : (vy0 + S.vy) / 2) * dt;                                        // midpoint: same arc at 30 and 144 fps
     const g = groundAt(man.position.x, man.position.z, man.position.y);
     if (man.position.y <= g && S.vy < 0) { const fell = -S.vy, wasFly = !!S.fly || (S.time - (S.flyEndT ?? -9)) < 1.2;
-      man.position.y = g; S.vy = 0; S.airborne = false; S.gT = 0; S.climbing = false; S.climbT = 0; S.climbUsed = false; endFly(true); refuel();
+      man.position.y = g; S.vy = 0; S.airborne = false; S.gT = 0; S.climbing = false; S.climbT = 0; S.climbUsed = false; endFly(true); refuel(); S.wr = null; S.wrLast = null; S.wrC = null;
       const hard = Math.min(1, fell / 13); sfxMove('land', 0.45 + 0.85 * hard, 1.08 - 0.2 * hard); FEEL.land(fell); PAD.land(fell); S.landK = THREE.MathUtils.clamp(fell / 10, 0.3, 1); S.landAt = S.time; S.fatigue = !!S.jumped;
       if (wasFly) sfxMove('fly_land', 0.35 + 0.5 * hard); if (fell > 5) FFX.land(man.position, hard);
       if (S.time - (S.jbufT ?? -9) <= MV.jbuf && !S.dead) { S.jbufT = -9; S.gT = 0; jump(); }       // buffered jump: lands and leaves on the same frame
@@ -1299,25 +1355,30 @@ function apexMove(dt, wd, ws) {
     S.gT = (S.gT || 0) + dt;
     if (S.move === 'slide') {
       S.moveT += dt; friction(0.12 + (MV.slideFric - 0.12) * THREE.MathUtils.smoothstep(S.moveT, MV.slideFlat * 0.7, MV.slideFlat + 0.45), dt);   // glides, then bites progressively (no kink)
-      if (wd.lengthSq()) accelerate(wd, MV.crouch, MV.slideSteer, dt, 1.0);
+      if (wd.lengthSq()) { const sp = hsp(), c = (S.vel.x * wd.x + S.vel.z * wd.z) / (sp || 1);
+        if (sp > MV.crouch && c > 0.2 && c < 0.9999) { const cr = S.vel.z * wd.x - S.vel.x * wd.z, an = Math.sign(cr) * Math.min(Math.acos(Math.min(1, c)), MV.carve * dt), cs = Math.cos(an), sn = Math.sin(an), x = S.vel.x; S.vel.x = x * cs + S.vel.z * sn; S.vel.z = S.vel.z * cs - x * sn; }   // carves without losing speed
+        else accelerate(wd, MV.crouch, MV.slideSteer, dt, 1.0); }
+      if (keys.ShiftLeft && !crouchHeld() && moveAxes()[0] > 0 && !S.ads && !S.trigger && S.moveT > 0.35 && hsp() < MV.slideOut) { S.move = 'normal'; S.crouch = false; }   // sprint held: rises straight into the run
       if (hsp() < MV.crouch * 1.05) { S.move = 'normal'; S.crouch = true; S.ck = 1; }   // already low: settle straight into the crouch, never half-stand first
     } else {
-      if (S.gT > 1.5 / 60) friction(MV.friction, dt);
+      if (S.gT > 1.5 / 60) friction(MV.friction * (S.time - (S.landAt ?? -9) < MV.carryT && ws > 0 && hsp() > MV.sprint * 0.9 && S.vel.x * wd.x + S.vel.z * wd.z > 0.5 * hsp() ? MV.carryK : 1), dt);   // a landing at speed rolls on for a beat instead of braking
       if (ws > 0) accelerate(wd, ws, MV.accel, dt);
     }
     if (S.land > 0) S.land = Math.max(0, S.land - dt);
   }
   let hit = null; for (let n = Math.max(1, Math.ceil(hsp() * dt / 0.22)), i = 0; i < n; i++) { man.position.x += S.vel.x * dt / n; man.position.z += S.vel.z * dt / n; hit = collide() || hit; }   // short steps: a dash can never skip through a thin wall
   if (hit && S.fly && S.fly.dash) { const D = S.fly.dash; D.x = S.vel.x / D.v; D.z = S.vel.z / D.v; if (Math.hypot(D.x, D.z) < 0.25) { S.fly.dash = null; SHK.a = Math.max(SHK.a, 0.012); PAD.pulse(0.6, 0.3, 120); } }      // slides along the wall, or stops dead on a flat hit
+  if (S.wr) wallHug(dt); else if (S.airborne && !S.mantle) tryWall(preX, preZ, wd);
   S.climbing = false;
   if (!S.airborne) { const g = groundAt(man.position.x, man.position.z, man.position.y);
-    if (g < man.position.y - 0.06) { S.airborne = true; S.vy = 0; S.airT = 0; S.coyoteT = S.time; S.jumped = false; if (S.move === 'slide') S.move = 'normal'; }   // walked / slid off an edge
-    else { const st = g - man.position.y; if (Math.abs(st) > 0.03 && Math.abs(st) < 0.6) S.stepY = THREE.MathUtils.clamp((S.stepY || 0) - st, -0.6, 0.6); man.position.y = g; } }                                                                                          // step up onto low boxes
-  else if (hit && (keys.KeyW || (PAD && PAD.f > 0)) && !S.dead) {
+    if (g < man.position.y - MV.step - 0.02) { S.airborne = true; S.vy = 0; S.airT = 0; S.coyoteT = S.time; S.jumped = false; if (S.move === 'slide') S.move = 'normal'; }   // walked / slid off an edge
+    else { const st = g - man.position.y; if (st < -0.06 && S.move === 'slide') { const sp = hsp(), ns = Math.min(Math.max(sp, 13), Math.sqrt(sp * sp - 2 * MV.stepGain * st)); if (sp > 1) S.vel.multiplyScalar(ns / sp); }      // sliding down steps picks up speed
+      if (Math.abs(st) > 0.03 && Math.abs(st) < 0.6) S.stepY = THREE.MathUtils.clamp((S.stepY || 0) - st, -0.6, 0.6); man.position.y = g; } }                                                                                          // step up onto low boxes
+  else if (hit && !(S.wr && hit.n.dot(S.wr.n) > 0.9) && (keys.KeyW || (PAD && PAD.f > 0)) && !S.dead) {
     const fwd = new THREE.Vector3(Math.sin(S.yaw), 0, Math.cos(S.yaw)), facing = -fwd.dot(hit.n), rel = hit.b.max.y - man.position.y;
     if (facing > 0.7) {
-      if (rel <= MV.mantleReach && rel > MV.step) startMantle(hit);
-      else if (!S.climbUsed && S.vy > -3) { S.climbT = (S.climbT || 0) + dt; S.vy = MV.climbV; S.climbing = true; S.wallT = S.time; S.wallN = hit.n.clone(); if (S.fly) endFly(true);
+      if (rel <= MV.mantleReach && rel > MV.step) startMantle(hit, preS);
+      else if (!S.climbUsed && S.vy > -3) { S.climbT = (S.climbT || 0) + dt; S.vy = MV.climbV; S.climbing = true; endWall(); S.wallT = S.time; S.wallN = hit.n.clone(); if (S.fly) endFly(true);
         if (S.climbT >= MV.climbMax) { S.climbUsed = true; S.vy = Math.min(S.vy, 0.5); } } } }
 }
 function startSlide(air) { if (S.airborne || S.move === 'slide' || S.dead) return; const sp = hsp(); if (sp < (air ? MV.slideAirH : MV.slideMin * 0.97)) return;
@@ -1329,6 +1390,7 @@ function jump() {                              // real jump: physics impulse, mo
   if (S.dead || S.fullAct) return;
   if (S.mantle) { S.sgReq = true; return; }                                                     // superglide: queued until the mantle's last 30%
   if (S.airborne) {
+    if (S.wr || (S.wrC && !S.fly && S.time - (S.wrT ?? -9) <= MV.wrCoyote)) { wallJump(); return; }
     if (S.wallN && !S.mantle && S.time - (S.wallT ?? -9) <= MV.wbWin) { wallBounce(); return; }
     if (S.fly) { if (S.fly.t > 0.12) endFly(false); return; }                                      // second tap cuts the flight
     if (!S.jumped && S.time - (S.coyoteT ?? -9) <= MV.coyote && !S.fly) { S.coyoteT = -9; }      // coyote time: still counts as a ground jump
@@ -1347,7 +1409,7 @@ function wallBounce() {                        // Apex wall bounce: jump out of 
 // keyboard first; a controller gives the nearest of the eight leg directions (0, 1), the exact travel direction (2, 3) and how far the stick is pushed (4)
 function moveAxes() { const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0); return f || r || !PAD || !PAD.mag ? [f, r, f, r, 1] : [PAD.f, PAD.r, PAD.vy, PAD.vx, PAD.mag]; }
 function lurch() {                             // fresh direction press within 0.4 s of a jump: bends the momentum toward it (full strength 0.2 s, then fades)
-  const t = S.time - (S.jumpT ?? -9), sp = hsp(); if (!S.airborne || S.fly || S.climbing || S.mantle || t > MV.lurEnd || sp < 1 || sp > 30) return; const d = moveDir(); if (!d) return;
+  const t = S.time - (S.jumpT ?? -9), sp = hsp(); if (!S.airborne || S.fly || S.wr || S.climbing || S.mantle || t > MV.lurEnd || sp < 1 || sp > 30) return; const d = moveDir(); if (!d) return;
   const k = MV.lurK * Math.min(1, (MV.lurEnd - t) / (MV.lurEnd - MV.lurFull)), x = S.vel.x / sp + d.x * k, z = S.vel.z / sp + d.z * k, l = Math.hypot(x, z); if (l < 0.05) return;
   const turn = 1 - (x * S.vel.x + z * S.vel.z) / (l * sp), ns = sp * (1 - MV.lurLoss * k - 0.25 * Math.max(0, turn - 0.6)); S.vel.x = x / l * ns; S.vel.z = z / l * ns;
   FEEL.lurch((-d.x * Math.cos(S.yaw) + d.z * Math.sin(S.yaw)) * k); sfxMove('cloth', 0.35 * k, 1.15); }
@@ -1399,7 +1461,7 @@ const FPB = ['mixamorigHips', 'mixamorigSpine', 'mixamorigLeftUpLeg', 'mixamorig
 function flyUndo() { if (!FP_.u) return; for (const [b, q] of FP_.u) b.quaternion.copy(q); FP_.u = null; }
 function flyPose(dt) {
   const D = THREE.MathUtils.damp, yaw = man.rotation.y, sy = Math.sin(yaw), cy = Math.cos(yaw), f = S.vel.x * sy + S.vel.z * cy, r = -S.vel.x * cy + S.vel.z * sy, F = S.fly;
-  const on = S.airborne && !S.climbing && !S.mantle && !S.dead; FP_.w = D(FP_.w, on ? (F ? 1 : 0.45) : 0, on ? 9 : 14, dt); FP_.fl = D(FP_.fl, F ? 1 : 0, 6, dt); FP_.t += dt;
+  const on = S.airborne && !S.wr && !S.climbing && !S.mantle && !S.dead; FP_.w = D(FP_.w, on ? (F ? 1 : 0.45) : 0, on ? 9 : 14, dt); FP_.fl = D(FP_.fl, F ? 1 : 0, 6, dt); FP_.t += dt;
   const af = dt ? (f - FP_.pf) / dt : 0, as = dt ? (r - FP_.ps) / dt : 0; FP_.pf = f; FP_.ps = r;
   const dk = F && F.dash ? 1 : 0;
   FP_.lf = D(FP_.lf, THREE.MathUtils.clamp(f * 0.03 + THREE.MathUtils.clamp(af, -14, 14) * 0.012, -0.3 - 0.16 * dk, 0.38 + 0.24 * dk), 6 + 12 * dk, dt); FP_.ls = D(FP_.ls, THREE.MathUtils.clamp(r * 0.028 + THREE.MathUtils.clamp(as, -14, 14) * 0.012, -0.32 - 0.2 * dk, 0.32 + 0.2 * dk), 6 + 12 * dk, dt);
@@ -2077,7 +2139,7 @@ function sfx(k) { SFXP(k); }
 
 // ---------------------------------------------------------------- input
 const keys = {};
-function crouchTap() { if (S.fly) airDash(); else if (S.move === 'slide') { S.move = 'normal'; S.crouch = false; } else if (!S.airborne && hsp() >= MV.slideMin * 0.97) startSlide(); else if (S.move === 'normal' && !S.airborne) S.crouch = !S.crouch; }
+function crouchTap() { if (S.wr) { const n = S.wr.n; endWall(); S.wrC = null; S.vel.x += n.x * 1.5; S.vel.z += n.z * 1.5; } else if (S.fly) airDash(); else if (S.move === 'slide') { S.move = 'normal'; S.crouch = false; } else if (!S.airborne && hsp() >= MV.slideMin * 0.97) startSlide(); else if (S.move === 'normal' && !S.airborne) S.crouch = !S.crouch; }
 const wake = () => { if (AC && AC.state === 'suspended') AC.resume().catch(() => {}); };      // a controller press may not start sound in every browser; the first click or key does
 for (const t of ['mousedown', 'keydown']) addEventListener(t, wake, true);
 const gunStep = (n) => { if (ORDER.length) equip(ORDER[(ORDER.indexOf(S.loadWant || S.want || S.gun) + n + ORDER.length * 2) % ORDER.length]); };
@@ -2126,7 +2188,7 @@ function toast(t) { if (!toastEl) { toastEl = document.createElement('div'); toa
 window.__music = music;
 function hud() {
   if (!S.gun) return; const c = GUNS[S.gun];
-  hudEl.innerHTML = `<b>${c.label}</b><span>${S.ammo[S.gun]} / ${c.mag}${S.loadWant ? ' · loading ' + GUNS[S.loadWant].label.split(' — ')[0] : ''}</span><div class=k>${PAD && PAD.on ? PAD.help() + ' · graphics: ' + QUAL : `M: music on/off · , . music volume · I: animation inspector · 1-9 0 - / Q E / wheel: weapon (wheel while aiming: zoom level) · LMB fire${c.auto ? ' (hold)' : ''} · RMB aim · R reload · WASD move · Shift sprint (any direction) · C crouch / slide while sprinting · Space jump · Space again in the air: FLY (hold = fly while held, tap = on / off, floats when empty, lands = refill) · C or Shift while flying: AIR DASH in the direction you move (burns half the jet meter) · Space while climbing: wall bounce · new direction right after a jump: lurch · jump at the top of a mantle: superglide · jump into a ledge + W: mantle · W into a wall in the air: climb · H hit · K die/get up · V first/third person · F inspect (first person) · F2 developer tools · G graphics: ${QUAL}`}</div><div class=k>arms: ${S.upperAct ? S.upperAct.getClip().name.replace('_up', '') : ''} | ${S.vel.length().toFixed(1)} m/s</div>`;
+  hudEl.innerHTML = `<b>${c.label}</b><span>${S.ammo[S.gun]} / ${c.mag}${S.loadWant ? ' · loading ' + GUNS[S.loadWant].label.split(' — ')[0] : ''}</span><div class=k>${PAD && PAD.on ? PAD.help() + ' · graphics: ' + QUAL : `M: music on/off · , . music volume · I: animation inspector · 1-9 0 - / Q E / wheel: weapon (wheel while aiming: zoom level) · LMB fire${c.auto ? ' (hold)' : ''} · RMB aim · R reload · WASD move · Shift sprint (any direction) · C crouch / slide while sprinting · Space jump · Space again in the air: FLY (hold = fly while held, tap = on / off, floats when empty, lands = refill) · C or Shift while flying: AIR DASH in the direction you move (burns half the jet meter) · jump at a wall while running along it: WALL RUN (Space = jump off, C = drop) · Space while climbing: wall bounce · new direction right after a jump: lurch · jump at the top of a mantle: superglide · jump into a ledge + W: mantle · W into a wall in the air: climb · H hit · K die/get up · V first/third person · F inspect (first person) · F2 developer tools · G graphics: ${QUAL}`}</div><div class=k>arms: ${S.upperAct ? S.upperAct.getClip().name.replace('_up', '') : ''} | ${S.vel.length().toFixed(1)} m/s</div>`;
 }
 
 // ---------------------------------------------------------------- loop
@@ -2168,9 +2230,9 @@ function step(dt) {
   if (INS.on) { inspectorFrame(dt); man.visible = true; draw(); drawEnd(); return; }
   S.time += dt; for (let i = S.timers.length - 1; i >= 0; i--) if (S.time >= S.timers[i][0]) { const res = S.timers[i][1]; S.timers.splice(i, 1); res(); }
   const [f, r, mf, mr, mk] = moveAxes();
-  if (S.dead || S.fullAct) { shoulderUndo(); slideUndo(); S.vel.multiplyScalar(Math.exp(-dt * 8)); locomotion(dt, 0, 0); blend(dt); mixer.update(dt); placeHolstered(); enforceGun(); draw(); drawEnd(); return; }
+  if (S.dead || S.fullAct) { S.wr = null; S.wrW = 0; wallUndo(); shoulderUndo(); slideUndo(); S.vel.multiplyScalar(Math.exp(-dt * 8)); locomotion(dt, 0, 0); blend(dt); mixer.update(dt); placeHolstered(); enforceGun(); draw(); drawEnd(); return; }
   const moving = f || r;
-  const sprint = S.move === 'normal' && !S.fly && keys.ShiftLeft && f > 0 && !S.ads && !S.crouch && !(S.trigger && S.gun) && !(performance.now() / 1000 < (S.noSprint || 0));
+  const sprint = S.move === 'normal' && !S.fly && !S.wr && keys.ShiftLeft && f > 0 && !S.ads && !S.crouch && !(S.trigger && S.gun) && !(performance.now() / 1000 < (S.noSprint || 0));
   S.sprintFwd = f > 0 && !r;
   if (sprint !== S.sprint) { S.sprint = sprint; if (sprint) S.ads = false; }
   const fw = new THREE.Vector3(Math.sin(S.yaw), 0, Math.cos(S.yaw)), rt = new THREE.Vector3(-Math.cos(S.yaw), 0, Math.sin(S.yaw));
@@ -2181,14 +2243,15 @@ function step(dt) {
   apexMove(dt, dir, moving ? speed * (S.sprint ? 1 : mk) : 0);
   if (S.time - (S.bloomT || 0) > 0.12) S.bloom = Math.max(0, (S.bloom || 0) - dt * 2.5);
   if (S.trigger && S.gun && GUNS[S.gun].auto) fire();
-  climbUndo(); flyUndo(); slideUndo(); shoulderUndo();
+  climbUndo(); wallUndo(); flyUndo(); slideUndo(); shoulderUndo();
   blend(dt);
   mixer.update(dt); shoulderSave();
-  if (S.airborne) {                                         // physics owns the height: keep the clip's hips from adding its own rise
+  if (S.airborne && !S.wr) {                                // physics owns the height: keep the clip's hips from adding its own rise
     const h = bones.mixamorigHips; man.updateMatrixWorld(true); const wp = h.getWorldPosition(new THREE.Vector3());
     const dy = wp.y - (man.position.y + 0.93); if (dy > 0) { wp.y -= dy; h.position.copy(h.parent.worldToLocal(wp)); h.updateMatrixWorld(true); }
   }
   if (!S.fp || FP_.w > 0.01) flyPose(dt);
+  wallSense(dt); wallPose(); S.wrH = THREE.MathUtils.damp(S.wrH, wallHandOn() ? 1 : 0, wallHandOn() ? 12 : 16, dt);
   procFrame();
   S.cfix = THREE.MathUtils.damp(S.cfix, S.cfixT, 10, dt); cfDt = dt; slideLegs(dt);
   chestFix(Math.max(S.cfix, S.slW || 0), S.one ? S.one.getClip().name.replace('_up', '') : S.poseName);
@@ -2198,7 +2261,7 @@ function step(dt) {
   hW = THREE.MathUtils.damp(hW, handTarget(), 30, dt);
   applyGrips(dt, S.upperAct && S.upperAct.getClip().name, S.upperAct);
   aimAtCrosshair(dt);
-  recoil();
+  recoil(); wallHand();
   placeHolstered();
   enforceGun();
   // fx
@@ -2215,6 +2278,7 @@ function step(dt) {
     const sp = Math.hypot(S.vel.x, S.vel.z), grounded = !S.airborne && S.move !== 'slide' && !S.climbing && !S.dead;
     if (grounded && sp > 0.6) { S.stepAcc = (S.stepAcc || 0) + sp * dt; const stride = S.crouch ? 0.82 : S.sprint ? 1.85 : 1.36;
       if (S.stepAcc >= stride) { S.stepAcc = 0; if (S.crouch) sfxMove('crouchstep', 0.6); else { sfxMove('step', S.sprint ? 1.15 : 0.85); if (S.sprint || Math.random() < 0.3) sfxMove('gear', S.sprint ? 1 : 0.5); } } }
+    else if (S.wr) { S.stepAcc += sp * dt; if (S.stepAcc >= 2.05) { S.stepAcc = 0; sfxMove('step', 1.15, 1.06); sfxMove('gear', 0.7); FFX.kick(man.position, S.wr.n, 3); PAD.pulse(0.1, 0.18, 40); } }
     else if (!grounded) S.stepAcc = 0.9;
     if (!!S.crouch !== !!S.wasCrouch) { S.wasCrouch = !!S.crouch; if (grounded) sfxMove('crouch', 0.8); } }
   if (S.heat > 0 && S.gun && !GUNS[S.gun].beam) { if (S.time - (S.heatT || 0) > 0.25) { S.heat = Math.max(0, S.heat - dt * 1.2); if (S.heat > 2.5 && Math.random() < dt * 9) GFX.wisp(scene, beamStart(S.gun, new THREE.Vector3())); } }
@@ -2226,7 +2290,7 @@ function step(dt) {
   for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.t += dt; s.v.y -= 9.8 * dt; s.m.position.addScaledVector(s.v, dt); s.m.scale.setScalar(Math.max(0.01, 1 - s.t * 3)); if (s.t > 0.35) { scene.remove(s.m); sparks.splice(i, 1); } }
   for (const t of targets) if (t.userData.hit > 0) { t.userData.hit = Math.max(0, t.userData.hit - dt * 3); t.rotation.x = -t.userData.hit * 0.5; }
   // camera
-  const FL_ = FEEL.tick(dt, { right: -S.vel.x * Math.cos(S.yaw) + S.vel.z * Math.sin(S.yaw), vy: S.vy, air: S.airborne && !S.climbing && !S.mantle, sliding: S.move === 'slide', flying: !!S.fly, floating: !!(S.fly && S.fly.out), ads: S.fp && fp && fp.state ? fp.state.ads : S.ads ? 1 : 0 });
+  const FL_ = FEEL.tick(dt, { right: -S.vel.x * Math.cos(S.yaw) + S.vel.z * Math.sin(S.yaw), vy: S.vy, air: S.airborne && !S.wr && !S.climbing && !S.mantle, wall: S.wrPre, sliding: S.move === 'slide', flying: !!S.fly, floating: !!(S.fly && S.fly.out), ads: S.fp && fp && fp.state ? fp.state.ads : S.ads ? 1 : 0 });
   if (S.fp && fp) {                                       // first person: steady eye at the body (no head-bone jitter) + recoil kick
     S.eyeH = THREE.MathUtils.damp(S.eyeH || 1.62, S.move === 'slide' ? 0.95 : 1.62 - 0.47 * (S.ck || 0), 16, dt);
     const cb = fp.cam || { y: 0, roll: 0 };                 // footstep head bob / sprint roll from the viewmodel (subtle)
@@ -2240,7 +2304,7 @@ function step(dt) {
     const dist = (S.ads ? 1.25 : 1.9) + S.tpD, sh = S.ads ? -0.5 : -0.62;   // negative = camera over the RIGHT shoulder (gun side)
     const fw = new THREE.Vector3(Math.sin(S.yaw) * Math.cos(S.pitch), Math.sin(S.pitch), Math.cos(S.yaw) * Math.cos(S.pitch));
     const rt = new THREE.Vector3(-Math.cos(S.yaw), 0, Math.sin(S.yaw));
-    camPos.copy(man.position).add(new THREE.Vector3(0, (S.move === 'slide' ? 1.05 : 1.66 - 0.46 * (S.ck || 0)) + S.tpY + FL_.y * 0.8, 0)).addScaledVector(fw, -dist).addScaledVector(rt, -sh);
+    camPos.copy(man.position).add(new THREE.Vector3(0, (S.move === 'slide' ? 1.05 : 1.66 - 0.46 * (S.ck || 0)) + S.tpY + FL_.y * 0.8, 0)).addScaledVector(fw, -dist)  .addScaledVector(rt, -sh * (1 - 1.75 * (S.wrS = THREE.MathUtils.damp(S.wrS || 0, S.wr ? Math.max(0, wallSide(S.wr.n)) : 0, 7, dt))));   // wall on the right: the camera swaps shoulders instead of diving into it
     if (CITY) { const hd = _shR.set(man.position.x, man.position.y + 1.6, man.position.z), dv = camPos.clone().sub(hd), L = dv.length(), h = CITY.cast(hd, dv.divideScalar(L), 0, L + 0.25); if (h) camPos.copy(hd).addScaledVector(dv, Math.max(0.35, h.t - 0.25)); }   // camera never goes through a wall
     camera.position.lerp(camPos, 1 - Math.exp(-dt * 18)); camLook.copy(camera.position).add(fw); camera.lookAt(camLook); camera.rotateZ(FL_.roll * 0.5); camera.near = 0.05;
   }
