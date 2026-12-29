@@ -30,7 +30,7 @@ for n in os.listdir(OUT+'/p'):
     if n not in keep: os.remove(f'{OUT}/p/{n}')
 json.dump(X,open(OUT+'/vfs_index.json','w'),separators=(',',':'))
 open('anim.js','wb').write(open(DIST+'/anim.js','rb').read())      # always the current build
-for n in ('index.html','anim.js','vfs.js'): open(f'{OUT}/{n}','wb').write(open(n,'rb').read())
+for n in ('index.html','anim.js','vfs.js'): open(f'{OUT}/{n}','wb').write(open(n,'rb').read().replace(b'<script>window.__NOBR=true</script>',b'') if n=='index.html' else open(n,'rb').read())     # the public page keeps the battle royale: online matches only work there
 open(OUT+'/.nojekyll','w').close()
 open(OUT+'/README.md','w').write('# Machino Range\n\nPlayable build: https://datraphouse.github.io/machino-range/\n\nBrowser shooting range. Developers: press F2 in the game (or add ?debug to the link) for wireframe, texture and lighting views, collision boxes, free camera, slow motion and performance numbers. This repo only holds the built game; the source is in machino-range-game-source.\n\nSound credits: Free Firearm Sound Library (CC0), Kenney (CC0), OpenGameArt CC0 packs, Sonniss GDC game audio bundles. Character animations: Adobe Mixamo. Assets are part of the game and are not offered for separate reuse.\n')
 # verify every file byte for byte against its source, and against the local game

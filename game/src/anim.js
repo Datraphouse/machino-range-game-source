@@ -22,7 +22,7 @@ import { upgradeOptic } from './optics3d.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { unpackGLB } from './mq.js';
 import { beltInit, beltTick } from './belt.js';
-import { skyEnv, createPost } from './post.js'; import { createHeroes, savedHero, HEROES } from './heroes.js'; import { createPad } from './pad.js'; import { createBR } from './br.js'; import { createMenu } from './menu.js';
+import { skyEnv, createPost } from './post.js'; import { createHeroes, savedHero, HEROES } from './heroes.js'; import { createPad } from './pad.js'; import { createBR, ROSTER } from './br.js'; import { createMenu } from './menu.js';
 
 // a lit screen seen only from its front: keep the triangles facing the way the screen faces (drops the side walls of its cells, so a sight stays clear from behind)
 function frontOnly(g) {
@@ -310,7 +310,8 @@ const GUNS = {
   ran: { label: 'RUSTY AZZ NUKE — scrap rocket launcher', base: 'rifle', bd: 1, anchor: [-679, -122], lt: [-409, -122], muzzle: [0, 0], sight: [-739.1, 142.5], auto: 0, flash: 0.9, mag: 1, fcol: 0xffa040, rate: 1.2, mech: 'none', parts: { Mag: 'mag', Trigger: 'trigger' }, groups: { Tube: 'upper', Casing: 'upper', Armour: 'upper', Decals: 'upper', Lower: 'lower', Grip: 'lower', Fore: 'lower', Truss: 'lower', Straps: 'attach' }, hide: [] },
 };
 const ANCH = { rifle: [8, -32], shotgun: [-8, -40], charge: [-34, -36], revolver: [-30, -45], pistol: [20, -11] };   // pistol: right palm + the (-31, +30) palm->anchor offset measured on rifle and revolver   // base guns' grip points (Blender mm)
-const ORDER = Object.keys(GUNS);
+const BRONLY = !!window.__BRONLY;                                 // battle royale edition: the page sets this and only the island's weapons exist
+const ORDER = Object.keys(GUNS).filter((g) => !BRONLY || ROSTER.includes(g));
 const LOWER = /^mixamorig(Hips|(Left|Right)(UpLeg|Leg|Foot|ToeBase|Toe_End))$/;   // Mixamo skeleton (three strips the ':')
 const SPINE = /^mixamorig(Spine\d?|Neck|Head)$/;
 const FPS = 60;
@@ -2236,7 +2237,7 @@ window.__music = music;
 let hudA = '', hudB = null;
 function hud() {
   if (!S.gun) return; const c = GUNS[S.gun];
-  const h = `<b>${c.label}</b><span>${S.ammo[S.gun]} / ${c.mag}${S.loadWant ? ' · loading ' + GUNS[S.loadWant].label.split(' — ')[0] : ''}</span><div class=k>${PAD && PAD.on ? PAD.help() + ' · graphics: ' + QUAL : `M: music on/off · , . music volume · I: animation inspector · 1-9 0 - / Q E / wheel: weapon (wheel while aiming: zoom level) · LMB fire${c.auto ? ' (hold)' : ''} · RMB aim · R reload · WASD move · Shift sprint (any direction) · C crouch / slide while sprinting · Space jump · Space again in the air: FLY (hold = fly while held, tap = on / off, floats when empty, lands = refill) · C or Shift while flying: AIR DASH in the direction you move (burns half the jet meter) · jump at a wall while running along it: WALL RUN (Space = jump off, C = drop) · Space while climbing: wall bounce · new direction right after a jump: lurch · jump at the top of a mantle: superglide · jump into a ledge + W: mantle · W into a wall in the air: climb · H hit · K die/get up · V melee (in the air: kick) · F inspect · F2 developer tools · G graphics: ${QUAL} · L frame limit: ${LIM || 'off'}`}</div>`;
+  const h = `<b>${c.label}</b><span>${S.ammo[S.gun]} / ${c.mag}${S.loadWant ? ' · loading ' + GUNS[S.loadWant].label.split(' — ')[0] : ''}</span><div class=k>${PAD && PAD.on ? PAD.help() + ' · graphics: ' + QUAL : `M: ambient sound on/off · , . ambient volume · I: animation inspector · 1-9 0 - / Q E / wheel: weapon (wheel while aiming: zoom level) · LMB fire${c.auto ? ' (hold)' : ''} · RMB aim · R reload · WASD move · Shift sprint (any direction) · C crouch / slide while sprinting · Space jump · Space again in the air: FLY (hold = fly while held, tap = on / off, floats when empty, lands = refill) · C or Shift while flying: AIR DASH in the direction you move (burns half the jet meter) · jump at a wall while running along it: WALL RUN (Space = jump off, C = drop) · Space while climbing: wall bounce · new direction right after a jump: lurch · jump at the top of a mantle: superglide · jump into a ledge + W: mantle · W into a wall in the air: climb · H hit · K die/get up · V melee (in the air: kick) · F inspect · F2 developer tools · G graphics: ${QUAL} · L frame limit: ${LIM || 'off'}`}</div>`;
   if (h !== hudA || !hudB || !hudB.isConnected) { hudA = h; hudEl.innerHTML = h + '<div class=k></div>'; hudB = hudEl.lastChild; }   // only touch the page when the text really changed
   const d = `arms: ${S.upperAct ? S.upperAct.getClip().name.replace('_up', '') : ''} | ${S.vel.length().toFixed(1)} m/s`; if (hudB.textContent !== d) hudB.textContent = d;
 }
@@ -2482,7 +2483,7 @@ function wireBR() {
   // what the ambience needs to know: menu or match, where you stand, a roof overhead, and whether the match is nearly over
   music.where(() => { const p = man.position, isl = !!(BR && BR.on), I = ISL, st = isl ? BR.meSt() : ''; let roof = false; if (CITY && CITY.GRID) { const l = CITY.GRID.get((Math.floor(p.x / 8) + 512) * 1024 + Math.floor(p.z / 8) + 512); if (l) for (const b of l) if (!b.pod && b.min.y > p.y + 2 && b.min.y < p.y + 14 && b.min.x < p.x && b.max.x > p.x && b.min.z < p.z && b.max.z > p.z) { roof = true; break; } }
     return { menu: menuOn(), island: isl, x: p.x, y: p.y, z: p.z, sea: I ? I.sea : -99, H: I ? I.height : () => 0, poi: I ? I.poi : {}, fall: st === 'ship' || st === 'fall', inside: roof && st !== 'ship' && st !== 'fall', danger: isl && BR.phase === 'live' && BR.ring && BR.ring.i >= 4 }; });
-  window.__BX = X; BR = window.__br = createBR(X); X.br = BR; MENU = window.__menu = createMenu(X); const q = location.search; if (!/[?&](range|inspect|debug|char|gun|hq|oldmap|nomenu)/.test(q)) MENU.show('main'); }
+  window.__BX = X; BR = window.__br = createBR(X); X.br = BR; MENU = window.__menu = createMenu(X); const q = location.search; if (BRONLY || !/[?&](range|inspect|debug|char|gun|hq|oldmap|nomenu)/.test(q)) MENU.show('main'); }
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); if (fp) fp.resize(w, h); }
 addEventListener('resize', resize); resize();
 // Rebuilt Common guns (v2 models) have new barrel lengths: slide each rig muzzle bone along the bore to the real barrel tip (mm, GLB frame)
