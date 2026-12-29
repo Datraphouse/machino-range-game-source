@@ -2383,6 +2383,7 @@ function step(dt) {
   man.visible = !(S.fp && fp && !window.__cam) && !(window.__cam && window.__cam[6]) && !(brOn() && BR.hideMan) && !(menuOn() && MENU.hideMan);
   if (fp && fp.tpsSight) fp.tpsSight(S.gun);   // rocket launchers: physical side sight on the third-person gun too
   if (fp && !S.fp && window.__fpWas) fp.hide(); window.__fpWas = S.fp;   // leaving first person by ANY path (not just the V key) clears the scope/sight overlay
+  if (menuOn() && MENU.still() && !DBG.on && !window.__cam) return;   // the menu logo covers the whole picture
   if (fp && !fp.props0) { fp.props0 = 1; fp.setProps(createProps(fp.vmScene)); } const fpOn = S.fp && fp && !window.__cam && !(brOn() && BR.gunHidden()); if (fpOn) { camera.updateMatrixWorld(); fp.update(dt, camera); } else if (fp && brOn()) fp.hide();
   draw();
   fireVis();   // fp.update re-hides non-mesh gun children: set the vent-fire copies right before drawing
