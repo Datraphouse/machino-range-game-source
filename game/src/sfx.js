@@ -439,11 +439,10 @@ const MYS = {
     magout: [['out', 1.0, 0.8, 0, 0], ['spin', 1.0, 0.45, 0.06, 0]], rack: [['rack', 1.0, 0.85, 0, 0], ['spin', 0.85, 0.4, 0.1, 0]],
     equip: [['equip', 1.0, 0.6, 0, 0], ['rack', 1.15, 0.35, 0.08, 0]],
     click: [['in', 1.2, 0.7, 0, 0]], drop: [['out', 1.05, 0.85, 0, 0], ['spin', 1.2, 0.35, 0.05, 0]] },
-  tmu: { real: 1, files: { crack: 'wav', tail: 'wav', in: 'wav', out: 'wav', rack: 'wav', equip: 'wav', spin: 'wav' },   // Times Up: crisp pistol crack + clockwork tick layer
-    shot: [['crack', 1.0, 0.9, 0, 0], ['tail', 0.9, 0.5, 0.01, 2800], ['spin', 1.0, 0.25, 0.03, 0]],
-    magout: [['out', 1.0, 0.8, 0, 0]], rack: [['rack', 1.0, 0.85, 0, 0], ['spin', 1.0, 0.4, 0.08, 0]],
-    equip: [['equip', 1.0, 0.6, 0, 0], ['spin', 1.0, 0.45, 0.05, 0]],
-    click: [['in', 1.0, 0.7, 0, 0]], drop: [['out', 1.0, 0.85, 0, 0]] },
+  tmu: { real: 1, files: { crack: 'time_crack.wav', tail: 'time_tail.wav', tick: 'time_tick.wav', in: 'time_in.wav', out: 'time_out.wav', rack: 'time_rack.wav', rewind: 'time_rewind.wav', equip: 'time_equip.wav' },   // Times Up (Sonniss GDC): energy bolt over a revolver crack, real chronometer ticks, chime tail, tape-rewind reload (mktime.py)
+    shot: [['crack', 1.0, 1.0, 0, 0], ['tail', 1.0, 0.22, 0.03, 0], ['tick', 1.0, 0.16, 0.1, 0]],
+    magout: [['out', 1.0, 0.8, 0, 0], ['rewind', 1.0, 0.4, 0.05, 0]], magin: [['in', 1.0, 0.9, 0, 0]], rack: [['rack', 1.0, 0.85, 0, 0]],
+    equip: [['equip', 1.0, 0.65, 0, 0]], click: [['tick', 1.0, 0.6, 0, 0]], drop: [['out', 1.0, 0.85, 0, 0]] },
   nhk: { real: 1, files: { crack: 'wav', tail: 'wav', in: 'wav', out: 'wav', rack: 'wav', equip: 'wav', spin: 'wav' },   // Nighthawk: Gamemaster revolver crack + sniper roll-off tail (scoped .50)
     shot: [['crack', 0.86, 1.0, 0, 0], ['tail', 0.78, 0.6, 0.012, 2200]],
     magout: [['out', 1.0, 0.8, 0, 0], ['spin', 1.0, 0.45, 0.06, 0]], rack: [['rack', 1.0, 0.85, 0, 0], ['spin', 0.85, 0.4, 0.1, 0]],
