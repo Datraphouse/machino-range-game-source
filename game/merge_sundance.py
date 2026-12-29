@@ -29,6 +29,7 @@ P_ = {k: dict(nu=v.shape[1], nv=v.shape[0], r=list(cloth.RECT[k]), p=[round(floa
 def conv(p, f, k, size=2048):
     im = Image.open(p).convert('RGB')
     if k == 'normal' and 'cloth' not in f: q = np.array(im); bad = q[..., 2] < 165; q[bad] = (128, 128, 255); print('normal fixed %.2f%%' % (bad.mean() * 100)); im = Image.fromarray(q)
+    if k == 'color' and '_legs_' in f: q = np.asarray(im, float) / 255; m = q.max(2, keepdims=True); im = Image.fromarray(np.uint8(np.clip(q * (1 + 1.1 * np.exp(-(m / .26)**2)) + .012, 0, 1) * 255))      # the dark shells keep their rust sheen in daylight
     if im.width != size: im = im.resize((size, size), Image.LANCZOS)
     im.save(f, quality={'color': 88, 'normal': 92, 'orm': 84}[k], method=4); print(f, os.path.getsize(f) // 1024, 'KB')
 from concurrent.futures import ThreadPoolExecutor

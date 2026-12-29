@@ -57,22 +57,37 @@ for s in (-1, 1): cords(f'ShOpen{s}', AS, AV, oval(A_(s * 74, .306), .0170, .029
 lk = dict(w=UA)
 def armb(a, d, r): x = .322 + .010 * math.cos(a) + d; return V((x, float(axy(x)) + (float(ay_(x)) + r) * math.sin(a), hz(x) + (float(az_(x)) + r) * math.cos(a)))
 band('ArmbandBase', AS, AV, lambda a: .222 + .010 * math.cos(a), [(-.024, -.002), (-.023, .008), (.023, .008), (.024, -.002)], 'copper', RU, n=44, **lk)
-for i in range(6): tube3(f'Armband{i}_Cord', [armb(2 * pi * j / 40, -.021 + .0084 * i + .003 * math.sin(2 * (2 * pi * j / 40) + i), .0105 + .004 * math.sin(pi * i / 5)) for j in range(40)], .0058, 'copper', RU, 6, closed=True, **lk)
+for i in range(6): tube3(f'Armband{i}_Cord', [armb(2 * pi * j / 48, -.021 + .0084 * i + .0058 * math.sin(2 * (2 * pi * j / 48) + 1.15 * i), .0105 + .004 * math.sin(pi * i / 5) + .0022 * math.cos(2 * (2 * pi * j / 48) + 1.15 * i)) for j in range(48)], .0058, 'amber' if i in (1, 4) else 'copper', RU, 6, closed=True, **lk)
 for i, s in enumerate((-1, 1)):
     cords(f'Lattice{i}', AS, AV, TH([(s * 88, .345), (s * 50, .352), (s * 14, .368), (-s * 14, .384), (-s * 22, .398)]), 2, .0046, .0026, 'silver', RU, lift=.002, **lk); cords(f'LatticeO{i}', AS, AV, oval(A_(s * 42, .372), .0150, .0200, 0, 16), 2, .0042, .0024, 'silver', RU, 0, True, lift=.0035, **lk)
-# flower: faceted crystal petals glow, silver stem cup
-def crystal(nm, c, n, r, h, seed, petals=15):
-    n = V(n).normalized(); x = n.cross(V((0, 1, .2))).normalized(); y = n.cross(x); random.seed(seed); vs, fs = [], []
-    for ring_, (k, rr, hh, op) in enumerate(((petals, 1.0, .10, .55), (petals - 3, .74, .34, .46), (max(5, petals - 7), .46, .62, .40))):
+# flower: layered glowing petals (uv.x = base to rim, uv.y = 1 for the dark seeds; the game's glow shader reads both), silver leaves underneath
+def petal(c, n, d, R, tilt, wmax, curl, nu=6, nv=6, pt=.0):
+    t = d.cross(n).normalized(); G_ = []
+    for j in range(nv + 1):
+        s = j / nv; a = tilt * (1 - curl * s * s); r = R * (.10 + .90 * s); W_ = wmax * R * (math.sin(pi * min(1, .10 + .78 * s**.8))**.6 if pt == 0 else math.sin(pi * (.12 + .88 * s))**.8 + .02); row = []
+        for i in range(nu + 1): w = 2 * i / nu - 1; row.append(c + d * (r * math.cos(a) - .10 * R * w * w * s) + n * (r * math.sin(a) + .16 * R * w * w * (1 - .4 * s)) + t * W_ * w)
+        G_.append(row)
+    return G_
+def bloom(nm, c, n, r, seed, rings, seeds=5):
+    n = V(n).normalized(); x = n.cross(V((0, 1, .2))).normalized(); y = n.cross(x); random.seed(seed); vs, fs, uv = [], [], []; o0 = random.random()
+    for q, (k, rr, tl, cu, wm, up) in enumerate(rings):
         for i in range(k):
-            a = 2 * pi * (i + .5 * ring_ + random.uniform(-.12, .12)) / k; d = x * math.cos(a) + y * math.sin(a); t = d.cross(n); R_ = r * rr * random.uniform(.88, 1.12); w_ = 1.25 * R_ * math.sin(pi / k); o = len(vs)
-            vs += [c + d * R_ * .18 + n * h * hh * .3, c + d * R_ * .68 + t * w_ + n * h * hh, c + d * R_ * .96 + n * h * (hh + op * .8), c + d * R_ * .68 - t * w_ + n * h * hh, c + d * R_ * .62 + n * h * (hh + .30), c + d * R_ * .60 + n * h * (hh - .22)]
-            fs += [(o, o + 1, o + 4), (o + 1, o + 2, o + 4), (o + 2, o + 3, o + 4), (o + 3, o, o + 4), (o + 1, o, o + 5), (o + 2, o + 1, o + 5), (o + 3, o + 2, o + 5), (o, o + 3, o + 5)]
-    o = len(vs); k = 7; vs += [c + (x * math.cos(2 * pi * i / k) + y * math.sin(2 * pi * i / k)) * r * .24 + n * h * .70 for i in range(k)] + [c + n * h * 1.25, c]; fs += [(o + i, o + (i + 1) % k, o + k) for i in range(k)] + [(o + (i + 1) % k, o + i, o + k + 1) for i in range(k)]
-    return obj(nm, vs, fs, 'eye', RU, sharp=1, w=UA)
+            a = 2 * pi * (i + .5 * q + o0 + random.uniform(-.10, .10)) / k; G_ = petal(c + n * r * up, n, x * math.cos(a) + y * math.sin(a), r * rr * random.uniform(.93, 1.07), rad(tl + random.uniform(-5, 5)), wm, cu); o = len(vs); m = len(G_[0])
+            for j, R_ in enumerate(G_): vs += R_; uv += [(.04 + .92 * j / (len(G_) - 1) * (1 - .12 * abs(2 * i_ / (m - 1) - 1)), 0.) for i_ in range(m)]
+            fs += [(o + j * m + i_, o + j * m + i_ + 1, o + (j + 1) * m + i_ + 1, o + (j + 1) * m + i_) for j in range(len(G_) - 1) for i_ in range(m - 1)]
+    for i in range(seeds):
+        a = 2.4 * i; p = c + n * r * .24 + (x * math.cos(a) + y * math.sin(a)) * r * .085 * i**.6; q = r * .075; o = len(vs); vs += [p + n * q * 1.5, p + x * q, p + y * q, p - x * q, p - y * q, p - n * q]; uv += [(.5, 1.)] * 6; fs += [(o, o + 1 + k, o + 1 + (k + 1) % 4) for k in range(4)] + [(o + 5, o + 1 + (k + 1) % 4, o + 1 + k) for k in range(4)]
+    ob = obj(nm, vs, fs, 'eye', RU, sharp=80, w=UA); l = ob.data.uv_layers.new(name='UVMap')
+    for lp in ob.data.loops: l.data[lp.index].uv = uv[lp.vertex_index]
+    return ob
 def outp(deg, x, h): q, n = on(AS, AV, A_(deg, x), h); return q, n
-q, n = outp(-8, .296, .014); crystal('Flower', q, n + V((-.10, -.12, 0)), .040, .030, 3); lathe('FlowerCup', Matrix.Translation(q - n * .014) @ n.to_track_quat('Z', 'Y').to_matrix().to_4x4(), [(.012, -.004), (.017, .004), (.030, .013), (.034, .015), (.031, .017), (.014, .012), (0, .012)], 'silver', RU, 18, **lk)
-for i, (d, x, r) in enumerate(((-62, .296, .025), (-98, .292, .018), (50, .296, .024), (86, .290, .017))): q, n = outp(d, x, .010); crystal(f'Bud{i}', q, n + V((-.15, 0, 0)), r, r * .8, 11 + i, 10)
+def leaves(nm, c, n, r, k, seed):
+    n = V(n).normalized(); x = n.cross(V((0, 1, .2))).normalized(); y = n.cross(x); random.seed(seed)
+    for i in range(k): a = 2 * pi * (i + random.uniform(-.12, .12)) / k; shell(f'{nm}{i}', petal(c - n * r * .10, n, x * math.cos(a) + y * math.sin(a), r * 1.10, rad(22), .26, .7, 4, 5, 1), .0016, 'silver', RU, w=UA)
+BIG = [(7, 1.0, 24, .55, .46, 0.), (6, .80, 46, .45, .46, .03), (5, .56, 64, .35, .48, .05)]; SML = [(6, 1.0, 34, .5, .50, 0.), (5, .66, 60, .4, .52, .04)]
+q, n = outp(-8, .296, .016); fn = n + V((-.10, -.30, .05)); bloom('Flower', q, fn, .046, 3, BIG, 9); leaves('FlLeaf', q, fn, .046, 6, 5)
+fn = V(fn).normalized(); lathe('FlowerCup', Matrix.Translation(q - fn * .016) @ fn.to_track_quat('Z', 'Y').to_matrix().to_4x4(), [(.012, -.006), (.016, .002), (.021, .010), (.022, .014), (.014, .015), (0, .014)], 'silver', RU, 18, **lk)
+for i, (d, x, r) in enumerate(((-62, .298, .027), (-98, .294, .019), (50, .298, .025), (86, .292, .018))): q, n = outp(d, x, .010); bloom(f'Bud{i}', q, n + V((-.15, 0, 0)), r, 11 + i, SML, 3); leaves(f'BudLeaf{i}_', q, n + V((-.15, 0, 0)), r, 4, 20 + i)
 # glove palm: smooth union of palm, knuckle pad and thumb base
 J = {'Index': [(.7602, -.0659, 1.4457), (.8036, -.0828, 1.4292), (.8326, -.094, 1.4182), (.8567, -.1034, 1.4091)], 'Middle': [(.7746, -.043, 1.4437), (.8218, -.0613, 1.4262), (.8533, -.0734, 1.4146), (.8795, -.0836, 1.4049)], 'Ring': [(.7833, -.019, 1.4424), (.8282, -.0357, 1.4255), (.8581, -.0469, 1.4143), (.883, -.0562, 1.405)], 'Pinky': [(.786, .007, 1.4405), (.8219, -.0064, 1.4269), (.8457, -.0153, 1.4178), (.8656, -.0227, 1.4102)], 'Thumb': [(.7083, -.0578, 1.4204), (.7245, -.0733, 1.413), (.7393, -.0874, 1.4063), (.7533, -.1007, 1.4)]}
 def palm():

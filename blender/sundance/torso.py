@@ -103,16 +103,35 @@ def bv(p): a = p[0] / .16; d = V((math.sin(a), -math.cos(a), 0)); return V((0, 0
 bv.R0 = .16
 _bt = lambda q: (math.atan2(q.x, -q.y) * .16, q.z); Bf = lambda dx, py: _bt(BS.ray((dx * K, -1, Z(py)), (0, 1, 0))[0]); Bb = lambda dx, py: _bt(BS.ray((dx * K, 1, Z(py)), (0, -1, 0))[0]); Bs = lambda px, py: _bt(BS.ray((1, YS(px), Z(py)), (-1, 0, 0))[0])
 band('BeltIn', BS, bv, lambda a: 1.066 - .030 * max(0., math.cos(a)), [(-.040, -.022), (-.040, -.002), (.040, -.002), (.040, -.022)], 'darkplate', 'belt', n=56, w=BW)
-side = [Bf(12, 288), Bf(30, 285.5), Bf(42, 278), Bf(48, 272), Bs(934, 280), Bs(955, 274), Bb(40, 274.5), Bb(20, 275), Bb(20, 291), Bb(38, 293), Bs(962, 298), Bs(938, 301), Bs(921, 299), Bf(50, 297), Bf(36, 304), Bf(12, 306)]
-plate('BeltSide', BS, bv, side, .0090, 'beltg', 'belt', bev=.0040, seg=2, res=.014, edge=.010, hf=lambda u, v: .0020 * math.sin(v * 330 + 1.2 * math.sin(u * 22)), w=BW, mir=True, sharp=60)
+side = [Bf(12, 288), Bf(30, 285.5), Bf(42, 278), Bf(46.5, 272.5), Bs(934, 280), Bs(955, 274), Bb(40, 274.5), Bb(20, 275), Bb(20, 291), Bb(38, 293), Bs(962, 298), Bs(938, 301), Bs(921, 299), Bf(50, 297), Bf(36, 304), Bf(12, 306)]
+def lanes(top, bot, F):      # strands side by side between two edges, each drifting from f0 to f1 across the width
+    top, bot = [V(p) for p in top], [V(p) for p in bot]; n = len(top); return [[top[j].lerp(bot[j], f0 + (f1 - f0) * j / (n - 1)) for j in range(n)] for f0, f1 in F]
+flow = lanes([Bb(21, 279), Bb(38, 279), Bs(955, 279), Bs(938, 283), Bs(924, 284)], [Bb(21, 290), Bb(38, 292), Bs(955, 298), Bs(938, 300), Bs(926, 299)], [(.02, .20), (.26, .44), (.50, .68), (.74, .90)]) + lanes([Bf(43.5, 280), Bf(36, 285), Bf(27, 289), Bf(18, 291)], [Bf(46, 297), Bf(38, 303), Bf(30, 306), Bf(18, 306)], [(.10, .02), (.36, .22), (.62, .46), (.86, .74)])
+plate('BeltSide', BS, bv, side, .0085, 'beltg', 'belt', bev=.0040, seg=2, res=.0075, edge=.009, hf=ridges([(p, .0110, .0035) for p in flow]), w=BW, mir=True, sharp=60); BSS = surf_of(bpy.data.objects['BeltSide'])
+for i, p in enumerate(flow):
+    tube3(f'BeltFlow{i}_Cord', line(BSS, bv, p, -.0006, .009, 5), .0068 if i % 2 == 0 else .0056, 'beltg', 'belt', 8, rf=taper(.35, .45), w=BW, mir=True)
 def off_path(P, d): return offs([V(p) for p in P], d)
 top_ = [Bf(14, 289.5), Bf(30, 287), Bf(42, 280), Bf(48, 275), Bs(934, 282.5), Bs(955, 277), Bb(38, 277), Bb(18, 277)]
-for i, d in enumerate((0, .0105, .021)): cords(f'BeltLine{i}', BS, bv, off_path(top_, -d), 2, .0046, .0024, 'beltg', 'belt', 5, lift=.0085, stp=.012, w=BW, mir=True)
-wing = [Bf(41, 279), Bf(47, 271), Bf(52, 274), Bs(921, 286), Bs(926, 300), Bf(57, 298), Bf(46, 296), Bf(44, 288)]; plate('BeltWing', BS, bv, wing, .0165, 'beltg', 'belt', bev=.0040, seg=2, res=.012, edge=.008, crown=.002, w=BW, mir=True); cords('BeltWingL', BS, bv, [Bf(45, 292), Bf(47.5, 282), Bf(51, 277)], 3, .0052, .0024, 'beltg', 'belt', 5, lift=.0170, w=BW, mir=True)
-bk = [(0, 288), (18, 288.5), (30, 291), (38, 296), (37, 303), (30, 309), (21, 312.5), (13, 316), (9, 323), (0, 331)]; plate('Buckle', BS, bv, mirh([Bf(a, b) for a, b in bk]), .0150, 'beltg', 'belt', bev=.0045, seg=2, res=.012, edge=.009, crown=.004, hf=lambda u, v: .010 * math.exp(-(u / .07)**2), w=BW, sharp=60); BKS = surf_of(bpy.data.objects['Buckle'])
-for i in range(6):
-    q = 13 + i * 3.6; P = [(q * 1.02 * math.sin(t) * K, Z(311) + q * .60 * math.cos(t) * K + .002) for t in np.linspace(-1.45, 1.45, 17)]; P = [p for p in P if abs(p[0]) < 36 * K]; tube3(f'BkArc{i}_Cord', line(BKS, vfront, P, .0006, .009, 0), .0032, 'beltg', 'belt', 6, w=BW)
-cords('BkGem', BKS, vfront, oval((0, Z(311)), .0310, .0335, 0, 22), 2, .0050, .0030, 'beltg', 'belt', 0, True, lift=.001, w=BW); gemat('BeltGem', frame(BKS, vfront, (0, Z(311)), 0, .001), .0215, .0255, .0150, 'belt', 'beltg', .0030, seg=24, w=BW)
-for s_ in (1,): cords('BkV', BKS, vfront, [(18 * K, Z(314)), (11 * K, Z(319)), (7 * K, Z(324)), (0, Z(328.5))], 2, .0050, .0026, 'beltg', 'belt', 4, w=BW, mir=True, lift=.0004)
+cords('BeltLine', BS, bv, off_path(top_, .0010), 2, .0052, .0030, 'beltg', 'belt', 5, lift=.0100, stp=.010, w=BW, mir=True)
+c_ = V(Bs(917, 289)); wing = [(c_.x + a, c_.y + b) for a, b in ((-.040, .026), (-.014, .054), (.016, .044), (.027, .006), (.034, -.040), (-.006, -.036), (-.036, -.026), (-.029, .0))]; plate('BeltWing', BS, bv, wing, .0165, 'beltg', 'belt', bev=.0040, seg=2, res=.012, edge=.008, crown=.002, w=BW, mir=True); cords('BeltWingL', BS, bv, [(c_.x - .021, c_.y - .022), (c_.x - .017, c_.y + .010), (c_.x + .001, c_.y + .038)], 3, .0052, .0024, 'beltg', 'belt', 5, lift=.0170, w=BW, mir=True)
+cords('WingC', BS, bv, [(c_.x + .0135 * math.cos(a), c_.y + .0150 * math.sin(a)) for a in np.linspace(.9, 5.4, 12)], 2, .0050, .0028, 'beltg', 'belt', 0, lift=.0175, w=BW, mir=True)
+bk = [(0, 288), (18, 288.5), (30, 291), (38, 296), (38.5, 303), (32, 310), (22, 313), (14, 316), (9, 323), (0, 331)]
+def bkh(u, v):
+    x, y = abs(u) / K, (605 - v / K); e = math.hypot(x / 1.42, (y - 313) / .98) + .35 * math.sin(4 * math.atan2(313 - y, x)); up = float(ss(314 - y, 0, 6)); h = .011 * math.exp(-(u / .07)**2)
+    h += up * .0095 * math.exp(-((e - 14) / 8)**2)
+    d = math.hypot((x - 29) / 1.15, y - 304.5)
+    if d < 9: h += .0085 * (1 - (d / 9)**2)
+    return h
+plate('Buckle', BS, bv, mirh([Bf(a, b) for a, b in bk]), .0140, 'beltg', 'belt', bev=.0040, seg=2, res=.0048, edge=.007, crown=.002, hf=bkh, w=BW, sharp=60); BKS = surf_of(bpy.data.objects['Buckle'])
+for i in range(4):      # carved bands, thick in the middle, dying into the scrolls
+    e_ = 13.2 + 3.75 * i; P = [(e_ * 1.42 * math.sin(t) * K, Z(313 - e_ * .98 * math.cos(t) - .5 * math.sin(3 * t + i))) for t in np.linspace(-1.30 + .05 * i, 1.30 - .05 * i, 25)]; P = [p for p in P if abs(p[0]) < 36.5 * K and p[1] < Z(289.2)]
+    tube3(f'BkArc{i}_Cord', line(BKS, vfront, P, .0008, .0075, 0), .0062, 'beltg', 'belt', 8, rf=taper(.3, .3), w=BW)
+for s_ in (1, -1): tube3(f'BkCurl{s_}_Cord', line(BKS, vfront, [(s_ * (29 + (6.6 - 1.05 * a) * math.cos(a * s_ if 0 else a) * 1.1) * K, Z(304.5 - (6.2 - 1.0 * a) * math.sin(a))) for a in np.linspace(0, 5.2, 22)], .0006, .005, 0), .0042, 'beltg', 'belt', 7, rf=taper(.5, .6), w=BW)
+lp_ = [(0, 284), (12, 284), (16.5, 282), (18, 285), (14.5, 289.5), (0, 290.5)]; plate('BkLip', BS, bv, mirh([Bf(a, b) for a, b in lp_]), .0250, 'beltg', 'belt', bev=.0050, seg=3, res=.010, edge=.008, crown=.002, w=BW, sharp=60)
+sh_ = [(0, 297.5), (8, 299), (13.5, 304), (15, 311), (12, 318), (7.5, 323.5), (4, 326), (0, 332)]; plate('BkShield', BS, bv, mirh([Bf(a, b) for a, b in sh_]), .0310, 'beltg', 'belt', bev=.0050, seg=3, res=.008, edge=.007, crown=.003, w=BW, sharp=60); BKH = surf_of(bpy.data.objects['BkShield'])
+cords('BkGem', BKH, vfront, oval((0, Z(310.5)), .0275, .0315, 0, 22), 2, .0056, .0034, 'beltg', 'belt', 0, True, lift=.0006, w=BW); gemat('BeltGem', frame(BKH, vfront, (0, Z(310.5)), 0, .001), .0205, .0245, .0165, 'belt', 'beltg', .0032, seg=24, w=BW)
+tube3('BkV_Cord', line(BKH, vfront, [(11 * K, Z(319)), (6.5 * K, Z(323)), (0, Z(328.5)), (-6.5 * K, Z(323)), (-11 * K, Z(319))], .0006, .006, 3), .0028, 'beltg', 'belt', 6, rf=taper(.4, .4), w=BW)
 bvp = [(0, 274.5), (18, 274.5), (25, 283), (24, 291), (14, 296), (6, 301), (0, 302.5)]; plate('BeltV', BS, bv, [((a if a >= 0 else a + 2 * pi * .16), b) for a, b in ([Bb(a, b) for a, b in bvp] + [Bb(-a, b) for a, b in bvp[::-1] if a])], .0135, 'beltg', 'belt', bev=.0045, seg=2, res=.012, edge=.009, crown=.003, w=BW, sharp=60); BVS = surf_of(bpy.data.objects['BeltV'])
-for i, (w_, y0, y1) in enumerate(((17, 278, 297), (12.5, 278.5, 291.5), (8, 279, 286.5))): tube3(f'BvL{i}_Cord', line(BVS, vback, [(-w_ * K, Z(y0)), (-w_ * .55 * K, Z(y0 + (y1 - y0) * .62)), (0, Z(y1)), (w_ * .55 * K, Z(y0 + (y1 - y0) * .62)), (w_ * K, Z(y0))], .0004, .008, 4), .0026, 'beltg', 'belt', 6, w=BW)
+vt_ = [(0, 277.5), (14.5, 277.5), (11, 285), (6, 291), (0, 295.5)]; bw = lambda q: (q[0] if q[0] >= 0 else q[0] + 2 * pi * .16, q[1]); plate('BeltVt', BVS, bv, [bw(p) for p in ([Bb(a, b) for a, b in vt_] + [Bb(-a, b) for a, b in vt_[::-1] if a])], .0060, 'beltg', 'belt', bev=.0028, seg=2, res=.010, edge=.008, crown=.002, w=BW, sharp=60)
+for i, (w_, y0, y1) in enumerate(((18, 277.5, 299),)): tube3(f'BvL{i}_Cord', line(BVS, vback, [(-w_ * K, Z(y0)), (-w_ * .62 * K, Z(y0 + (y1 - y0) * .60)), (0, Z(y1)), (w_ * .62 * K, Z(y0 + (y1 - y0) * .60)), (w_ * K, Z(y0))], .0004, .008, 4), .0032, 'beltg', 'belt', 6, w=BW)
+for s_ in (1, -1): tube3(f'BvS{s_}_Cord', line(BVS, vback, [(s_ * a * K, Z(b)) for a, b in ((13, 294.5), (18, 291), (22, 287.5), (22, 284), (18.5, 284.5), (17, 288))], .0004, .006, 4), .0030, 'beltg', 'belt', 6, rf=taper(.5, .4), w=BW)

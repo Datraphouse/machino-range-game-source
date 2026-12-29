@@ -28,41 +28,55 @@ for sd_ in (1, -1):
         cur = [o + i for i in range(N_)]
         for i in range(N_): j = (i + 1) % N_; q_ = (prev[i], prev[j], cur[j], cur[i]); fs.append(q_ if sd_ > 0 else q_[::-1])
         prev = cur
-pt = obj('Pants', vs, fs, 'suit', LG, w=PWt, sharp=60); PS = surf_of(pt)
+pt = obj('Pants', vs, fs, 'suitL', LG, w=PWt, sharp=60); PS = surf_of(pt)
 Lzs = np.linspace(.645, 1.0, 60); P, Fc = [], grid(64, 60)
 for z in Lzs: P += ringz(z, float(pax(z)), float(pay(z)), 64, 2.15, None, fold_)
 LS = Surf(P, Fc)     # single leg for limb-space tracing
 def Ld(q): d = V(q) - Q0; ax = (Q1 - Q0).normalized(); t = d.dot(ax); r = d - ax * t; return (math.atan2(r.x, -r.y) * .07, t)
 kp = dict(region=LG, w=PWt, mir=True)
-def pstrap(nm, P, wd=.030, lf=.0010): return strap(nm, LS, LV, [G(*p) for p in P], wd, .0032, 'suit2', LG, smooth=5, bev=.0013, lift=lf, edge=.012, w=PWt, mir=True)
+def pstrap(nm, P, wd=.030, lf=.0010): return strap(nm, LS, LV, [G(*p) for p in P], wd, .0032, 'suit2L', LG, smooth=5, bev=.0013, lift=lf, edge=.012, w=PWt, mir=True)
 for i in range(3): pstrap(f'ThighIn{i}', [(-78, .835 - .052 * i - (.05 if i else 0)), (-30, .800 - .052 * i - (.05 if i else 0)), (30, .765 - .045 * i - (.05 if i else 0))], .026, .0006 + .0006 * i)
 for i in range(3): pstrap(f'ThighOut{i}', [(112, .735 - .030 * i), (70, .712 - .026 * i), (28, .672 - .012 * i)], .024, .0010 + .0006 * i)
 pstrap('ThighHip', [(-20, .93), (20, .885), (70, .860), (120, .87)], .034)
-for i, z in enumerate((.800, .745)): band(f'ThighBand{i}', LS, LV, lambda a, z=z: 1.0 - z - .010 * math.cos(a - .6), flatprof(.036, .0068, .0016), 'greyband', LG, n=44, sharp=30, **{k: v for k, v in kp.items() if k != 'region'})
+for i, z in enumerate((.782, .732)): band(f'ThighBand{i}', LS, LV, lambda a, z=z: 1.0 - z - .010 * math.cos(a - .6), flatprof(.036, .0068, .0016), 'greyband', LG, n=44, sharp=30, **{k: v for k, v in kp.items() if k != 'region'})
 # lower leg undersuit
 kax = sp([.12, .18, .24, .30, .36, .44, .52, .60, .67], [.041, .041, .043, .048, .054, .058, .056, .060, .066]); kay = sp([.12, .18, .24, .30, .36, .44, .52, .60, .67], [.050, .050, .052, .057, .062, .064, .060, .064, .069])
 P = []; kz = list(np.linspace(.15, .672, 34)); fk_ = lambda t, z: .0018 * math.sin(z * 210 + 2 * math.sin(t)) * math.exp(-((z - .56) / .05)**2)
 for z in kz: P += ringz(z, float(kax(z)), float(kay(z)), 40, 2.1, None, fk_)
-obj('LowerSuit', P, grid(40, len(kz)), 'suit', LG, w=LWt, mir=True, sharp=60)
+obj('LowerSuit', P, grid(40, len(kz)), 'suitL', LG, w=LWt, mir=True, sharp=60)
 P = []; kzs = np.linspace(.13, .70, 80)
 for z in kzs: P += ringz(z, float(kax(z)) + .004, float(kay(z)) + .004, 72, 2.15)
 KN = Surf(P, grid(72, 80)); lk = dict(w=LL, mir=True)
-for i, z in enumerate((.235, .30, .37, .44)): strap(f'CalfStrap{i}', KN, LV, [G(d, z + .012 * math.sin(rad(d))) for d in (-60, -110, -160, -210, -250)], .034, .0042, 'suit2', LG, smooth=4, bev=.0016, edge=.014, lift=-.002, **lk)
-# dark front shell: peaked over the knee, runs down inside the greave
-KD = Surf([V((q.x, q.y - .018 * math.exp(-((q.z - .575) / .07)**2) * max(0., (float(lcy(q.z)) - q.y) / .07), q.z)) for q in KN.v], KN.f)
-plate('ShinDark', KD, LV, [G(d, z) for d, z in ((-6, .640), (-40, .622), (-74, .588), (-80, .54), (-72, .47), (-64, .36), (-52, .24), (-40, .158), (20, .158), (30, .30), (46, .47), (70, .580), (48, .628), (18, .662))], .0100, 'darkplate', LG, bev=.0040, seg=2, edge=.012, res=.018, crown=.003, sharp=45, **lk)
-strap('ShinDarkSeam', KD, LV, [G(-72, .462), G(-30, .470), G(20, .470), G(46, .476)], .0050, .0150, 'darkplate', LG, smooth=4, bev=.0016, **lk); tube3('ShinDarkRim', line(KD, LV, [G(-74, .590), G(-40, .624), G(-6, .642), G(18, .664), G(48, .630), G(70, .582)], .0096, .010, 4), .0026, 'bronze', LG, 6, **lk)
-# copper greave on the outer front
-GR = Surf([V((q.x, q.y, q.z)) + (q - V((float(lcx(q.z)), float(lcy(q.z)), q.z))).normalized() * (.011 + .009 * math.exp(-((q.z - .52) / .07)**2)) for q in KN.v], KN.f)
-gp = [(104, .640), (76, .618), (46, .588), (26, .552), (15, .505), (13, .455), (22, .405), (32, .33), (28, .25), (12, .188), (4, .158), (60, .148), (104, .160), (98, .25), (102, .35), (120, .43), (134, .488), (128, .54), (114, .595)]
-GP_ = [G(*p) for p in gp]; gcr = lambda u, v: .0045 * math.exp(-((u - rad(66) * .07) / .028)**2)
-plate('Greave', GR, LV, GP_, .0075, 'copper', LG, bev=.0030, seg=2, edge=.009, res=.012, hf=gcr, sink=.006, sharp=45, **lk); GVS = surf_of(bpy.data.objects['Greave'])
-rimg = lambda P, h=.0072: [on(GR, LV, (p.x, p.y), h)[0] for p in resample([(a, b, 0) for a, b in P], .010)]
-tube3('GreaveRimF', rimg(GP_[:11]), .0030, 'silver', LG, 6, **lk); tube3('GreaveRimB', rimg(GP_[12:] + GP_[:1]), .0026, 'copper_lt', LG, 6, **lk)
-def gl(nm, P, r=.0020, mat='silver'): return tube3(nm, line(GR, LV, [G(*p) for p in P], .0088, .009, 5), r, mat, LG, 5, **lk)
-gl('GrvJoint', [(20, .408), (66, .398), (117, .408)], .0016, 'cavity'); gl('GrvC1', [(126, .478), (96, .462), (66, .440), (54, .412)], .0024); gl('GrvL1', [(56, .395), (54, .32), (40, .245), (14, .180)], .0026); gl('GrvL2', [(74, .39), (72, .31), (58, .235), (28, .168)], .0024); gl('GrvL3', [(36, .39), (38, .33), (28, .27), (14, .222)], .0020); gl('GrvPeak', [(100, .622), (72, .598), (48, .565), (34, .525)], .0018)
-for i, (d, z, rx, ry) in enumerate(((90, .528, .0165, .0205), (54, .482, .0150, .0185))): gemat(f'GrvGem{i}', frame(GR, LV, G(d, z), .15, .0090), rx, ry, .0095, LG, 'silver', .0022, **lk)
-gl('GrvAnk1', [(6, .176), (54, .172), (108, .190)], .0042); gl('GrvAnk2', [(5, .160), (54, .153), (106, .168)], .0032, 'copper_lt')
+for i, z in enumerate((.235, .30, .37, .44)): strap(f'CalfStrap{i}', KN, LV, [G(d, z + .012 * math.sin(rad(d))) for d in (-60, -110, -160, -210, -250)], .034, .0042, 'suit2L', LG, smooth=4, bev=.0016, edge=.014, lift=-.002, **lk)
+# heights read off the sheet, stretched so the sheet's knee lands on the rig's knee joint (z .56)
+def zm(py): z = (605 - py) * K; return .15 + (z - .15) * (1.17 if z > .15 else .4)
+def GY(d, py): return G(d, zm(py))
+KD = Surf([V((q.x, q.y - .017 * math.exp(-((q.z - .575) / .075)**2) * max(0., (float(lcy(q.z)) - q.y) / .07), q.z)) for q in KN.v], KN.f)
+rk = lambda a, w, h: (lambda u, v: h * math.exp(-((u - rad(a) * .07) / w)**2))
+shp = [(76, 480), (30, 480), (-30, 480), (-80, 480), (-82, 510), (-76, 540), (-64, 566), (-20, 572), (40, 570), (78, 545), (90, 505)]
+plate('ShinPlate', KD, LV, [GY(*p) for p in shp], .0075, 'darkplate', LG, bev=.0032, seg=2, edge=.012, res=.014, crown=.002, hf=rk(-22, .020, .0045), sharp=45, **lk)
+knp = [(64, 430), (46, 437), (26, 443), (0, 447.5), (-32, 452), (-62, 457), (-84, 468), (-88, 478), (-82, 486), (-40, 489), (10, 490), (60, 489), (96, 487), (100, 470), (94, 454), (82, 440)]
+plate('KneePlate', KD, LV, [GY(*p) for p in knp], .0140, 'kneeplate', LG, bev=.0050, seg=3, edge=.010, res=.011, crown=.003, hf=rk(-14, .024, .0060), sink=.008, sharp=50, **lk); KPS = surf_of(bpy.data.objects['KneePlate'])
+tube3('KneeRim', line(KD, LV, [GY(d, p + 1.0) for d, p in ((96, 458), (83, 442), (64, 431), (46, 438), (26, 444), (0, 448.5), (-32, 453), (-62, 458), (-83, 469))], .0148, .009, 3), .0034, 'bronze', LG, 7, rf=taper(.6, .4), **lk)
+tube3('KneeLow', line(KD, LV, [GY(d, p) for d, p in ((-80, 485), (-40, 488), (10, 489), (60, 488))], .0130, .010, 3), .0024, 'bronze', LG, 6, **lk)
+# laced opening behind the knee
+ey = [(112, 441), (117, 450), (122, 459), (126, 468), (129, 477)]; strap('KneeLace', KN, LV, [GY(d, p) for d, p in ((106, 430), (112, 441), (122, 459), (131, 482))], .030, .0040, 'suit2L', LG, smooth=4, bev=.0014, edge=.010, w=LWt, mir=True)
+for i, (d, p) in enumerate(ey): eyelet(f'KneeEye{i}', frame(KN, LV, GY(d, p), 0, .0040), .0056, 'silver', LG, seg=12, w=LWt, mir=True)
+# copper greave: outer front of the shin, tall point at the outer knee, two silver ribs sweeping into the ankle
+GR = Surf([V((q.x, q.y, q.z)) + (q - V((float(lcx(q.z)), float(lcy(q.z)), q.z))).normalized() * (.0135 + .0105 * math.exp(-((q.z - .47) / .085)**2)) for q in KN.v], KN.f)
+gp = [(99, 451), (106, 463), (115, 476), (119, 489), (113, 500), (105, 509), (98, 522), (94, 537), (93, 561), (62, 568), (22, 574), (-14, 576), (-20, 561), (-8, 546), (0, 531), (2, 518), (1, 507), (0, 495), (5, 483), (15, 473), (34, 465), (62, 458.5), (84, 454)]
+GP_ = [GY(*p) for p in gp]; RL = [[GY(*p) for p in q] for q in ([(50, 511), (51, 524), (42, 538), (14, 552), (-12, 562)], [(70, 511), (70, 526), (58, 542), (28, 554), (-2, 565)], [(22, 511), (24, 526), (14, 541), (-8, 555)])]
+plate('Greave', GR, LV, GP_, .0075, 'copper', LG, bev=.0032, seg=2, edge=.008, res=.0075, hf=(lambda R, C: lambda u, v: R(u, v) + C(u, v))(ridges([(RL[0], .0105, .0062), (RL[1], .0105, .0062), (RL[2], .0080, .0034)]), rk(64, .030, .0040)), sink=.007, sharp=45, **lk); GVS = surf_of(bpy.data.objects['Greave'])
+rimg = lambda P, h=.0074: line(GR, LV, P, h, .008, 3)
+tube3('GreaveRimF', rimg([GY(99, 449)] + GP_[22:13:-1]), .0046, 'silver', LG, 8, rf=taper(.25, .5), **lk); tube3('GreaveRimF2', rimg(GP_[13:9:-1] if False else [GP_[14], GP_[13], GP_[12]]), .0030, 'silver', LG, 6, **lk); tube3('GreaveRimB', rimg([GY(99, 449)] + GP_[:8]), .0028, 'copper_lt', LG, 6, rf=taper(.4, 1), **lk)
+def gl(nm, P, r=.0020, mat='silver', rf=None, h=.0004, sm=5): return tube3(nm, line(GVS, LV, P, h, .008, sm), r, mat, LG, 6, rf=rf, **lk)
+gl('GrvInner', [GY(d, p) for d, p in ((90, 460), (62, 464), (36, 471), (20, 479), (12, 489), (13, 500))], .0019, 'silver', taper(.3, .3))
+gl('GrvJointD', [GY(d, p) for d, p in ((2, 509.5), (30, 510.5), (66, 509.5), (90, 508), (104, 504))], .0030, 'cavity', None, -.0008); gl('GrvJointS', [GY(d, p) for d, p in ((2, 511.5), (30, 512.5), (66, 511.5), (90, 510), (102, 506))], .0020, 'silver')
+gl('GrvC1', [GY(d, p) for d, p in ((117, 486), (98, 488), (82, 493), (70, 500), (65, 508))], .0030, 'silver', taper(.6, .4))
+for i, r_ in enumerate((.0046, .0046, .0028)): gl(f'GrvRib{i}', RL[i], r_, 'silver', taper(.45, .7), .0002)
+for i, (d, p, rx, ry) in enumerate(((84, 477, .0165, .0225), (45, 490, .0150, .0200))): gemat(f'GrvGem{i}', frame(GVS, LV, GY(d, p), .16, .0006), rx, ry, .0100, LG, 'silver', .0026, **lk)
+rivet('GrvStud', GVS, LV, GY(97, 496), .0050, 'silver', LG, w=LL, mir=True)
+for i, (P, r_) in enumerate((([(88, 554), (62, 559), (22, 565.5), (-18, 568)], .0052), ([(86, 562), (60, 567), (20, 573), (-12, 576)], .0044))): tube3(f'GrvAnk{i}', line(GR, LV, [GY(*p) for p in P], .0060, .008, 4), r_, 'silver', LG, 8, rf=taper(.7, .6), **lk)
 # ---------------------------------------------------------------- boots
 sec_ = [(.0880, .010, .030, .062), (.0820, .0250, .022, .088), (.066, .0335, .018, .108), (.035, .0375, .017, .124), (.000, .0385, .017, .126), (-.035, .0410, .016, .108), (-.070, .0450, .014, .084), (-.105, .0465, .013, .066), (-.135, .0420, .013, .054), (-.158, .0320, .014, .046), (-.174, .0190, .017, .039), (-.181, .0070, .021, .033)]; sec_ = [(y, w * 1.13, a, b) for y, w, a, b in sec_]; fx = lambda y: .156 + .004 * float(ss(-y, .02, .14))
 def footloft():
@@ -86,7 +100,7 @@ slab('Heel', hl + [(2 * fx(y) - x, y) for x, y in hl[::-1]], .0, .0240, 'sole')
 for i in range(13):      # sole lugs
     y = .070 - .0195 * i; w = float(np.interp(-y, [-s[0] for s in sec_], [s[1] for s in sec_]))
     for s in (-1, 1): fbox(f'Lug{i}{s}', Matrix.Translation((fx(y) + s * (w - .003), y, .0045 if y > .03 else (.011 + .010 * float(ss(y, -.055, .005))))), .010, .0095, .010, 'sole', LG, z0=-.004, bev=.0012, w='auto:foot_L', mir=True, hp=False)
-band('AnkStrap', GS_ if False else KN, LV, lambda a: 1.0 - .205, [(-.022, -.004), (-.022, .0055), (-.019, .0072), (.019, .0072), (.022, .0055), (.022, -.004)], 'suit2', LG, n=40, **lk)
+band('AnkStrap', GS_ if False else KN, LV, lambda a: 1.0 - .205, [(-.022, -.004), (-.022, .0055), (-.019, .0072), (.019, .0072), (.022, .0055), (.022, -.004)], 'suit2L', LG, n=40, **lk)
 M = frame(KN, LV, G(122, .205), 0, .0070); ringrect('AnkBk', M, .024, .046, .0026, 'bronze', LG, 6, **lk)
 seam('BootSeam', BTS, vleft, [(-.050, .088), (-.030, .062), (-.036, .036)], 'boot', LG, .0018, 4, **bo); seam('BootSeamB', BTS, vleft, [(.080, .090), (.050, .090), (.026, .066), (.022, .034)], 'boot', LG, .0018, 4, **bo)
 # gold instep: flat centre facet with sloped sides, square silver tip at the toes
@@ -96,3 +110,8 @@ faceloft('Instep', IS_, 'amber', bev=.0022, seg=2, region=LG, w=LF, mir=True); i
 for s in (0, 3): tube3(f'InsRim{s}', [q[s] for q in IS_], .0028, 'silver', LG, 6, **ik)
 for s in (1, 2): tube3(f'InsLn{s}', [q[s] + V((0, 0, .0004)) for q in IS_], .0014, 'silver', LG, 5, **ik)
 tube3('InsTip', [IS_[-1][k] for k in (0, 1, 2, 3)], .0036, 'silver', LG, 6, **ik)
+
+# outer wing of the instep: wraps back to the ankle bone and sweeps down along the boot
+wg = [(.038, .143), (.052, .101), (.034, .087), (.006, .078), (-.030, .069), (-.075, .058), (-.118, .054), (-.140, .062), (-.108, .080), (-.070, .108), (-.040, .132), (.002, .145)]
+plate('InsWing', BTS, vleft, wg, .0085, 'amber', LG, bev=.0032, seg=2, edge=.009, res=.012, crown=.003, sink=.004, sharp=45, **ik)
+tube3('InsWingRim', line(BTS, vleft, [wg[0], wg[1], wg[2], wg[3], wg[4], wg[5], wg[6], wg[7]], .0080, .008, 3), .0032, 'silver', LG, 7, rf=taper(.6, .5), **ik)

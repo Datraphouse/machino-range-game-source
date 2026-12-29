@@ -34,3 +34,15 @@ def keyblock(nm, M, kw, h, d, mat, region, t=.24, deep=.0045, kind=0, **k):
         f = grid(4, 5); f.append((16, 17, 18, 19)); return vs, f
     a, f = fr(1); b, g = fr(-1); n = len(a); fs = f + [tuple(i + n for i in q) for q in g] + [(i, (i + 1) % 4, n + (i + 1) % 4, n + i) for i in range(4)]
     return obj(nm, a + b, fs, mat, region, sharp=25, **k)
+def ridges(L):
+    """carved relief for plate(hf=): L = [(points in plate coords, half width, height)], smoothed; crest profile, highest wins"""
+    A = []
+    for P, w, h in L:
+        Q = catmull([(p[0], p[1], 0) for p in P], 5) if len(P) > 2 else [V((p[0], p[1], 0)) for p in P]; q = np.array([(p.x, p.y) for p in Q]); A.append((q[:-1], q[1:] - q[:-1], w, h, len(q) - 1))
+    def f(u, v):
+        m = 0.
+        for a, d, w, h, n in A:
+            t = np.clip(((u - a[:, 0]) * d[:, 0] + (v - a[:, 1]) * d[:, 1]) / np.maximum((d**2).sum(1), 1e-12), 0, 1); r = np.hypot(u - a[:, 0] - d[:, 0] * t, v - a[:, 1] - d[:, 1] * t); i = int(r.argmin()); s = (i + t[i]) / n; k = .35 + .65 * math.sin(pi * min(1, max(0, .08 + .84 * s))); m = max(m, h * k * max(0., 1 - (r[i] / (w * (.5 + .5 * k)))**1.6))
+        return m
+    return f
+taper = lambda a=.35, b=.35: (lambda t: a + (1 - a) * min(1, t / .25) if t < .25 else b + (1 - b) * min(1, (1 - t) / .25) if t > .75 else 1.)
