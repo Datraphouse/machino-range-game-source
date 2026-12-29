@@ -298,7 +298,7 @@ export function createFP(C) {
   // trigger / straight along the frame. Stored as local quaternions; converted once.
   const HP = {}; for (const g in HANDJ) { HP[g] = {}; for (const k in HANDJ[g]) { HP[g][k] = {}; for (const n in HANDJ[g][k]) HP[g][k][n] = new THREE.Quaternion().fromArray(HANDJ[g][k][n]); } }
   for (const g in GUNS) if (GUNS[g].wrap && HP[g]) HP[g].L = null;   // two-handed handgun hold: one closed support hand for all of them
-  const _qf = new THREE.Quaternion(), _X = V(1, 0, 0);
+  const _qf2 = new THREE.Quaternion(), _qf = new THREE.Quaternion(), _X = V(1, 0, 0);
   const flex = (n, a) => { if (a) vb[n].quaternion.multiply(_qf.setFromAxisAngle(_X, a)); };   // + = curl (Mixamo finger bones bend about local X)
   // gun sockets in the clone
   // mirror pairs: every object under a SOCKET_ in the main model and its twin in the clone (skClone keeps the tree order).
@@ -602,8 +602,11 @@ export function createFP(C) {
       const kb = vb.sniper_bolt.getWorldPosition(V()).add(V(0.085, 0.03, -0.015).applyQuaternion(q)); ik(vb.mixamorigRightArm, vb.mixamorigRightForeArm, rh, kb, S.freeW); root.updateMatrixWorld(true);
       local.copy(root.parent.matrixWorld).invert().multiply(M); local.decompose(root.position, root.quaternion, V()); root.updateMatrixWorld(true); }
     // ---- left hand: grip on the gun (rides the pump), or the reload target
-    const L = M.clone(); if (REST[g + '_pump']) L.multiply(new THREE.Matrix4().makeTranslation(0, vb[g + '_pump'].position.y - REST[g + '_pump'][0].y, 0)); L.multiply(PH ? PH.LM : GL);
+    const L = M.clone(); if (REST[g + '_pump']) L.multiply(new THREE.Matrix4().makeTranslation(0, vb[g + '_pump'].position.y - REST[g + '_pump'][0].y, 0)); L.multiply(PH && !PH.pump ? PH.LM : GL);
     const lp = V(), lq = new THREE.Quaternion(); L.decompose(lp, lq, V());
+    // pump handgun: the support hand rests in the two-hand hold and only goes forward to work the pump (shot, reload end, draw)
+    let pw = 1; if (PH && PH.pump) { const w3 = (x, a, b, c, d) => sm(x, a, b) * (1 - sm(x, c, d)), want = Math.max(w3(since, 0.05, 0.22, 0.54, 0.72), RL && RL.pw || 0, drawing && P.draw === 'pump' ? w3(drawP, 0.55, 0.7, 0.93, 1) : 0);
+      pw = F.pw = THREE.MathUtils.damp(F.pw || 0, want, 30, dt); const hp2 = V(), hq2 = new THREE.Quaternion(); M.clone().multiply(PH.LM).decompose(hp2, hq2, V()); lp.lerp(hp2, 1 - pw).addScaledVector(axis(g, 0, 0, -1), 0.05 * 4 * pw * (1 - pw)); lq.slerp(hq2, 1 - pw); }
     F.lw = THREE.MathUtils.damp(F.lw || 0, RL ? RL.lw : 0, 16, dt); if (RL && RL.lt) F.ltFn = RL.lt;
     F.oh = THREE.MathUtils.damp(F.oh || 0, P.oneHand && P.solo && !inspecting ? 1 - F.ads : 0, 10, dt);   // two hands always (user's MW/Tarkov video); P.solo = 1 brings the one-handed hip hold back
     const home = lp.clone().add(V(-0.05, -0.36, 0.12).multiplyScalar(F.oh));   // where the support hand rests (off-screen when one-handed)
@@ -649,7 +652,7 @@ export function createFP(C) {
       // it is carrying), breathes a little and re-grips now and then when idle
       const open = Math.max(lw * (1 - F.hold), lgw), idle = since > 2 && F.ads < 0.2 && !reloading ? 1 : 0, ph = (S.time + 1.3) % 7.3;
       const regrip = idle * (ph < 0.42 ? Math.sin(ph / 0.42 * Math.PI) : 0) * 0.32, life = 0.025 * Math.sin(S.time * 1.7) * idle;
-      for (const n in HG.L) { vb[n].quaternion.copy(HG.L[n]); const j = +n.slice(-1); if (!n.includes('Thumb')) flex(n, -(open * 0.35 + regrip) * (j === 1 ? 0.7 : 1) + life + squeeze * 0.5 * (1 - open) * (j > 1 ? 1 : 0) + F.fist * (j > 1 ? 0.7 : 0.4)); } }
+      for (const n in HG.L) { vb[n].quaternion.copy(HG.L[n]); if (PH && PH.pump && pw > 0.01 && G.fingers[n]) vb[n].quaternion.slerp(_qf2.copy(G.fingers[n]), pw); const j = +n.slice(-1); if (!n.includes('Thumb')) flex(n, -(open * 0.35 + regrip) * (j === 1 ? 0.7 : 1) + life + squeeze * 0.5 * (1 - open) * (j > 1 ? 1 : 0) + F.fist * (j > 1 ? 0.7 : 0.4)); } }
     else for (const n in G.fingers) if (n.includes('LeftHand')) { vb[n].quaternion.copy(G.fingers[n]); if (!n.includes('Thumb')) flex(n, -0.35 * lw * (1 - F.hold) + 0.6 * F.fist + (window.__curl ?? P.curl ?? 0) * (1 - lw)); }
     if (RL && RL.gesture) gesture(RL.gesture, RL.gw, RL.handQ);
     LOADER.visible = false;
@@ -1067,7 +1070,7 @@ export function createFP(C) {
       if (!on) return home;
       const push = win(s, 0.45, 0.58, 0.68, 0.8), p = arc(CADDY(), pt, sm3(s, 0, 0.45), V(-0.05, 0.03, 0.06)).addScaledVector(dn, -0.025 * push).addScaledVector(bk, -0.03 * push);
       if (s < 0.72) return p; return i === N - 1 ? homeArc(p, home, ss(s, 0.72, 1)) : arc(p, CADDY(), sm3(s, 0.72, 1), V(-0.05, 0.03, 0.06)); };
-    R0.lqw = on && s > 0.3 && s < 0.78 ? 1 : 0.4; R0.hold = on && s < 0.7 ? 1 : 0;
+    R0.lqw = on && s > 0.3 && s < 0.78 ? 1 : 0.4; R0.hold = on && s < 0.7 ? 1 : 0; R0.pw = win(x, end - 0.25, end, end + 0.32, end + 0.5);
     R0.parts = () => { if (REST[g + '_pump']) vb[g + '_pump'].position.y = REST[g + '_pump'][0].y + (GUNS[g].pumpT || 0.085) * win(x, end + 0.1, end + 0.2, end + 0.24, end + 0.3); };
     R0.after = () => { if (x > 0.35 && x < end) steer(g + ':s', port(), [0.12, -0.6]);
       const sh = vb[g + '_shell'], show = on && s > 0.04 && s < 0.66;
