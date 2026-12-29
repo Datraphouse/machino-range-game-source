@@ -625,7 +625,8 @@ export function sfxHit(surf, d = 10, pan = 0, k = 1) { if (!AC) return false; co
 let TICKT = -1;
 export function sfxTick(crit) { if (!AC || AC.currentTime - TICKT < 0.03) return; TICKT = AC.currentTime; lay('x_hit_' + (crit ? 'crit' : 'ok'), rnd(0.04), crit ? 0.6 : 0.45, 0, 0, 0.05); }   // you hit someone: short thump at the ear, brighter for a head shot
 export function sfxWorld(k, dist = 2, rate = 1) { if (!AC) return; const v = Math.min(1, 6 / Math.max(1, dist)); lay('x_' + k, rate * rnd(0.06), 0.7 * v, 0, dist > 20 ? 3000 : 0, 0.25); }
-export function sfx(k) { if (!AC) return;
+export const SFXHOOK = { f: null };      // controller vibration listens to the same mechanical sounds
+export function sfx(k) { if (SFXHOOK.f) SFXHOOK.f(k); if (!AC) return;
   if (k === 'pump' && MYS[CURG] && MYS[CURG].real && !MYS[CURG].pump && MYS[CURG].rack) k = 'rack';   // a pump stroke uses the gun's own recorded rack
   if (MYS[CURG] && MYS[CURG][k] && mythPlay(CURG, k) && MYS[CURG].real) return;   // real-recorded Mythic guns replace the shared foley
   if (k === 'equip') return;

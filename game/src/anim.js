@@ -4,7 +4,7 @@ import HOLDT from './hold.json'; import { pgOf } from './pistolgrip.js';
 import HANDT from './handpose.json';
 import { createFP, ZLV, FP_TUNING, studioEnv, reloadSpec, RSTY, RL_SHELL, RL_HC, RL_SLOT, CSW_STRIP, meshIn } from './fp.js';
 import { music } from './music.js';
-import { sfx as SFXP, sfxGun, sfxCls, sfxPrep, sfxMyth, sfxWorld, sfxHit, sfxTick, sfxMove, sfxFly, sfxBoom, sfxSplat, sfxVoid, sfxFlame, audioStart } from './sfx.js'; import { createVoidFX } from './voidfx.js';
+import { SFXHOOK, sfx as SFXP, sfxGun, sfxCls, sfxPrep, sfxMyth, sfxWorld, sfxHit, sfxTick, sfxMove, sfxFly, sfxBoom, sfxSplat, sfxVoid, sfxFlame, audioStart } from './sfx.js'; import { createVoidFX } from './voidfx.js';
 import { createMagmaFX } from './magmafx.js';
 import { createFlameFX } from './flamefx.js';
 import { createCrosshair, archOf } from './crosshair.js';
@@ -22,7 +22,7 @@ import { upgradeOptic } from './optics3d.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { unpackGLB } from './mq.js';
 import { beltInit, beltTick } from './belt.js';
-import { skyEnv, createPost } from './post.js'; import { createHeroes, savedHero, HEROES } from './heroes.js';
+import { skyEnv, createPost } from './post.js'; import { createHeroes, savedHero, HEROES } from './heroes.js'; import { createPad } from './pad.js';
 
 // a lit screen seen only from its front: keep the triangles facing the way the screen faces (drops the side walls of its cells, so a sight stays clear from behind)
 function frontOnly(g) {
@@ -768,6 +768,7 @@ function handTarget() {             // 1 once the hand holds the gun, 0 while th
   S.reachW = S.drawing ? ramp(p, pg - 0.2, pg - 0.04) - ramp(p, pg + 0.04, pg + 0.2) : ramp(p, pg - 0.2, pg - 0.04) - ramp(p, pg + 0.04, pg + 0.2);   // full reach around the grab frame
   return S.drawing ? (p >= pg ? 1 : 0) : (p < pg ? 1 : 0);
 }
+let PAD = null;      // controller (pad.js)
 const _hp = new THREE.Vector3(), _hq = new THREE.Quaternion();
 function placeHolstered() {         // guns not in the hand ride their slot
   for (const g in slotOf) { if (g === S.gun || !GRIP[g]) continue; const r = GRIP[g].root; if (!r.parent) parkGun(g, false); if (!r.parent) continue; slotLocal(slotOf[g], r, _hp, _hq); r.position.copy(_hp); r.quaternion.copy(_hq); r.updateMatrixWorld(true); }
@@ -1207,7 +1208,7 @@ function chestFix(amt, ref) {
 }
 // ---- slide / jump
 S.move = 'normal'; S.moveT = 0; S.moveDir = new THREE.Vector3(); S.vy = 0; S.airborne = false; S.airT = 0; S.land = 0; S.vel = new THREE.Vector3(); S.phase = 0;
-function moveDir() { const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+function moveDir() { const A = moveAxes(), f = A[2], r = A[3];
   const v = new THREE.Vector3(Math.sin(S.yaw) * f - Math.cos(S.yaw) * r, 0, Math.cos(S.yaw) * f + Math.sin(S.yaw) * r);
   return v.lengthSq() ? v.normalize() : null; }
 // ---- Apex-style movement (Source / Titanfall lineage), all in m/s. 1 hu = 0.0254 m.
@@ -1287,7 +1288,7 @@ function apexMove(dt, wd, ws) {
     const g = groundAt(man.position.x, man.position.z, man.position.y);
     if (man.position.y <= g && S.vy < 0) { const fell = -S.vy, wasFly = !!S.fly || (S.time - (S.flyEndT ?? -9)) < 1.2;
       man.position.y = g; S.vy = 0; S.airborne = false; S.gT = 0; S.climbing = false; S.climbT = 0; S.climbUsed = false; endFly(true); refuel();
-      const hard = Math.min(1, fell / 13); sfxMove('land', 0.45 + 0.85 * hard, 1.08 - 0.2 * hard); FEEL.land(fell); S.landK = THREE.MathUtils.clamp(fell / 10, 0.3, 1); S.landAt = S.time; S.fatigue = !!S.jumped;
+      const hard = Math.min(1, fell / 13); sfxMove('land', 0.45 + 0.85 * hard, 1.08 - 0.2 * hard); FEEL.land(fell); PAD.land(fell); S.landK = THREE.MathUtils.clamp(fell / 10, 0.3, 1); S.landAt = S.time; S.fatigue = !!S.jumped;
       if (wasFly) sfxMove('fly_land', 0.35 + 0.5 * hard); if (fell > 5) FFX.land(man.position, hard);
       if (S.time - (S.jbufT ?? -9) <= MV.jbuf && !S.dead) { S.jbufT = -9; S.gT = 0; jump(); }       // buffered jump: lands and leaves on the same frame
       else if (crouchHeld() && (hsp() >= MV.slideMin || (hsp() >= MV.slideAirH && fell >= MV.slideAirV))) startSlide(true); else S.land = J.landT; }
@@ -1309,7 +1310,7 @@ function apexMove(dt, wd, ws) {
   if (!S.airborne) { const g = groundAt(man.position.x, man.position.z, man.position.y);
     if (g < man.position.y - 0.06) { S.airborne = true; S.vy = 0; S.airT = 0; S.coyoteT = S.time; S.jumped = false; if (S.move === 'slide') S.move = 'normal'; }   // walked / slid off an edge
     else { const st = g - man.position.y; if (Math.abs(st) > 0.03 && Math.abs(st) < 0.6) S.stepY = THREE.MathUtils.clamp((S.stepY || 0) - st, -0.6, 0.6); man.position.y = g; } }                                                                                          // step up onto low boxes
-  else if (hit && keys.KeyW && !S.dead) {
+  else if (hit && (keys.KeyW || (PAD && PAD.f > 0)) && !S.dead) {
     const fwd = new THREE.Vector3(Math.sin(S.yaw), 0, Math.cos(S.yaw)), facing = -fwd.dot(hit.n), rel = hit.b.max.y - man.position.y;
     if (facing > 0.7) {
       if (rel <= MV.mantleReach && rel > MV.step) startMantle(hit);
@@ -1340,6 +1341,8 @@ function wallBounce() {                        // Apex wall bounce: jump out of 
   const n = S.wallN, wd = moveDir(), al = wd ? wd.addScaledVector(n, -wd.dot(n)) : new THREE.Vector3(); S.wallN = null; S.climbing = false; S.climbUsed = true;
   S.vel.set(n.x * MV.wbOut + al.x * 2.5, 0, n.z * MV.wbOut + al.z * 2.5); S.vy = MV.wbUp; S.airT = 0; S.jumped = true; S.jumpT = S.time;
   FEEL.bounce(Math.sign(-n.x * Math.cos(S.yaw) + n.z * Math.sin(S.yaw)) || 1); sfxMove('jump', 1.1, 0.95); sfxMove('land', 0.5, 1.2); FFX.kick(man.position, n); }
+// keyboard first; a controller gives the nearest of the eight leg directions (0, 1), the exact travel direction (2, 3) and how far the stick is pushed (4)
+function moveAxes() { const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0); return f || r || !PAD || !PAD.mag ? [f, r, f, r, 1] : [PAD.f, PAD.r, PAD.vy, PAD.vx, PAD.mag]; }
 function lurch() {                             // fresh direction press within 0.4 s of a jump: bends the momentum toward it (full strength 0.2 s, then fades)
   const t = S.time - (S.jumpT ?? -9), sp = hsp(); if (!S.airborne || S.fly || S.climbing || S.mantle || t > MV.lurEnd || sp < 1 || sp > 30) return; const d = moveDir(); if (!d) return;
   const k = MV.lurK * Math.min(1, (MV.lurEnd - t) / (MV.lurEnd - MV.lurFull)), x = S.vel.x / sp + d.x * k, z = S.vel.z / sp + d.z * k, l = Math.hypot(x, z); if (l < 0.05) return;
@@ -1956,7 +1959,7 @@ function voidShot(g, o, fwd) { const a = beamStart(g, new THREE.Vector3()), fly 
 const BPV = new THREE.Vector3();
 function blast(p, g, K = 1, o = {}) { const d = p.distanceTo(camera.position), pan = BPV.copy(p).applyMatrix4(camera.matrixWorldInverse).x / Math.max(1, d);
   const b = sfxBoom(d, pan, K, o.quiet ? 0.7 : 1); if (b && b.du) music.duck(b.du, b.at); else if (!b && !o.quiet) { if (o.snd) sfx(o.snd); else sfxMyth(g, 'impact'); }   // real layered blast; the old sound only covers the first seconds of loading
-  BOOM.blast(p, K, o); const R = 14 + 6 * K; if (d < R) shakeBlast((1 - d / R) * Math.min(1.3, 0.5 + 0.5 * K)); }
+  BOOM.blast(p, K, o); const R = 14 + 6 * K; if (d < R) { const kk = (1 - d / R) * Math.min(1.3, 0.5 + 0.5 * K); shakeBlast(kk); PAD.boom(kk); } }
 window.__blast = blast; window.__sfxQA = { sfx, sfxGun, sfxBoom };
 const BOOMK = (g) => (gunCls(g) === 'launcher' ? 1.35 : MICRO.includes(g) ? 0.85 : 1.05);
 const hitN = (R) => (R && R.h && R.h.face ? R.h.face.normal.clone().transformDirection(R.h.object.matrixWorld) : null);
@@ -1975,7 +1978,7 @@ function tickBeams(dt) {
     b.parts.forEach((m, j) => { m.material.opacity = [1, 0.75, 0.22][j] * k; const r = [0.35, 1, 3][j] * b.w * (0.4 + 0.6 * k); m.scale.x = m.scale.y = r; });
     if (b.t >= b.life) { b.parts.forEach((m) => { m.removeFromParent(); m.material.dispose(); }); beams.splice(i, 1); } }
 }
-function shot(g) { shot0(g); if (window.__shotHook) window.__shotHook(g); }
+function shot(g) { shot0(g); PAD.shot(gunCls(g), !!FLAME[g]); if (window.__shotHook) window.__shotHook(g); }
 function shot0(g) { if (LFX[g]) LFX[g].surge = 0.9; if (FLAME[g]) { S.ammo[g]--; hud(); return flameShot(g); } fireBurst(g);
   const cfg = GUNS[g]; S.ammo[g]--; hud();
   muzzle(g, v1); flash.position.copy(v1); flash.scale.setScalar(cfg.flash); flash.material.color.set(cfg.fcol || (cfg.purple ? 0xb070ff : 0xffffff)); flash.visible = !S.fp;   // first person: the viewmodel draws its own flash
@@ -2060,11 +2063,19 @@ function sfx(k) { SFXP(k); }
 
 // ---------------------------------------------------------------- input
 const keys = {};
+function crouchTap() { if (S.move === 'slide') { S.move = 'normal'; S.crouch = false; } else if (!S.airborne && hsp() >= MV.slideMin * 0.97) startSlide(); else if (S.move === 'normal' && !S.airborne) S.crouch = !S.crouch; }
+const wake = () => { if (AC && AC.state === 'suspended') AC.resume().catch(() => {}); };      // a controller press may not start sound in every browser; the first click or key does
+for (const t of ['mousedown', 'keydown']) addEventListener(t, wake, true);
+const gunStep = (n) => { if (ORDER.length) equip(ORDER[(ORDER.indexOf(S.loadWant || S.want || S.gun) + n + ORDER.length * 2) % ORDER.length]); };
+PAD = window.__pad = createPad({ S, keys, toast: (t) => toast(t), hud: () => hud(), lurch, jump, fire, reload, die, setAds, zoom: zoomStep, gun: gunStep, crouch: crouchTap, lookK, over: () => _xhOver, hero: () => HERO && HERO.next(),
+  audio: () => { if (!AC) { AC = audioStart(); music.start(AC); } wake(); }, view: () => { S.fp = !S.fp; if (!S.fp && fp) fp.hide(); }, inspect: () => { if (S.fp && fp) fp.inspect(); }, blocked: () => INS.on || !!(DBG.on && DBG.cam), unsprint: () => { S.noSprint = performance.now() / 1000 + 0.25; S.sprint = false; },
+  look: (yaw, pit) => { S.yaw += yaw; S.pitch = THREE.MathUtils.clamp(S.pitch + pit, -0.6, 0.6); } });
+SFXHOOK.f = (k) => PAD.tick(k);
 addEventListener('keydown', (e) => { if (!mixer) return;   // still loading
   const fresh = !keys[e.code]; keys[e.code] = true; if (fresh && (e.code === 'KeyW' || e.code === 'KeyA' || e.code === 'KeyS' || e.code === 'KeyD')) lurch();
   if (e.code.startsWith('Digit') || e.code === 'Minus') { const i = e.code === 'Minus' ? 10 : (+e.code.slice(5) + 9) % 10; if (ORDER[i]) equip(ORDER[i]); }
   if (e.code === 'KeyR') { if (S.dead) die(); else reload(); }
-  if ((e.code === 'KeyC' || e.code === 'ControlLeft') && !S.dead && !e.repeat) { if (S.move === 'slide') { S.move = 'normal'; S.crouch = false; } else if (!S.airborne && hsp() >= MV.slideMin * 0.97) startSlide(); else if (S.move === 'normal' && !S.airborne) S.crouch = !S.crouch; }
+  if ((e.code === 'KeyC' || e.code === 'ControlLeft') && !S.dead && !e.repeat) crouchTap();
   if (e.code === 'Space' && !INS.on) { e.preventDefault(); if (!S.dead && !e.repeat) jump(); }
   if (e.code === 'KeyH' && !S.dead) { sfx('drop'); playFull('mx_hit_react', { fade: 0.06 }); }
   if (e.code === 'KeyK') die();
@@ -2100,7 +2111,7 @@ function toast(t) { if (!toastEl) { toastEl = document.createElement('div'); toa
 window.__music = music;
 function hud() {
   if (!S.gun) return; const c = GUNS[S.gun];
-  hudEl.innerHTML = `<b>${c.label}</b><span>${S.ammo[S.gun]} / ${c.mag}${S.loadWant ? ' · loading ' + GUNS[S.loadWant].label.split(' — ')[0] : ''}</span><div class=k>M: music on/off · , . music volume · I: animation inspector · 1-9 0 - / Q E / wheel: weapon (wheel while aiming: zoom level) · LMB fire${c.auto ? ' (hold)' : ''} · RMB aim · R reload · WASD move · Shift sprint (any direction) · C crouch / slide while sprinting · Space jump · Space again in the air: FLY (hold = fly while held, tap = on / off, floats when empty, lands = refill) · Space while climbing: wall bounce · new direction right after a jump: lurch · jump at the top of a mantle: superglide · jump into a ledge + W: mantle · W into a wall in the air: climb · H hit · K die/get up · V first/third person · F inspect (first person) · F2 developer tools · G graphics: ${QUAL}</div><div class=k>arms: ${S.upperAct ? S.upperAct.getClip().name.replace('_up', '') : ''} | ${S.vel.length().toFixed(1)} m/s</div>`;
+  hudEl.innerHTML = `<b>${c.label}</b><span>${S.ammo[S.gun]} / ${c.mag}${S.loadWant ? ' · loading ' + GUNS[S.loadWant].label.split(' — ')[0] : ''}</span><div class=k>${PAD && PAD.on ? PAD.help() + ' · graphics: ' + QUAL : `M: music on/off · , . music volume · I: animation inspector · 1-9 0 - / Q E / wheel: weapon (wheel while aiming: zoom level) · LMB fire${c.auto ? ' (hold)' : ''} · RMB aim · R reload · WASD move · Shift sprint (any direction) · C crouch / slide while sprinting · Space jump · Space again in the air: FLY (hold = fly while held, tap = on / off, floats when empty, lands = refill) · Space while climbing: wall bounce · new direction right after a jump: lurch · jump at the top of a mantle: superglide · jump into a ledge + W: mantle · W into a wall in the air: climb · H hit · K die/get up · V first/third person · F inspect (first person) · F2 developer tools · G graphics: ${QUAL}`}</div><div class=k>arms: ${S.upperAct ? S.upperAct.getClip().name.replace('_up', '') : ''} | ${S.vel.length().toFixed(1)} m/s</div>`;
 }
 
 // ---------------------------------------------------------------- loop
@@ -2136,23 +2147,23 @@ function xhExtra() {   // crosshair state: ADS amount, over-target tint (ray eve
 }
 let shN = 0;
 function step(dt) {
-  if (!mixer) return; lastDt = dt;
+  if (!mixer) return; lastDt = dt; PAD.poll(dt);
   // the shadow map is the most expensive pass on weak GPUs: first person has no moving caster in view, so every 4th frame is plenty
   shN++; renderer.shadowMap.autoUpdate = INS.on || !(S.fp || QUAL === 'low') || shN % (S.fp ? 4 : 2) === 0;
   if (INS.on) { inspectorFrame(dt); man.visible = true; draw(); drawEnd(); return; }
   S.time += dt; for (let i = S.timers.length - 1; i >= 0; i--) if (S.time >= S.timers[i][0]) { const res = S.timers[i][1]; S.timers.splice(i, 1); res(); }
-  const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+  const [f, r, mf, mr, mk] = moveAxes();
   if (S.dead || S.fullAct) { shoulderUndo(); slideUndo(); S.vel.multiplyScalar(Math.exp(-dt * 8)); locomotion(dt, 0, 0); blend(dt); mixer.update(dt); placeHolstered(); enforceGun(); draw(); drawEnd(); return; }
   const moving = f || r;
   const sprint = S.move === 'normal' && !S.fly && keys.ShiftLeft && f > 0 && !S.ads && !S.crouch && !(S.trigger && S.gun) && !(performance.now() / 1000 < (S.noSprint || 0));
   S.sprintFwd = f > 0 && !r;
   if (sprint !== S.sprint) { S.sprint = sprint; if (sprint) S.ads = false; }
   const fw = new THREE.Vector3(Math.sin(S.yaw), 0, Math.cos(S.yaw)), rt = new THREE.Vector3(-Math.cos(S.yaw), 0, Math.sin(S.yaw));
-  const dir = fw.clone().multiplyScalar(f).addScaledVector(rt, r); if (moving) dir.normalize();
+  const dir = fw.clone().multiplyScalar(mf).addScaledVector(rt, mr); if (moving) dir.normalize();
   man.rotation.y = S.yaw;                                   // the body always faces the aim, slides included; slideLegs() leans the legs into the travel direction
   S.ck = THREE.MathUtils.damp(S.ck || 0, S.crouch && S.move === 'normal' ? 1 : 0, 9, dt); if (Math.abs(S.ck - (S.crouch ? 1 : 0)) < 0.004) S.ck = S.crouch ? 1 : 0;
   const speed = locomotion(dt, f, r);                       // ground speed the leg clips are playing at (= Apex wish speed)
-  apexMove(dt, dir, moving ? speed : 0);
+  apexMove(dt, dir, moving ? speed * (S.sprint ? 1 : mk) : 0);
   if (S.time - (S.bloomT || 0) > 0.12) S.bloom = Math.max(0, (S.bloom || 0) - dt * 2.5);
   if (S.trigger && S.gun && GUNS[S.gun].auto) fire();
   climbUndo(); flyUndo(); slideUndo(); shoulderUndo();
@@ -2337,7 +2348,7 @@ init().then(async () => { fixMuzzles(); fp = createFP({ studio: STUDIO, lux: LUX
     window.__skShared = shared; }
   window.__fp = fp; window.__renderer = renderer; window.__scene = scene; try { const bad = fp.reloadAudit(); for (const g of Object.keys(fp.sock)) { const a = reloadSpec(g, gunCls(g), true, GUNS[g] || {}, (p) => meshIn(bones[g + "_" + p])).st, b = fp.styleOf(g); if (a !== b) bad.push([g, b, "gameplay reload style " + a + " != hands " + b]); } if (bad.length) console.error("RELOAD GATE FAIL", JSON.stringify(bad)); window.__reloadAudit = bad; } catch (e) { console.error("reload gate", e); } if (location.search.includes('fp')) S.fp = true; await Promise.all(['pistol', 'rifle'].map(ensureGun));
   loadEl.textContent = 'WARMING UP'; try { setGunVisible('rifle', true); if (POST) { POST.begin(); } const cj = [renderer.compileAsync(scene, camera), renderer.compileAsync(fp.vmScene, fp.vmCam)]; renderer.setRenderTarget(null); await Promise.race([Promise.all(cj), new Promise((r) => setTimeout(r, 6000))]); } catch (e) {}   // compile shaders now, not on the first frame of first person
-  loadEl.style.display = 'none'; holsterTo('pistol', 'H'); equip('rifle'); frame(); if (location.search.includes('inspect')) setTimeout(() => insToggle(true), 50); DBG.start(); window.__ORDER = ORDER; window.__rend = renderer; window.__S = S; window.__man = man; window.__mixer = mixer; window.__equip = equip; window.__fire = fire; window.__reload = reload; window.__clips = clips; window.__bones = bones; window.__GRIP = GRIP; window.__jump = jump; window.__startSlide = startSlide; window.__W = W; window.__slotOf = slotOf; window.__camera = camera; window.__step = step; window.__keys = keys; })
+  loadEl.style.display = 'none'; PAD.button(); holsterTo('pistol', 'H'); equip('rifle'); frame(); if (location.search.includes('inspect')) setTimeout(() => insToggle(true), 50); DBG.start(); window.__ORDER = ORDER; window.__rend = renderer; window.__S = S; window.__man = man; window.__mixer = mixer; window.__equip = equip; window.__fire = fire; window.__reload = reload; window.__clips = clips; window.__bones = bones; window.__GRIP = GRIP; window.__jump = jump; window.__startSlide = startSlide; window.__W = W; window.__slotOf = slotOf; window.__camera = camera; window.__step = step; window.__keys = keys; })
   .catch((e) => { loadEl.textContent = 'LOAD ERROR: ' + e.message; console.error(e); });
 // weapon archetype for sounds / tracers: Rare `cls`, Uncommon class from fp.js, else the base-gun table
 const SHAKE = { ar: [0.0045, 0.9], carbine: [0.004, 0.8], pulse: [0.004, 0.8], battle: [0.007, 1.4], smg: [0.003, 0.6], lmg: [0.0055, 1.1], marksman: [0.009, 1.8],
