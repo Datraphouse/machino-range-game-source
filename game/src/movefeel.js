@@ -16,6 +16,7 @@ export function createMoveFeel() {
     cut() { gy.v += 0.45; gp.v -= 0.7; },                                                                           // thrust stops: weightless for a beat
     slide() { camY.v -= 0.7; gy.v -= 0.5; gr.v += 1.6; gz.v += 0.5; },
     lurch(side) { roll.v -= side * 0.55; gx.v -= side * 0.5; gr.v -= side * 1.2; },
+    dash(side, fw) { roll.v -= side * 1.5; gx.v -= side * 1.1; gr.v -= side * 2.2; gz.v += 1.1 * fw; gp.v += 0.9 * fw; camY.v -= 0.5; },   // air dash: head tips into it, the gun is left behind and catches up
     bounce(side) { roll.v -= side * 0.9; camY.v -= 0.6; gy.v -= 0.8; gr.v -= side * 1.8; },
     // s: right/fwd = speed along the view axes, vy, air, sliding, flying, thrust, floating, ads
     tick(dt, s) { t += dt; ads = s.ads; const hip = (1 - 0.75 * ads) * CALM, gun = (1 - ads) * CALM;   // gun springs are fully off in ADS: the sight stays on the aim point

@@ -17,7 +17,7 @@ function makeParticles(scene, MAXP = 1400, soft = false) {
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: soft ? THREE.NormalBlending : THREE.AdditiveBlending,
     uniforms: { uScale: { value: 600 } },
     vertexShader: `attribute float size; attribute float alpha; attribute vec3 color; varying vec3 vC; varying float vA; uniform float uScale;
-      void main(){ vC = color; vA = alpha; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = size * uScale / max(0.05, -mv.z); gl_Position = projectionMatrix * mv; }`,
+      void main(){ vC = color; vA = alpha; vec4 mv = modelViewMatrix * vec4(position, 1.0); vA *= mix(1.0, smoothstep(0.7, 3.6, -mv.z), smoothstep(0.03, 0.07, size)); gl_PointSize = size * uScale / max(0.05, -mv.z); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `varying vec3 vC; varying float vA;
       void main(){ vec2 p = gl_PointCoord * 2.0 - 1.0; float r = dot(p, p); if (r > 1.0) discard; ${soft ? 'float k = 1.0 - r; gl_FragColor = vec4(vC, k * k * vA); return;' : ''} float core = exp(-r * 7.0), halo = (1.0 - r) * 0.45;
         gl_FragColor = vec4(mix(vC, vec3(1.0), core * 0.55) * (core + halo) * vA, 1.0); }` });
@@ -74,18 +74,19 @@ function glowTex() { if (_gt) return _gt; const c = document.createElement('canv
   x.fillStyle = g; x.fillRect(0, 0, 128, 128); _gt = new THREE.CanvasTexture(c); _gt.colorSpace = THREE.SRGBColorSpace; return _gt; }
 
 // ---------- shock rings
-const RING_FS = `uniform float uU; uniform vec3 uC; varying vec2 vUv;
+const RING_FS = `uniform float uU; uniform vec3 uC; varying vec2 vUv; varying float vD;
   void main(){ float r = length(vUv - 0.5) * 2.0; float w = mix(0.08, 0.02, uU); float band = smoothstep(1.0, 1.0 - w, r) * smoothstep(1.0 - w * 4.0, 1.0 - w, r);
-    float inner = smoothstep(1.0, 0.0, r) * 0.18 * (1.0 - uU); float a = (band + inner) * (1.0 - uU) * (1.0 - uU);
+    float inner = smoothstep(1.0, 0.0, r) * 0.18 * (1.0 - uU); float a = (band + inner) * (1.0 - uU) * (1.0 - uU) * smoothstep(0.8, 2.6, vD);   // the camera can fly through a ring without a white flash
     gl_FragColor = vec4(mix(uC, vec3(1.0), band * 0.5) * a * 2.0, 1.0); }`;
 function makeRings(scene) {
   const L = []; for (let i = 0; i < 6; i++) {
-    const mat = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: RING_FS,
+    const mat = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; varying float vD; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }', fragmentShader: RING_FS,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uU: { value: 1 }, uC: { value: C_CYAN.clone() } } });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); m.rotation.x = -Math.PI / 2; m.visible = false; m.frustumCulled = false; m.renderOrder = 4; scene.add(m);
     L.push({ m, t: 1, T: 0.4, r0: 0.2, r1: 2.5 }); }
   let k = 0;
-  function spawn(p, r0, r1, T, col) { const q = L[k]; k = (k + 1) % L.length; q.m.position.copy(p); q.t = 0; q.T = T; q.r0 = r0; q.r1 = r1; q.m.material.uniforms.uC.value.copy(col); q.m.visible = true; }
+  const _z = new THREE.Vector3(0, 0, 1), _dn = new THREE.Vector3(0, 1, 0);
+  function spawn(p, r0, r1, T, col, dir) { const q = L[k]; k = (k + 1) % L.length; q.m.position.copy(p); q.m.quaternion.setFromUnitVectors(_z, dir || _dn); q.t = 0; q.T = T; q.r0 = r0; q.r1 = r1; q.m.material.uniforms.uC.value.copy(col); q.m.visible = true; }
   function tick(dt) { for (const q of L) { if (!q.m.visible) continue; q.t += dt; const u = Math.min(1, q.t / q.T), e = 1 - (1 - u) ** 3;
     q.m.scale.setScalar(q.r0 + (q.r1 - q.r0) * e); q.m.material.uniforms.uU.value = u; if (u >= 1) q.m.visible = false; } }
   return { spawn, tick };
@@ -97,15 +98,15 @@ function makeScreen() {
   c.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:4;opacity:0;transition:none';
   document.body.appendChild(c); const x = c.getContext('2d'); const W = c.width, H = c.height;
   let on = false; const streaks = []; for (let i = 0; i < 34; i++) streaks.push({ a: R() * Math.PI * 2, d: R(), s: rr(0.6, 1.4), w: rr(0.6, 1.8) });
-  function draw(dt, spd, thrust, look) {
-    const sk = Math.min(1, Math.max(0, (spd - 7.4) / 7)), k = Math.min(0.55, sk * 0.5 + thrust * 0.22); c.style.opacity = k.toFixed(3);
+  function draw(dt, spd, thrust, look, dash = 0) {
+    const sk = Math.min(1, Math.max(0, (spd - 7.4) / 7)), k = Math.min(0.55 + 0.4 * dash, sk * 0.5 + thrust * 0.22 + 0.6 * dash); c.style.opacity = k.toFixed(3);
     if (k < 0.01) { if (on) { x.clearRect(0, 0, W, H); on = false; } return; } on = true; x.clearRect(0, 0, W, H);
     // radial speed streaks from the travel direction's screen point (look = [sx, sy] in -1..1)
     const cx = W / 2 + look[0] * W / 2, cy = H / 2 - look[1] * H / 2;
     x.lineCap = 'round';
     for (const s of streaks) { s.d += dt * s.s * (1.2 + spd * 0.12); if (s.d > 1) { s.d = 0.15 + R() * 0.2; s.a = R() * Math.PI * 2; }
-      const r0 = 130 + s.d * W * 0.6, r1 = r0 + 14 + s.d * 70 * k; const ca = Math.cos(s.a), sa = Math.sin(s.a);
-      x.strokeStyle = `rgba(${200 + 55 * R() | 0},245,255,${0.55 * s.d})`; x.lineWidth = s.w * (0.3 + 0.5 * s.d);
+      const r0 = 130 - 5 * dash + s.d * W * (0.6 - 0.22 * dash), r1 = r0 + 14 + s.d * 70 * k + 46 * dash; const ca = Math.cos(s.a), sa = Math.sin(s.a) * (1 - 0.36 * dash);   // a dash squeezes the ring to the screen shape, so streaks show on all four sides
+      x.strokeStyle = `rgba(${200 + 55 * R() | 0},245,255,${Math.min(1, 0.55 * s.d + 0.5 * dash)})`; x.lineWidth = s.w * (0.3 + 0.5 * s.d) * (1 + 0.8 * dash);
       x.beginPath(); x.moveTo(cx + ca * r0, cy + sa * r0); x.lineTo(cx + ca * r1, cy + sa * r1); x.stroke(); } }
   return { draw };
 }
@@ -127,6 +128,10 @@ export function createFlightFX(scene) {
       if (h < 2.5) { const n = 1 - h / 2.5; dust(p.x, ground, p.z, Math.round(26 * n * k), 1.5, 5.5, 0.22); }   // downwash hits the floor only when it is close
       for (let i = 0; i < 30 * k; i++) PT.emit(v.set(p.x + rr(-0.2, 0.2), p.y, p.z + rr(-0.2, 0.2)), d.set(rr(-1.6, 1.6), rr(-7, -2), rr(-1.6, 1.6)), rr(0.2, 0.5), rr(0.012, 0.024), C_CORE, C_CYAN, 1.6, 9);
       jk = k; },
+    // air dash: a pressure ring punched through at chest height, a second one trailing, and a jet of sparks thrown out behind
+    dash(p, dir) { const b = new THREE.Vector3(p.x - dir.x * 0.5, p.y + 0.95, p.z - dir.z * 0.5); RG.spawn(b, 0.3, 2.3, 0.3, C_CYAN, dir); RG.spawn(b.clone().addScaledVector(dir, -0.5), 0.2, 1.3, 0.42, C_VIO, dir);
+      for (let i = 0; i < 46; i++) PT.emit(v.set(b.x + rr(-0.22, 0.22), p.y + rr(0.1, 1.2), b.z + rr(-0.22, 0.22)), d.set(-dir.x * rr(3, 11) + rr(-1.3, 1.3), rr(-1.1, 1.1), -dir.z * rr(3, 11) + rr(-1.3, 1.3)), rr(0.2, 0.5), rr(0.014, 0.03), C_CORE, C_CYAN, 2.4, 2);
+      for (let i = 0; i < 14; i++) PT.emit(v.set(b.x + rr(-0.15, 0.15), p.y + rr(0.1, 0.8), b.z + rr(-0.15, 0.15)), d.set(-dir.x * rr(1, 4), rr(-0.5, 0.5), -dir.z * rr(1, 4)), rr(0.3, 0.55), rr(0.08, 0.16), C_CYAN, C_VIO, 2.2, 0, 1.6); jk = 1.1; },
     land(p, power) { dust(p.x, p.y, p.z, Math.round(6 + 22 * power), 0.8, 2 + 3 * power, 0.14 + 0.1 * power); },
     flameout(p) { for (let i = 0; i < 14; i++) PT.emit(v.set(p.x + rr(-0.1, 0.1), p.y, p.z + rr(-0.1, 0.1)), d.set(rr(-0.6, 0.6), rr(-1.5, 0.2), rr(-0.6, 0.6)), rr(0.4, 0.9), rr(0.06, 0.12), C_VIO, new THREE.Color(0x110822), 1.5, -0.5, 1.8); },
     // st: { thrust 0-1, glide 0-1, feet [V3, V3], pos V3, vel V3, ground, camera, res, fp }
@@ -157,6 +162,6 @@ export function createFlightFX(scene) {
       RG.tick(dt); PT.tick(dt, st.camera, st.res); DU.tick(dt, st.camera, st.res);
       // screen streaks aim at where you're going
       v.copy(st.vel); if (v.lengthSq() > 0.01) { v.add(st.camera.position).project(st.camera); } else v.set(0, 0, 0);
-      SC.draw(dt, st.fp ? spd : 0, st.fp ? Math.max(th * 0.5, jk) : 0, [THREE.MathUtils.clamp(v.x, -0.6, 0.6), THREE.MathUtils.clamp(v.y, -0.6, 0.6)]);
+      SC.draw(dt, st.fp ? spd : 0, st.fp ? Math.max(th * 0.5, jk) : 0, [THREE.MathUtils.clamp(v.x, -0.6, 0.6), THREE.MathUtils.clamp(v.y, -0.6, 0.6)], st.fp ? st.dash || 0 : 0);
     } };
 }

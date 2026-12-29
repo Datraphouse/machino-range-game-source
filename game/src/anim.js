@@ -1226,7 +1226,9 @@ const MV = { walk: 5.15, sprint: 7.75, crouch: 2.35, accel: 10, friction: 6, sto
   // Destiny 2-style lift + glide: jump press in the air = launch (front-loaded, eases off as energy drains), then a float that sinks faster as it empties.
   // Hold = flies while held. Tap = stays on until the next tap. Cut it and restart it on whatever energy is left; landing refills.
   flyDelay: 0.1, flyCD: 0.12, flyFuel: 1.2, flyGlide: 2.8, flyBurstV: 6.6, flyBurstT: 0.1, flyBurstH: 2.4, flyClimb: 5.0, flyClimbEnd: 1.2, flyCatch: 0.3,
-  flyFloat0: -0.7, flyFloat1: -3.0, flyH: 8.3, flySteer: 13, flyDrag: 0.22, flyMaxH: 11.5, flySoft: 0.35 };
+  flyFloat0: -0.7, flyFloat1: -3.0, flyH: 8.3, flySteer: 13, flyDrag: 0.22, flyMaxH: 11.5, flySoft: 0.35,
+  // Borderlands 4-style air dash (research/air_dash.md): any direction while flying, a hard burst that settles into a faster glide. Each one burns half a jet meter.
+  dashV: 22, dashT: 0.17, dashEase: 0.16, dashOut: 11.5, dashCost: 0.5, dashCD: 0.38 };
 window.__MV = MV;
 const hsp = () => Math.hypot(S.vel.x, S.vel.z);
 function accelerate(wd, ws, a, dt, cap) { const cur = S.vel.x * wd.x + S.vel.z * wd.z, add = Math.min(ws, cap === undefined ? ws : cap) - cur; if (add <= 0) return;
@@ -1305,8 +1307,9 @@ function apexMove(dt, wd, ws) {
     }
     if (S.land > 0) S.land = Math.max(0, S.land - dt);
   }
-  man.position.x += S.vel.x * dt; man.position.z += S.vel.z * dt;
-  const hit = collide(); S.climbing = false;
+  let hit = null; for (let n = Math.max(1, Math.ceil(hsp() * dt / 0.22)), i = 0; i < n; i++) { man.position.x += S.vel.x * dt / n; man.position.z += S.vel.z * dt / n; hit = collide() || hit; }   // short steps: a dash can never skip through a thin wall
+  if (hit && S.fly && S.fly.dash) { const D = S.fly.dash; D.x = S.vel.x / D.v; D.z = S.vel.z / D.v; if (Math.hypot(D.x, D.z) < 0.25) { S.fly.dash = null; SHK.a = Math.max(SHK.a, 0.012); PAD.pulse(0.6, 0.3, 120); } }      // slides along the wall, or stops dead on a flat hit
+  S.climbing = false;
   if (!S.airborne) { const g = groundAt(man.position.x, man.position.z, man.position.y);
     if (g < man.position.y - 0.06) { S.airborne = true; S.vy = 0; S.airT = 0; S.coyoteT = S.time; S.jumped = false; if (S.move === 'slide') S.move = 'normal'; }   // walked / slid off an edge
     else { const st = g - man.position.y; if (Math.abs(st) > 0.03 && Math.abs(st) < 0.6) S.stepY = THREE.MathUtils.clamp((S.stepY || 0) - st, -0.6, 0.6); man.position.y = g; } }                                                                                          // step up onto low boxes
@@ -1362,7 +1365,17 @@ function startFly() {
   S.fly = { t: 0, thrust: 0, out: e < 0.05, held: true, glide: 0, bt: e < 0.05 ? 0 : MV.flyBurstT, up: Math.max(0, MV.flyBurstV * Math.sqrt(e) - S.vy), dx: d.x, dz: d.z, h: first ? MV.flyBurstH : MV.flyBurstH * 0.3 * e };
   const k = first ? 1 : 0.35 + 0.4 * e;
   sfxMove('fly_ign', 0.85 * k); sfxMove('fly_push', 0.6 * k, 1.15); if (first) sfxMove('fly_pass', 0.35, 1.05); if (e >= 0.05) FFX.burst(man.position, g, k); FEEL.ignite(k); S.flyKick = k; S.land = 0; }
+// the meter is lift fuel first, then float; a dash takes half a bar from what is showing and the rest from the next one
+function burnJet(c) { const a = S.flyFuel / MV.flyFuel, b = S.flyGl / MV.flyGlide; if (a + b < c + 0.04) return false; const u = Math.min(a, c); S.flyFuel = Math.max(0, (a - u) * MV.flyFuel); S.flyGl = Math.max(0, (b - (c - u)) * MV.flyGlide); return true; }
+function airDash() { const F = S.fly; if (!F || F.dash || S.dead || S.climbing || S.mantle || S.time - (S.dashAt ?? -9) < MV.dashCD) return false;
+  if (!burnJet(MV.dashCost)) { S.dashNo = S.time; sfx('dry'); PAD.pulse(0, 0.4, 60); return false; }
+  const d = moveDir() || new THREE.Vector3(Math.sin(S.yaw), 0, Math.cos(S.yaw)), side = -d.x * Math.cos(S.yaw) + d.z * Math.sin(S.yaw), fw = d.x * Math.sin(S.yaw) + d.z * Math.cos(S.yaw);
+  F.dash = { t: 0, x: d.x, z: d.z, out: Math.max(MV.dashOut, Math.min(hsp(), MV.dashV)) }; F.bt = 0; F.out = S.flyFuel <= 0; S.dashAt = S.time; S.dashN = (S.dashN || 0) + 1;
+  FFX.dash(man.position, d); S.flyKick = 0.9; FEEL.dash(side, fw); sfxMove('fly_push', 0.95, 1.4); sfxMove('fly_ign', 0.6, 1.55); sfxMove('fly_pass', 0.6, 1.35); PAD.pulse(0.8, 0.6, 220); return true; }
+function dashStep(F, dt) { const D = F.dash; D.t += dt; const u = Math.min(1, Math.max(0, (D.t - MV.dashT) / MV.dashEase)), e = u * u * (3 - 2 * u), v = MV.dashV + (D.out - MV.dashV) * e;      // full speed, then eases into the glide
+  S.vel.x = D.x * v; S.vel.z = D.z * v; D.v = v; S.vy = THREE.MathUtils.damp(S.vy, 0.4, 16, dt); F.thrust = 1 - 0.5 * e; if (u >= 1) F.dash = null; }
 function flyStep(F, dt, wd) {
+  if (F.dash) { F.t += dt; dashStep(F, dt); return; }
   F.t += dt; if (F.held && !keys.Space) { F.held = false; if (F.t > 0.28) { S.vy -= MV.grav * dt; endFly(false); return; } }   // held then released = cut; a short tap latches the flight on
   // launch impulse spread over 0.1 s, not a velocity jump
   if (F.bt > 0) { const h = Math.min(dt, F.bt), u = h / MV.flyBurstT; F.bt -= h; S.vy += F.up * u;
@@ -1388,7 +1401,8 @@ function flyPose(dt) {
   const D = THREE.MathUtils.damp, yaw = man.rotation.y, sy = Math.sin(yaw), cy = Math.cos(yaw), f = S.vel.x * sy + S.vel.z * cy, r = -S.vel.x * cy + S.vel.z * sy, F = S.fly;
   const on = S.airborne && !S.climbing && !S.mantle && !S.dead; FP_.w = D(FP_.w, on ? (F ? 1 : 0.45) : 0, on ? 9 : 14, dt); FP_.fl = D(FP_.fl, F ? 1 : 0, 6, dt); FP_.t += dt;
   const af = dt ? (f - FP_.pf) / dt : 0, as = dt ? (r - FP_.ps) / dt : 0; FP_.pf = f; FP_.ps = r;
-  FP_.lf = D(FP_.lf, THREE.MathUtils.clamp(f * 0.03 + THREE.MathUtils.clamp(af, -14, 14) * 0.012, -0.3, 0.38), 6, dt); FP_.ls = D(FP_.ls, THREE.MathUtils.clamp(r * 0.028 + THREE.MathUtils.clamp(as, -14, 14) * 0.012, -0.32, 0.32), 6, dt);
+  const dk = F && F.dash ? 1 : 0;
+  FP_.lf = D(FP_.lf, THREE.MathUtils.clamp(f * 0.03 + THREE.MathUtils.clamp(af, -14, 14) * 0.012, -0.3 - 0.16 * dk, 0.38 + 0.24 * dk), 6 + 12 * dk, dt); FP_.ls = D(FP_.ls, THREE.MathUtils.clamp(r * 0.028 + THREE.MathUtils.clamp(as, -14, 14) * 0.012, -0.32 - 0.2 * dk, 0.32 + 0.2 * dk), 6 + 12 * dk, dt);
   if (FP_.w < 0.01) return; FP_.u = FPB.map((n) => [bones[n], bones[n].quaternion.clone()]); man.updateMatrixWorld(true);
   _fax.set(-cy, 0, sy); _faz.set(sy, 0, cy); const w = FP_.w, k = FP_.fl, R = (n, p, s) => { if (p) rotWorld(bones['mixamorig' + n], _fpq.setFromAxisAngle(_fax, p * w)); if (s) rotWorld(bones['mixamorig' + n], _fpq.setFromAxisAngle(_faz, s * w)); };
   const th = F ? F.thrust : 0, br = Math.sin(FP_.t * 2.3) * 0.05 * k, fl = k * (1 - th), lean = FP_.lf, side = FP_.ls;
@@ -2063,7 +2077,7 @@ function sfx(k) { SFXP(k); }
 
 // ---------------------------------------------------------------- input
 const keys = {};
-function crouchTap() { if (S.move === 'slide') { S.move = 'normal'; S.crouch = false; } else if (!S.airborne && hsp() >= MV.slideMin * 0.97) startSlide(); else if (S.move === 'normal' && !S.airborne) S.crouch = !S.crouch; }
+function crouchTap() { if (S.fly) airDash(); else if (S.move === 'slide') { S.move = 'normal'; S.crouch = false; } else if (!S.airborne && hsp() >= MV.slideMin * 0.97) startSlide(); else if (S.move === 'normal' && !S.airborne) S.crouch = !S.crouch; }
 const wake = () => { if (AC && AC.state === 'suspended') AC.resume().catch(() => {}); };      // a controller press may not start sound in every browser; the first click or key does
 for (const t of ['mousedown', 'keydown']) addEventListener(t, wake, true);
 const gunStep = (n) => { if (ORDER.length) equip(ORDER[(ORDER.indexOf(S.loadWant || S.want || S.gun) + n + ORDER.length * 2) % ORDER.length]); };
@@ -2076,6 +2090,7 @@ addEventListener('keydown', (e) => { if (!mixer) return;   // still loading
   if (e.code.startsWith('Digit') || e.code === 'Minus') { const i = e.code === 'Minus' ? 10 : (+e.code.slice(5) + 9) % 10; if (ORDER[i]) equip(ORDER[i]); }
   if (e.code === 'KeyR') { if (S.dead) die(); else reload(); }
   if ((e.code === 'KeyC' || e.code === 'ControlLeft') && !S.dead && !e.repeat) crouchTap();
+  if (e.code === 'ShiftLeft' && !e.repeat && S.fly && !INS.on) airDash();
   if (e.code === 'Space' && !INS.on) { e.preventDefault(); if (!S.dead && !e.repeat) jump(); }
   if (e.code === 'KeyH' && !S.dead) { sfx('drop'); playFull('mx_hit_react', { fade: 0.06 }); }
   if (e.code === 'KeyK') die();
@@ -2111,7 +2126,7 @@ function toast(t) { if (!toastEl) { toastEl = document.createElement('div'); toa
 window.__music = music;
 function hud() {
   if (!S.gun) return; const c = GUNS[S.gun];
-  hudEl.innerHTML = `<b>${c.label}</b><span>${S.ammo[S.gun]} / ${c.mag}${S.loadWant ? ' · loading ' + GUNS[S.loadWant].label.split(' — ')[0] : ''}</span><div class=k>${PAD && PAD.on ? PAD.help() + ' · graphics: ' + QUAL : `M: music on/off · , . music volume · I: animation inspector · 1-9 0 - / Q E / wheel: weapon (wheel while aiming: zoom level) · LMB fire${c.auto ? ' (hold)' : ''} · RMB aim · R reload · WASD move · Shift sprint (any direction) · C crouch / slide while sprinting · Space jump · Space again in the air: FLY (hold = fly while held, tap = on / off, floats when empty, lands = refill) · Space while climbing: wall bounce · new direction right after a jump: lurch · jump at the top of a mantle: superglide · jump into a ledge + W: mantle · W into a wall in the air: climb · H hit · K die/get up · V first/third person · F inspect (first person) · F2 developer tools · G graphics: ${QUAL}`}</div><div class=k>arms: ${S.upperAct ? S.upperAct.getClip().name.replace('_up', '') : ''} | ${S.vel.length().toFixed(1)} m/s</div>`;
+  hudEl.innerHTML = `<b>${c.label}</b><span>${S.ammo[S.gun]} / ${c.mag}${S.loadWant ? ' · loading ' + GUNS[S.loadWant].label.split(' — ')[0] : ''}</span><div class=k>${PAD && PAD.on ? PAD.help() + ' · graphics: ' + QUAL : `M: music on/off · , . music volume · I: animation inspector · 1-9 0 - / Q E / wheel: weapon (wheel while aiming: zoom level) · LMB fire${c.auto ? ' (hold)' : ''} · RMB aim · R reload · WASD move · Shift sprint (any direction) · C crouch / slide while sprinting · Space jump · Space again in the air: FLY (hold = fly while held, tap = on / off, floats when empty, lands = refill) · C or Shift while flying: AIR DASH in the direction you move (burns half the jet meter) · Space while climbing: wall bounce · new direction right after a jump: lurch · jump at the top of a mantle: superglide · jump into a ledge + W: mantle · W into a wall in the air: climb · H hit · K die/get up · V first/third person · F inspect (first person) · F2 developer tools · G graphics: ${QUAL}`}</div><div class=k>arms: ${S.upperAct ? S.upperAct.getClip().name.replace('_up', '') : ''} | ${S.vel.length().toFixed(1)} m/s</div>`;
 }
 
 // ---------------------------------------------------------------- loop
@@ -2192,10 +2207,10 @@ function step(dt) {
   tickBeams(dt); tickTracers(dt); flameTick(dt); stepRockets(dt); stepSolars(dt); LAVA.tick(dt); HOLE.tick(dt); voidBack(dt); stepShells(dt); GFX.tick(dt);
   { const F = S.fly, th = F ? F.thrust : 0, gl = F && F.out ? 0.25 + 0.75 * S.flyGl / MV.flyGlide : 0;
     S.flyKick = Math.max(0, (S.flyKick || 0) - dt * 2.2);
-    FFX.tick(dt, { fp: S.fp, slide: S.move === 'slide' ? hsp() : 0, thrust: th, glide: gl, feet: [footPos(0).clone(), footPos(1).clone()], pos: man.position, vel: _fv.set(S.vel.x, S.vy, S.vel.z), ground: groundAt(man.position.x, man.position.z, man.position.y), camera, res: renderer.domElement.height });
+    FFX.tick(dt, { dash: Math.max(0, 1 - (S.time - (S.dashAt ?? -9)) / 0.4), fp: S.fp, slide: S.move === 'slide' ? hsp() : 0, thrust: th, glide: gl, feet: [footPos(0).clone(), footPos(1).clone()], pos: man.position, vel: _fv.set(S.vel.x, S.vy, S.vel.z), ground: groundAt(man.position.x, man.position.z, man.position.y), camera, res: renderer.domElement.height });
     sfxFly(th, Math.hypot(S.vel.x, S.vy, S.vel.z), gl);
     if (th > 0) SHK.a = Math.max(SHK.a, 0.0007 * th);                                            // thruster rumble
-    if (fp && fp.under) fp.under(th, gl); const full = S.flyFuel >= MV.flyFuel - 1e-3 && !F; FUEL.style.opacity = full ? 0 : 1; FUEL.firstChild.style.width = (100 * (S.flyFuel > 0 ? S.flyFuel / MV.flyFuel : S.flyGl / MV.flyGlide)).toFixed(1) + '%'; FUEL.className = S.flyFuel > 0 ? '' : 'glide'; }
+    if (fp && fp.under) fp.under(th, gl); const full = S.flyFuel >= MV.flyFuel - 1e-3 && !F; FUEL.style.opacity = full ? 0 : 1; FUEL.firstChild.style.width = (100 * (S.flyFuel > 0 ? S.flyFuel / MV.flyFuel : S.flyGl / MV.flyGlide)).toFixed(1) + '%'; FUEL.className = (S.flyFuel > 0 ? '' : 'glide') + (S.time - (S.dashNo ?? -9) < 0.3 ? ' no' : ''); }
   { // footsteps by distance travelled on the ground: stride depends on gait; gear rattle on sprint steps; crouch toggle rustle
     const sp = Math.hypot(S.vel.x, S.vel.z), grounded = !S.airborne && S.move !== 'slide' && !S.climbing && !S.dead;
     if (grounded && sp > 0.6) { S.stepAcc = (S.stepAcc || 0) + sp * dt; const stride = S.crouch ? 0.82 : S.sprint ? 1.85 : 1.36;
