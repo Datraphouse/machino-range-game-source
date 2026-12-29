@@ -542,7 +542,7 @@ const CATF = { magout: 'wav', magin: 'wav', slide: 'wav', servo: 'wav', pump: 'w
 //   SoundMorph + Gamemaster soldier gear, SoundBits cloth whoosh, Antisample gravel slide (cut by mkmove in research notes)
 const MOVE = ['step0', 'step1', 'step2', 'step3', 'step4', 'step5', 'step6', 'crouch0', 'crouch1', 'gear0', 'gear1', 'gear2', 'cloth', 'jump', 'land', 'slide', 'crouch',
   'fly_ign', 'fly_push', 'fly_loop', 'fly_wind', 'fly_glide', 'fly_pass', 'fly_out', 'fly_land'];   // flight: Sonniss GDC 2020 David Dumais Sci-fi Flyby / Air Magic / Spells / Sci-Fi Systems + PMSFX Scifi Passby (cut by mkfly.py)
-const WORLD = ['whiz', 'cas_a', 'cas_b', 'cas_s', 'imp_c', 'imp_m'];
+const WORLD = ['whiz', 'cas_a', 'cas_b', 'cas_s', 'imp_c', 'imp_m', 'sg_a', 'sg_b', 'sg_c', 'hit_w0', 'hit_w1', 'hit_w2', 'hit_c0', 'hit_c1', 'hit_c2', 'hit_m0', 'hit_m1', 'hit_m2', 'hit_ok', 'hit_crit'];   // sg_* shared shotgun blasts + hit_* bullet impacts: mkboomstick.py
 function catLoad() { const ld = (k, url) => fetch(url).then((r) => r.arrayBuffer()).then((b) => AC.decodeAudioData(b)).then((buf) => { MYB[k] = buf; }).catch(() => {});
   for (const c of CATS) for (const k of ['a', 'b', 'tail', 'sci']) ld('c_' + c + '_' + k, 'sfx/cat/' + c + '_' + k + '.wav');
   for (const [k, e] of Object.entries(CATF)) ld('f_' + k, 'sfx/cat/f_' + k + '.' + e);
@@ -552,8 +552,14 @@ function catLoad() { const ld = (k, url) => fetch(url).then((r) => r.arrayBuffer
 function lay(key, rate, gain, at, lp, send) { const buf = MYB[key]; if (!buf) return false; const s = AC.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
   const gn = AC.createGain(); gn.gain.value = gain; let n = s; if (lp) { const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; n.connect(f); n = f; }
   n.connect(gn).connect(gdest(send)); s.start(AC.currentTime + at); return true; }
+let SGN = -1;
 function catShot(g, cls, sci) { const c = CATP[cls] ? cls : null; if (!c) return false; const P = CATP[c], h = hash(g);
   const rate = (0.94 + 0.12 * hash(g + '~')) * rnd(0.025), body = h < 0.5 ? 'a' : 'b';
+  if (c === 'pump' && MYB.x_sg_a) {                         // shotguns without their own mix: real SPAS-12 / Saiga-12 / Remington 870 blasts, a different take every shot, pitched per gun
+    let i; do { i = Math.floor(Math.random() * 3); } while (i === SGN); SGN = i; const r = (0.93 + 0.12 * hash(g + '~')) * rnd(0.025);
+    { const q = AC.createBufferSource(), a = AC.createGain(), v = AC.createGain(); q.buffer = MYB['x_sg_' + 'abc'[i]]; q.playbackRate.value = r; a.gain.value = 0.36; v.gain.value = 0.3; q.connect(a).connect(BLAST); a.connect(v).connect(VERB); q.start(AC.currentTime); }   // straight to the explosion bus: the gun bus squeezes the low end flat
+    lay('c_pump_' + body, rate, sci ? 0.3 : 0.4, 0, 0, 0.3); if (sci) lay('c_pump_sci', (0.9 + 0.2 * hash(g + '^')) * rnd(0.02), 0.6, 0, 0, 0.6);
+    subKick(0.002, 74 * (0.92 + 0.16 * h), 26, 0.3, 0.85); return true; }
   const sg = c === 'pump' || c === 'fusion';   // sci-fi shotguns keep the full real boom with an energy layer on top; energy rifles/pistols are sci-fi first
   if (!lay('c_' + c + '_' + body, rate, P[0] * (sci ? (sg ? 0.95 : 0.3) : 1), 0, sci && !sg ? 3800 : 0, 0.5)) return false;   // transient + body
   lay('c_' + c + '_tail', rate * 0.98, P[1] * (sci && !sg ? 0.5 : 1), 0.012, P[2], 0.7);                                       // environmental tail
@@ -609,6 +615,15 @@ export function sfxFly(thrust, speed, glide = 0) { if (!AC || !MYB.m_fly_loop ||
   FL.loop.g.gain.setTargetAtTime(want ? 0.5 * thrust : 0, t, tc); FL.loop.s.playbackRate.setTargetAtTime(0.85 + 0.35 * thrust + 0.012 * speed, t, 0.1); FL.loop.f.frequency.setTargetAtTime(700 + 3800 * thrust, t, 0.08);
   const w = Math.min(1, speed / 14) * 0.8 + 0.35 * glide; FL.wind.g.gain.setTargetAtTime(want ? 0.12 + 0.5 * w : 0, t, tc * 2); FL.wind.s.playbackRate.setTargetAtTime(0.8 + 0.4 * Math.min(1, speed / 14), t, 0.15); FL.wind.f.frequency.setTargetAtTime(1500 + 6000 * w, t, 0.1);
   if (!want) { FL.on = false; const L = FL.loop, W = FL.wind; setTimeout(() => { try { L.s.stop(); W.s.stop(); } catch (e) {} }, 600); } }
+// a round landing: one of three takes per surface, heard from where it lands (level, air loss, side, travel time); a shotgun pattern is a few hits, not nine
+const HITT = [], HITL = {};
+export function sfxHit(surf, d = 10, pan = 0, k = 1) { if (!AC) return false; const t = AC.currentTime; while (HITT.length && t - HITT[0] > 0.05) HITT.shift(); const n = HITT.length; if (n >= 3) return false; HITT.push(t);
+  const c = surf === 'metal' ? 'm' : surf === 'wood' ? 'w' : 'c'; let i; do { i = Math.floor(Math.random() * 3); } while (i === HITL[c]); HITL[c] = i; const buf = MYB['x_hit_' + c + i]; if (!buf) return false;
+  const s = AC.createBufferSource(), a = AC.createGain(), f = AC.createBiquadFilter(), P = AC.createStereoPanner(); s.buffer = buf; s.playbackRate.value = rnd(0.07) * (1.08 - 0.08 * k); a.gain.value = 0.85 * Math.min(1.2, 0.6 + 0.4 * k) * [1, 0.6, 0.4][n] / (1 + Math.pow(d / 26, 1.3));
+  f.type = 'lowpass'; f.frequency.value = 19000 / (1 + Math.pow(d / 40, 1.5)); P.pan.value = Math.max(-0.75, Math.min(0.75, pan * 0.8)); s.connect(f).connect(a).connect(P).connect(dest(0.25)); s.start(t + Math.min(0.25, d / 343) + n * 0.012);   // not on the gun bus: the shot itself would duck it
+  if (c === 'm' && !n && Math.random() < 0.3) lay('x_whiz', 1.3 * rnd(0.08), 0.4 / (1 + d / 20), 0.04 + Math.min(0.25, d / 343), 0, 0.3); return true; }
+let TICKT = -1;
+export function sfxTick(crit) { if (!AC || AC.currentTime - TICKT < 0.03) return; TICKT = AC.currentTime; lay('x_hit_' + (crit ? 'crit' : 'ok'), rnd(0.04), crit ? 0.6 : 0.45, 0, 0, 0.05); }   // you hit someone: short thump at the ear, brighter for a head shot
 export function sfxWorld(k, dist = 2, rate = 1) { if (!AC) return; const v = Math.min(1, 6 / Math.max(1, dist)); lay('x_' + k, rate * rnd(0.06), 0.7 * v, 0, dist > 20 ? 3000 : 0, 0.25); }
 export function sfx(k) { if (!AC) return;
   if (k === 'pump' && MYS[CURG] && MYS[CURG].real && !MYS[CURG].pump && MYS[CURG].rack) k = 'rack';   // a pump stroke uses the gun's own recorded rack

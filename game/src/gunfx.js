@@ -124,12 +124,12 @@ export function createGunFX(opts = {}) {
     const pop = sprite(scene, STAR[R() * 4 | 0], new THREE.Color(surface === 'metal' ? 0xfff0d0 : 0xffd8a0), THREE.AdditiveBlending, 0.9); pop.position.copy(p).addScaledVector(n, 0.01); pop.scale.setScalar(rr(0.05, 0.09) * k); pop.material.rotation = R() * 6;
     addP({ o: pop, t: 0, life: 0.035, kind: 'flash', s0: pop.scale.x });
     // dust puff: a fast inner puff + a slower secondary cloud
-    for (let i = 0; i < 3; i++) { const s = sprite(scene, SMOKE[R() * 3 | 0], new THREE.Color(S.dust), THREE.NormalBlending, 0); s.position.copy(p).addScaledVector(n, 0.02); s.material.rotation = R() * 6;
+    for (let i = 0; i < (o.dust ?? 3); i++) { const s = sprite(scene, SMOKE[R() * 3 | 0], new THREE.Color(S.dust), THREE.NormalBlending, 0); s.position.copy(p).addScaledVector(n, 0.02); s.material.rotation = R() * 6;
       addP({ o: s, t: -i * 0.04, life: rr(0.5, 1.1) * (i ? 1.4 : 1), kind: 'smoke', v: n.clone().multiplyScalar(rr(0.6, 1.6) / (i + 1)).add(new THREE.Vector3(rr(-0.2, 0.2), rr(0, 0.25), rr(-0.2, 0.2))), s0: 0.04 * k, s1: rr(0.22, 0.42) * k * (i ? 1.3 : 1), op: (surface === 'metal' ? 0.25 : 0.5) * (i ? 0.6 : 1), drag: 3 }); }
     // debris chips
-    for (let i = 0; i < S.chips * k; i++) { const sz = rr(0.004, 0.012) * k, c = new THREE.Mesh(new THREE.BoxGeometry(sz, sz, sz * S.chipL * rr(0.6, 1.4)), new THREE.MeshStandardMaterial({ color: new THREE.Color(S.chip).multiplyScalar(rr(0.7, 1.2)), roughness: 0.9 }));
+    for (let i = 0; i < Math.min(S.chips, o.chips ?? 99) * k; i++) { const sz = rr(0.004, 0.012) * k, c = new THREE.Mesh(new THREE.BoxGeometry(sz, sz, sz * S.chipL * rr(0.6, 1.4)), new THREE.MeshStandardMaterial({ color: new THREE.Color(S.chip).multiplyScalar(rr(0.7, 1.2)), roughness: 0.9 }));
       c.position.copy(p).addScaledVector(n, 0.01); c.rotation.set(R() * 6, R() * 6, R() * 6); c.castShadow = false; scene.add(c);
-      addP({ o: c, t: 0, life: rr(1.5, 3), kind: 'shell', v: n.clone().multiplyScalar(rr(1.5, 4)).add(new THREE.Vector3(rr(-1.5, 1.5), rr(0.5, 2.5), rr(-1.5, 1.5))), w: new THREE.Vector3(rr(-25, 25), rr(-25, 25), rr(-25, 25)), ground: 0.004, b: 0 }); }
+      addP({ o: c, t: 0, life: rr(0.8, 1.6), kind: 'shell', v: n.clone().multiplyScalar(rr(1.5, 4)).add(new THREE.Vector3(rr(-1.5, 1.5), rr(0.5, 2.5), rr(-1.5, 1.5))), w: new THREE.Vector3(rr(-25, 25), rr(-25, 25), rr(-25, 25)), ground: 0.004, b: 0 }); }
     // sparks: metal sprays, other surfaces barely
     const ns = (o.sparks ?? S.sparks) | 0;
     for (let i = 0; i < ns; i++) spk(scene, p, n.clone().multiplyScalar(rr(2, 6)).add(new THREE.Vector3(rr(-1, 1), rr(-0.2, 1.4), rr(-1, 1)).multiplyScalar(rr(2, 4))), i % 4 ? (o.sparkCol || 0xffc060) : 0xfff2d0, rr(0.12, 0.32), 0.003, 1);
@@ -138,7 +138,7 @@ export function createGunFX(opts = {}) {
   }
   function decal(obj, p, n, surface, k) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: DECAL[surface] || DECAL.concrete, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, roughness: 0.9 }));
-    const s = rr(0.035, 0.055) * k; m.scale.set(s, s, 1); m.position.copy(p).addScaledVector(n, 0.002); m.lookAt(p.clone().add(n)); m.rotateZ(R() * 6);
+    const s = rr(0.055, 0.085) * k; m.scale.set(s, s, 1); m.position.copy(p).addScaledVector(n, 0.002); m.lookAt(p.clone().add(n)); m.rotateZ(R() * 6);
     obj.updateMatrixWorld(); obj.attach(m); DEC.push({ m, t: 0 }); if (DEC.length > 90) { const d = DEC.shift(); d.m.removeFromParent(); d.m.material.dispose(); }
   }
 

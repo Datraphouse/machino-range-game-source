@@ -4,11 +4,11 @@ import HOLDT from './hold.json';
 import HANDT from './handpose.json';
 import { createFP, ZLV, FP_TUNING, studioEnv, reloadSpec, RSTY, RL_SHELL, RL_HC, RL_SLOT, CSW_STRIP, meshIn } from './fp.js';
 import { music } from './music.js';
-import { sfx as SFXP, sfxGun, sfxCls, sfxPrep, sfxMyth, sfxWorld, sfxMove, sfxFly, sfxBoom, sfxSplat, sfxVoid, sfxFlame, audioStart } from './sfx.js'; import { createVoidFX } from './voidfx.js';
+import { sfx as SFXP, sfxGun, sfxCls, sfxPrep, sfxMyth, sfxWorld, sfxHit, sfxTick, sfxMove, sfxFly, sfxBoom, sfxSplat, sfxVoid, sfxFlame, audioStart } from './sfx.js'; import { createVoidFX } from './voidfx.js';
 import { createMagmaFX } from './magmafx.js';
 import { createFlameFX } from './flamefx.js';
 import { createCrosshair, archOf } from './crosshair.js';
-import { createGunFX } from './gunfx.js';
+import { createGunFX } from './gunfx.js'; import { createHitFX } from './hitfx.js';
 import { createFlightFX } from './flightfx.js';
 import { createMoveFeel } from './movefeel.js';
 import { createBoomFX } from './boomfx.js';
@@ -1536,11 +1536,17 @@ function dmgPop(n, crit) { const e = document.createElement('div'); e.textConten
 function impact(g, R) { const cfg = GUNS[g];
   if (R.h) { const wld = R.h.object.userData.world, crit = R.h.point.y > R.h.object.position.y + 0.22, d = dmgAt(g, R.h.distance != null ? R.h.point.distanceTo(camera.position) : 20, crit); if (!wld) { S.lastDmg = d; S.dmgLog = (S.dmgLog || []).concat([[g, d, crit]]).slice(-50); dmgPop(d, crit); S.hitT = S.time; S.hitCrit = crit; R.h.object.userData.hit = 1; }
     const nrm = R.h.face ? R.h.face.normal.clone().transformDirection(R.h.object.matrixWorld) : new THREE.Vector3(0, 1, 0), myth = TIER[g] === 'mythic', col = cfg.fcol || cfg.gcol || (cfg.purple ? 0xc080ff : 0);
-    { const sf = R.h.object.userData.surface || 'metal', dd = R.point.distanceTo(camera.position); sfxWorld(sf === 'metal' ? 'imp_m' : 'imp_c', dd, sf === 'wood' ? 0.8 : 1); if (sf === 'metal' && Math.random() < 0.3) sfxWorld('whiz', dd * 0.6, 1.3); }
-    GFX.impact(scene, R.point.clone(), nrm, R.h.object.userData.surface || 'metal', { obj: R.h.object, k: gunCls(g) === 'pump' ? 0.7 : 1, sparks: myth ? 22 : undefined, sparkCol: col || undefined }); }
-  else if (R.ground) { sfxWorld('imp_c', R.point.distanceTo(camera.position), 0.9); }
-  else sfxWorld('whiz', 4, 0.9 + Math.random() * 0.3);   // miss: the round cracks away downrange
-  if (R.ground) GFX.impact(scene, R.point.clone(), new THREE.Vector3(0, 1, 0), 'concrete', { k: gunCls(g) === 'pump' ? 0.6 : 1 }); }
+    if (!wld && R.h.object.userData.surface === 'wood') sfxTick(crit);
+    landHit(g, R.point, nrm, R.h.object.userData.surface || 'metal', { obj: R.h.object, myth, col }); }
+  else if (R.ground) landHit(g, R.point, new THREE.Vector3(0, 1, 0), 'concrete', { myth: TIER[g] === 'mythic' });
+  else sfxWorld('whiz', 4, 0.9 + Math.random() * 0.3); }   // miss: the round cracks away downrange
+// where a round lands: surface sound from that spot + flash, sparks, dust, chips and a bullet hole. Explosives bring their own blast.
+const HITK = { smg: 0.85, sidearm: 0.9, pump: 0.72, sniper: 1.5, marksman: 1.3, hcannon: 1.35, battle: 1.2, lmg: 1.1, fusion: 0.9 };
+function landHit(g, p, n, surf, o = {}) {
+  const cl = gunCls(g), ex = GL_IDS.includes(g) || MICRO.includes(g) || cl === 'launcher' || MAGMA[g] || VOID[g] || SOLAR[g] || FLAME[g] || g === 'trusted', d = p.distanceTo(camera.position), k = HITK[cl] || 1, en = isEnergy(g);
+  if (!ex) sfxHit(surf, d, panOf(p), k);
+  if (!ex) HITFX(p, n, surf, { k, dist: d, energy: en, col: en ? (shotCol(g) || o.col) : 0, pel: cl === 'pump', q: (cl === 'pump' ? 0.6 : 1) * (o.myth ? 1.25 : 1) });
+  GFX.impact(scene, p.clone(), n, surf, { obj: o.obj, k: cl === 'pump' ? 0.8 : k, dust: 0, sparks: 0, chips: cl === 'pump' ? 3 : 6 }); }
 S.idx = {}; S.reachW = 0; S.time = 0; S.timers = []; S.shotAt = -99; S.reloadT = -99; S.kicks = []; S.cyl = 0; S.relM = new THREE.Matrix4(); S.freeW = 0; S.rhW = 0; S.lhW = 0; S.pumpY = 0; S.cfix = 0; S.tilt = 0; S.roll = 0;
 // degrees between the third-person barrel and the line from its tip to the crosshair point (about 30 m out)
 const _bo1 = new THREE.Vector3(), _bo2 = new THREE.Vector3(), _boq = new THREE.Quaternion();
@@ -1780,34 +1786,40 @@ function beam(g, end) {
 // ---- weapon tracers, one look per archetype (D2 pattern: kinetic = hot yellow-white streak, energy = the gun's glow colour).
 // [speed m/s, streak length m, core radius m, colour (kinetic), pellets, spread rad, smoke trail life s, glow scale]
 const TRC = { ar: [300, 3.2, 0.007, 0xffd27a, 1, 0, 0, 3], pulse: [360, 2.4, 0.006, 0xfff0b0, 1, 0, 0, 3], carbine: [330, 2.8, 0.0065, 0xffe39a, 1, 0, 0, 3],
-  battle: [300, 3.6, 0.009, 0xffb860, 1, 0, 0, 3.2], smg: [280, 1.8, 0.005, 0xffe08a, 1, 0.012, 0, 2.8], lmg: [280, 4.2, 0.011, 0xff9a40, 1, 0.006, 0, 3.4],
+  battle: [300, 3.6, 0.009, 0xffb860, 1, 0, 0, 3.2], smg: [280, 1.8, 0.005, 0xffe08a, 1, 0.012, 0, 2.8], lmg: [280, 4.2, 0.009, 0xff9a40, 1, 0.006, 0, 3.4],
   marksman: [420, 5, 0.006, 0xffffff, 1, 0, 0.25, 3], sniper: [600, 9, 0.008, 0xffffff, 1, 0, 0.7, 3.5], pump: [240, 1.4, 0.004, 0xffc870, 9, 0.05, 0, 2.6],
-  hcannon: [320, 3, 0.012, 0xffc040, 1, 0, 0, 3.6], sidearm: [300, 2, 0.006, 0xffe6a0, 1, 0, 0, 3], launcher: [70, 1.1, 0.07, 0xffa040, 1, 0, 1.6, 5],
+  hcannon: [320, 3, 0.0085, 0xffc040, 1, 0, 0, 3.6], sidearm: [300, 2, 0.006, 0xffe6a0, 1, 0, 0, 3], launcher: [70, 1.1, 0.07, 0xffa040, 1, 0, 1.6, 5],
   fusion: [260, 2.2, 0.008, 0xd090ff, 7, 0.03, 0, 3.4] };
-const tracers = window.__tracers = [], trcGeo = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true).translate(0, 0.5, 0).rotateX(Math.PI / 2);
+const tracers = window.__tracers = [], trcGeo = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true).translate(0, 0.5, 0).rotateX(Math.PI / 2);
+// streak material: a cylinder whose two ends have their own radius and brightness, so one mesh can run from the barrel at arm's length to a target far away and keep an even width on screen
+const TVS = 'uniform vec2 uR; uniform vec2 uO; varying float vO; varying vec3 vN; varying vec3 vP; void main(){ vec3 p = position; p.xy *= mix(uR.x, uR.y, position.z); vO = mix(uO.x, uO.y, position.z); vec4 q = modelViewMatrix * vec4(p, 1.0); vP = q.xyz; vN = normalize((modelViewMatrix * vec4(normal.xy, 0.0, 0.0)).xyz); gl_Position = projectionMatrix * q; }';
+const TFS = 'uniform vec3 uC; uniform float uS; varying float vO; varying vec3 vN; varying vec3 vP; void main(){ float r = abs(dot(normalize(vN), normalize(-vP))); gl_FragColor = vec4(uC, vO * mix(1.0, pow(r, 2.4), uS));\n#include <colorspace_fragment>\n}';
+const TMAT = [THREE.NormalBlending, THREE.AdditiveBlending].map((b) => new THREE.ShaderMaterial({ vertexShader: TVS, fragmentShader: TFS, uniforms: { uR: { value: new THREE.Vector2(1, 1) }, uO: { value: new THREE.Vector2(1, 1) }, uC: { value: new THREE.Color() }, uS: { value: b === THREE.AdditiveBlending ? 1 : 0 } }, transparent: true, depthWrite: false, blending: b, toneMapped: false }));
+const TRAIL_S = 0.075, TRAIL_M = 26;                    // the streak stays joined to the barrel, then its tail follows the bullet: always several frames on screen, never late for the hit
 function tracer(g, end) {
   const cfg = GUNS[g], cl = gunCls(g), [spd, len, r, kcol, n, spr, smoke, gs] = TRC[cl] || TRC.ar, col = shotCol(g) || kcol, en = isEnergy(g);
   const a = beamStart(g, new THREE.Vector3()), dir0 = end.clone().sub(a), dist = dir0.length(); dir0.normalize();
   for (let i = 0; i < n; i++) {
     const d = dir0.clone(); if (spr) d.add(new THREE.Vector3((Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2).multiplyScalar(spr)).normalize();
-    const mk = (c, rr, op) => { const m = new THREE.Mesh(trcGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-      if (op > 0.5) m.material.blending = THREE.NormalBlending; m.frustumCulled = false; m.renderOrder = op > 0.95 ? 5 : 4; m.userData.r = rr; scene.add(m); return m; };   // solid core + colour: readable on a bright sky
-    const R0 = r * 2.6, parts = [mk(en ? 0xffffff : 0xfff6dc, R0 * 0.45, 1), mk(col, R0, 0.9), mk(col, R0 * gs * 1.4, 0.26)];   // readable at range: hot core + coloured streak + wide soft glow
-    const trail = smoke ? mk(cl === 'launcher' ? 0xb0aaa2 : 0xdfe6ee, r * (cl === 'launcher' ? 3.2 : 1.2), cl === 'launcher' ? 0.55 : 0.22) : null;
+    const mk = (c, rr, op, basic) => { const m = new THREE.Mesh(trcGeo, basic ? new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthWrite: false, toneMapped: false }) : TMAT[op > 0.5 ? 0 : 1].clone());
+      if (!basic) m.material.uniforms.uC.value.set(c); m.userData.op = op; m.frustumCulled = false; m.renderOrder = op > 0.95 ? 5 : 4; m.userData.r = rr; scene.add(m); return m; };   // solid core + colour: readable on a bright sky
+    const R0 = r * 2.6, parts = [mk(en ? 0xffffff : 0xfff6dc, R0 * 0.45, 1), mk(col, R0, 0.9), mk(col, R0 * gs * 1.5, 0.5)];   // readable at range: hot core + coloured streak + wide soft glow
+    const trail = smoke ? mk(cl === 'launcher' ? 0xb0aaa2 : 0xdfe6ee, r * (cl === 'launcher' ? 3.2 : 1.2), cl === 'launcher' ? 0.55 : 0.22, true) : null;
     if (trail) { trail.material.blending = THREE.NormalBlending; }
-    tracers.push({ a: a.clone(), d, dist: n > 1 ? dist * (0.85 + Math.random() * 0.3) : dist, spd: Math.min(spd, dist / (cl === 'launcher' ? 0.35 : 0.09)) * (n > 1 ? 0.8 + Math.random() * 0.4 : 1), /* every streak stays on screen >= ~5 frames */ len, parts, trail, smoke, s: 0, done: -1, t: 0 });
+    tracers.push({ g, a: a.clone(), d, dist: n > 1 ? dist * (0.85 + Math.random() * 0.3) : dist, spd: Math.min(spd, dist / (cl === 'launcher' ? 0.35 : 0.09)) * (n > 1 ? 0.8 + Math.random() * 0.4 : 1), /* every streak stays on screen >= ~5 frames */ len, parts, trail, smoke, s: 0, done: -1, t: 0 });
   }
 }
 function tickTracers(dt) {
   for (let i = tracers.length - 1; i >= 0; i--) { const T = tracers[i]; T.t += dt;
-    if (T.done < 0) { T.f = (T.f || 0) + 1; T.s = Math.min(T.dist, T.s + T.spd * dt); if (T.s >= T.dist) T.done = T.t; }
-    const head = T.s, tailS = T.f <= 1 ? 0 : Math.max(0, head - T.len), p0 = T.a.clone().addScaledVector(T.d, tailS), p1 = T.a.clone().addScaledVector(T.d, head), L = Math.max(0.001, head - tailS);
-    const k = T.done < 0 ? 1 : Math.max(0, 1 - (T.t - T.done) / 0.1);
-    const dm = Math.max(S.fp ? 0.3 : 0.6, p0.distanceTo(camera.getWorldPosition(v2)) / 2.5);   // screen-steady width: thicker with distance
-    for (const m of T.parts) { m.position.copy(p0); m.lookAt(p1); const rr = m.userData.r * dm; m.scale.set(rr, rr, L); m.material.opacity = m.material.opacity && k ? m.material.opacity : 0; m.visible = k > 0; }
+    if ((T.f || 0) < 4 && T.g === S.gun) { T.end ??= T.a.clone().addScaledVector(T.d, T.dist); const u = T.s / T.dist, sp = T.spd / T.dist; beamStart(T.g, T.a); T.d.copy(T.end).sub(T.a); T.dist = Math.max(0.05, T.d.length()); T.d.normalize(); T.s = u * T.dist; T.spd = sp * T.dist; }   // the near end rides the live barrel tip while the gun kicks
+    T.f = (T.f || 0) + 1; if (T.done < 0) { T.s = Math.min(T.dist, T.s + T.spd * dt); if (T.s >= T.dist) T.done = T.t; }
+    const head = T.s, fl = T.dist / T.spd, w = T.f <= 2 ? 0 : Math.max(0, T.t - 0.02) / (Math.min(fl, 0.2) + TRAIL_S), tailS = T.f <= 2 ? 0 : Math.min(T.dist, fl > 0.2 ? Math.max(T.t < 0.06 ? 0 : head - TRAIL_M, 0) + (T.done >= 0 ? TRAIL_M * (T.t - T.done) / TRAIL_S : 0) : T.dist * Math.min(1, w * w * 0.6 + w * 0.4));
+    const p0 = T.a.clone().addScaledVector(T.d, tailS), p1 = T.a.clone().addScaledVector(T.d, head), L = Math.max(0.001, head - tailS), k = L > 0.02 ? 1 : 0;
+    const ce = camera.getWorldPosition(v2), wd = (p) => Math.max(S.fp ? 0.16 : 0.5, p.distanceTo(ce) / 2.8), r0 = wd(p0), r1 = wd(p1), hot = Math.max(0, 1 - T.t / 0.05);   // even width on screen at both ends
+    for (const m of T.parts) { m.position.copy(p0); m.lookAt(p1); m.scale.set(1, 1, L); const u = m.material.uniforms, r = m.userData.r; u.uR.value.set(r * r0 * (0.35 + 0.65 * hot), r * r1); u.uO.value.set(m.userData.op * (0.12 + 0.88 * hot), m.userData.op * (T.done < 0 ? 1 : 0.8)); m.visible = k > 0; }
     if (T.trail) { const m = T.trail; m.position.copy(T.a); m.lookAt(p1); const rr = m.userData.r * (1 + T.t * 3); m.scale.set(rr, rr, Math.max(0.001, head)); const fade = T.done < 0 ? 1 : Math.max(0, 1 - (T.t - T.done) / T.smoke); m.material.opacity = (m.userData.op ??= m.material.opacity) * fade; }
     if (T.slug) { T.slug.position.copy(p1); T.slug.lookAt(p1.clone().add(T.d)); T.slug.scale.copy(T.slug.userData.s0).multiplyScalar(Math.max(1, p1.distanceTo(camera.getWorldPosition(v2)) / T.slugK)); T.slug.visible = T.done < 0; }
-    const gone = T.done >= 0 && T.t - T.done > Math.max(0.1, T.smoke);
+    const gone = T.done >= 0 && T.t - T.done > Math.max(0.1, T.smoke) && T.f > 3;
     if (gone) { for (const m of [...T.parts, T.trail, T.slug]) if (m) { m.removeFromParent(); m.material.dispose(); } tracers.splice(i, 1); } }
 }
 // ---- real projectiles (on top of the per-class tracer streaks):
@@ -1924,6 +1936,7 @@ function voidPull(H, R, k, dt) {                             // range boards tea
 function voidLet(H) { for (const [t, h] of VHOLD) if (h.H === H) { h.H = null; h.wait = 1.4; t.visible = h.u < 0.6; if (h.u > 0.25) t.scale.setScalar(1e-4); } }
 function voidBack(dt) { for (const [t, h] of VHOLD) { if (h.H) continue; h.wait -= dt; if (h.wait < 0.35) { t.visible = true; const u = THREE.MathUtils.clamp(1 - h.wait / 0.35, 0, 1), e = 1 - Math.pow(1 - u, 3); t.position.copy(h.p0); t.quaternion.copy(h.q0); t.scale.copy(h.s0).multiplyScalar(Math.max(0.01, e)); if (u >= 1) VHOLD.delete(t); } } }
 const HOLE = window.__void = createVoidFX(scene, { ground: groundAt, boom: BOOM, light: lightGet, free: lightPut, low: () => QUAL === 'low', hit: segHit, pull: voidPull, let: voidLet });
+const HITFX = createHitFX(BOOM, () => QUAL === 'low');
 const panOf = (p) => BPV.copy(p).applyMatrix4(camera.matrixWorldInverse).x / Math.max(1, p.distanceTo(camera.position));
 function voidShot(g, o, fwd) { const a = beamStart(g, new THREE.Vector3()), fly = sfxVoid('fly', 2, 0, 0.55);
   HOLE.fire({ o: o.clone(), d: dirAt(fwd, coneDeg(g) * Math.sqrt(Math.random()), Math.random() * 6.283), spd: 19, a, r: 0.17, R: 0.62, K: 1.35, pullT: 1.15,
@@ -1995,7 +2008,7 @@ function stepGrenades(dt) {
   for (let i = booms.length - 1; i >= 0; i--) { const b = booms[i]; b.t += dt; b.fb.scale.setScalar((1.6 + 7 * Math.sqrt(b.t)) * (b.size || 1)); b.fb.material.opacity = Math.max(0, 1 - b.t * 1.8); b.L.intensity = 400 * Math.max(0, 1 - b.t * 2.5);
     if (b.t > 0.6) { scene.remove(b.fb); b.fb.material.dispose(); lightPut(b.L); booms.splice(i, 1); } }
 }
-window.__shots = { rockets, grenades, beams, solars, tracers, muzzle, GFX };
+window.__targets = targets; window.__shots = { rockets, grenades, beams, solars, tracers, muzzle, GFX };
 const NOEJ = ['srk', 'shotgun', 'sniper', 'pistol', 'defender', 'reissue', 'trusted'];
 function EJECT_EVERY(g) { const cl = gunCls(g), c = GUNS[g]; return !NOEJ.includes(g) && !c.energy && !c.beam && !c.pistolClass && !['pump', 'launcher', 'hcannon', 'fusion', 'sniper'].includes(cl); }
 // guns whose design is sci-fi (energy / plasma / void / laser / arc) but have no energy flag: real shot + sci-fi layer
