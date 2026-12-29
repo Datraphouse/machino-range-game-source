@@ -1174,20 +1174,27 @@ function locomotion(dt, f, r) {
   if ((S.airborne && !S.wr) || S.land > 0) {
     const a = mixer.clipAction(lower('mx_rifle_jump')); pose(a, 'lo', S.airborne ? 1 : S.land / J.landT * (S.landK ?? 1) * (P ? 0.45 : 1), 14).manual = true;
     a.time = S.airborne ? J.take + (J.land - J.take) * (S.airU = S.fly ? THREE.MathUtils.damp(S.airU || 0, S.fly.out ? 0.2 : 0.06, 8, dt) : S.airT < 0.1 ? S.airT / J.air : Math.max(Math.min(S.airT / J.air, 1) * (S.flyUsed ? 0 : 1), THREE.MathUtils.damp(S.airU || 0, S.flyUsed ? THREE.MathUtils.clamp(-S.vy / 9, 0.1, 0.95) : 1, 6, dt))) : J.land + (J.end - J.land) * (1 - S.land / J.landT); }
+  // slide: drop in, then stay down for as long as the slide lasts (the clip's own stand-up used to run on a timer, upright while still gliding).
+  // The stand-up plays once the slide is really over, and the walk / run / crouch legs fade in underneath it.
+  let rk = 1; const rr = (r) => rk < 1 ? 40 : r;            // rk: how far the walking legs have taken over during the stand-up
   if (S.move === 'slide') {
-    const a = mixer.clipAction(lower('mx_omni_slide')), d = a.getClip().duration; pose(a, 'lo', 1, 12).manual = true;
-    a.time = Math.min(d - 0.01, d * 0.28 + S.moveT * 0.95); legsMove = true;
-  } else if (!S.airborne || S.wr) {
+    const a = mixer.clipAction(lower('mx_omni_slide')); pose(a, 'lo', 1, 12).manual = true;
+    S.slT = a.time = 0.43 + 0.27 * (1 - Math.exp(-S.moveT * 3.5)) + 0.06 * (1 - THREE.MathUtils.smoothstep(hsp(), 5, 10)); S.slR = 0; legsMove = true;
+  } else if (S.slT != null) {
+    S.slR += dt; const u = S.slR / SL_UP; if (u >= 1 || S.airborne) S.slT = null;
+    else { const a = mixer.clipAction(lower('mx_omni_slide')); rk = THREE.MathUtils.smoothstep(u, 0.1, 1); pose(a, 'lo', 1 - rk, 40).manual = true; a.time = S.slT + ((S.crouch ? 1.2 : 1.45) - S.slT) * THREE.MathUtils.smoothstep(u, 0, 1); }
+  }
+  if (S.move === 'slide') { /* legs set above */ } else if (!S.airborne || S.wr) {
     if (P) {
       let sv = 0, si = 0; for (const [n, w] of P.set) { sv += w * NATIVE[n]; si += w / clips[n].duration; }
       target = THREE.MathUtils.clamp(P.V / sv, 0.75, 2) * sv; S.phase = (S.phase + dt * (Math.min(S.vel.length(), S.wr ? 8.6 : 99) / sv) * si) % 1;
-      for (const [n, w, u] of P.set) { pose(mixer.clipAction(lower(n)), 'lo', w, 9).loco = true; if (P.arms) pose(mixer.clipAction(upper(u || n)), 'up', w, 9).loco = true; }
+      for (const [n, w, u] of P.set) { pose(mixer.clipAction(lower(n)), 'lo', w * rk, rr(9)).loco = true; if (P.arms) pose(mixer.clipAction(upper(u || n)), 'up', w, 9).loco = true; }
       armsLoco = P.arms; legsMove = true;
     } else { const lw = S.land > 0 ? 1 - S.land / J.landT : 1, ck = S.ck || 0;
       const up = !S.crouch, tn = up ? 'mx_crouch_to_stand' : 'mx_stand_to_crouch', tb = ck > 0.02 && ck < 0.98 && clips[tn] ? Math.min(1, 1.6 * Math.sin(Math.PI * ck)) : 0;
-      if (ck < 0.98) pose(mixer.clipAction(lower(pz)), 'lo', lw * (1 - ck) * (1 - tb), 12);
-      if (ck > 0.02) pose(mixer.clipAction(lower(pz === 'mx_crouch_aim_idle' ? pz : 'mx_crouch_idle')), 'lo', lw * ck * (1 - tb), 12);
-      if (clips[tn]) { const ta = mixer.clipAction(lower(tn)); pose(ta, 'lo', lw * tb, 30).manual = true; ta.time = trTime(tn, up ? 1 - ck : ck); } }
+      if (ck < 0.98) pose(mixer.clipAction(lower(pz)), 'lo', rk * lw * (1 - ck) * (1 - tb), rr(12));
+      if (ck > 0.02) pose(mixer.clipAction(lower(pz === 'mx_crouch_aim_idle' ? pz : 'mx_crouch_idle')), 'lo', rk * lw * ck * (1 - tb), rr(12));
+      if (clips[tn]) { const ta = mixer.clipAction(lower(tn)); pose(ta, 'lo', rk * lw * tb, rr(30)).manual = true; ta.time = trTime(tn, up ? 1 - ck : ck); } }
   }
   if (!armsLoco) pose(mixer.clipAction(upper(pz)), 'up', 1, 8);
   for (const [a, e] of W) { if (e.loco) { a.timeScale = 0; a.time = S.phase * a.getClip().duration; } else if (e.manual) a.timeScale = 0; }
@@ -1197,6 +1204,7 @@ function locomotion(dt, f, r) {
 }
 // The leg clip's hips can face off-axis (strafes, diagonals, slide). An upper-body clip authored over forward-facing hips then
 // twists with them. Measure the hips' yaw against the hips the arm clip was authored with and turn the spine back by it.
+const SL_UP = 0.5;   // seconds from the end of a slide to fully up
 const HIPQ = {}, Y_UP = new THREE.Vector3(0, 1, 0);
 let cfDt = 1 / 60;
 function chestFix(amt, ref) {
@@ -1362,8 +1370,8 @@ function apexMove(dt, wd, ws) { const preX = S.vel.x, preZ = S.vel.z, preS = Mat
       if (wd.lengthSq()) { const sp = hsp(), c = (S.vel.x * wd.x + S.vel.z * wd.z) / (sp || 1);
         if (sp > MV.crouch && c > 0.2 && c < 0.9999) { const cr = S.vel.z * wd.x - S.vel.x * wd.z, an = Math.sign(cr) * Math.min(Math.acos(Math.min(1, c)), MV.carve * dt), cs = Math.cos(an), sn = Math.sin(an), x = S.vel.x; S.vel.x = x * cs + S.vel.z * sn; S.vel.z = S.vel.z * cs - x * sn; }   // carves without losing speed
         else accelerate(wd, MV.crouch, MV.slideSteer, dt, 1.0); }
-      if (keys.ShiftLeft && !crouchHeld() && moveAxes()[0] > 0 && !S.ads && !S.trigger && S.moveT > 0.35 && hsp() < MV.slideOut) { S.move = 'normal'; S.crouch = false; }   // sprint held: rises straight into the run
-      if (hsp() < MV.crouch * 1.05) { S.move = 'normal'; S.crouch = true; S.ck = 1; }   // already low: settle straight into the crouch, never half-stand first
+      if (wd.lengthSq() && !crouchHeld() && S.moveT > 0.35 && hsp() < (S.ads ? LOCO.ads * 1.2 : MV.slideOut)) { S.move = 'normal'; S.crouch = false; }   // still moving: rises straight into the walk (or run) at that speed, no dip and no stop in a crouch
+      else if (hsp() < MV.crouch * 1.05) { S.move = 'normal'; S.crouch = true; S.ck = 1; }   // already low: settle straight into the crouch, never half-stand first
     } else {
       if (S.gT > 1.5 / 60) friction(MV.friction * (S.time - (S.landAt ?? -9) < MV.carryT && ws > 0 && hsp() > MV.sprint * 0.9 && S.vel.x * wd.x + S.vel.z * wd.z > 0.5 * hsp() ? MV.carryK : 1), dt);   // a landing at speed rolls on for a beat instead of braking
       if (ws > 0) accelerate(wd, ws, MV.accel, dt);
@@ -1815,7 +1823,7 @@ function bodyMotion(dt) {
   const side = S.vel ? (S.vel.x * _bl.x + S.vel.z * _bl.z) : 0;
   [BM.lean, BM.leanV] = spr(BM.lean, BM.leanV, ground ? THREE.MathUtils.clamp(-side * 0.022, -0.1, 0.1) : 0, 60, 0.6, dt);   // lean into strafes
   BM.ads = THREE.MathUtils.damp(BM.ads, S.ads && S.gun ? 1 : 0, 10, dt);
-  const fwdLean = 0.05 * BM.ads + 0.09 * (S.ck || 0) + (ground ? Math.min(hv, 7) * 0.008 : 0);                          // shoulders into the gun / crouch hunch / run lean
+  const fwdLean = BM.fl = THREE.MathUtils.damp(BM.fl || 0, 0.05 * BM.ads + 0.09 * (S.ck || 0) + (ground ? Math.min(hv, 7) * 0.008 : 0), 12, dt);                          // shoulders into the gun / crouch hunch / run lean
   let shot = 0; const P = S.gun && REC[S.gun]; if (P && S.kicks.length) { for (const t0 of S.kicks) { const x = Math.max(0, S.time - t0) / P[4]; shot += x * Math.exp(1 - x); } shot = Math.min(shot, 1.6) * P[1]; }
   [BM.rk, BM.rkV] = spr(BM.rk, BM.rkV, shot * 0.6, 220, 0.38, dt);                                                       // lower spine takes some of the kick, with a little overshoot
   const W_ = [0.3, 0.35, 0.35];
@@ -2305,12 +2313,14 @@ function step(dt) {
   for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.t += dt; s.v.y -= 9.8 * dt; s.m.position.addScaledVector(s.v, dt); s.m.scale.setScalar(Math.max(0.01, 1 - s.t * 3)); if (s.t > 0.35) { scene.remove(s.m); sparks.splice(i, 1); } }
   for (const t of targets) if (t.userData.hit > 0) { t.userData.hit = Math.max(0, t.userData.hit - dt * 3); t.rotation.x = -t.userData.hit * 0.5; }
   // camera
+  // how far down the slide holds the camera: quick in, then up along the same curve as the body
+  if (S.move === 'slide') { S.slLow = THREE.MathUtils.damp(S.slLow || 0, 1, 16, dt); S.slL0 = S.slLow; S.slLt = 0; } else if (S.slLow > 0) { S.slLt += dt; S.slLow = S.slL0 * (1 - THREE.MathUtils.smoothstep(S.slLt, 0, S.airborne ? 0.25 : SL_UP)); } else S.slLow = 0;
   const FL_ = FEEL.tick(dt, { right: -S.vel.x * Math.cos(S.yaw) + S.vel.z * Math.sin(S.yaw), vy: S.vy, air: S.airborne && !S.wr && !S.climbing && !S.mantle, wall: S.wrPre, sliding: S.move === 'slide', flying: !!S.fly, floating: !!(S.fly && S.fly.out), ads: S.fp && fp && fp.state ? fp.state.ads : S.ads ? 1 : 0 });
   if (S.fp && fp) {                                       // first person: steady eye at the body (no head-bone jitter) + recoil kick
-    S.eyeH = THREE.MathUtils.damp(S.eyeH || 1.62, S.move === 'slide' ? 0.95 : 1.62 - 0.47 * (S.ck || 0), 16, dt);
+    S.eyeH = S.slLow > 0.9 ? 1.62 - 0.47 * (S.ck || 0) : THREE.MathUtils.damp(S.eyeH || 1.62, 1.62 - 0.47 * (S.ck || 0), 16, dt);
     const cb = fp.cam || { y: 0, roll: 0 };                 // footstep head bob / sprint roll from the viewmodel (subtle)
     S.stepY = THREE.MathUtils.damp(S.stepY || 0, 0, 13, dt); if (S.airborne) S.stepY *= 0.8;   // kerbs and stairs glide under the camera instead of snapping it
-    camPos.set(man.position.x, man.position.y + S.eyeH + cb.y + FL_.y + S.stepY, man.position.z); camera.position.copy(camPos);
+    camPos.set(man.position.x, man.position.y + THREE.MathUtils.lerp(S.eyeH, 0.95, S.slLow || 0) + cb.y + FL_.y + S.stepY, man.position.z); camera.position.copy(camPos);
     SHK.t += dt * 60; SHK.a *= Math.exp(-dt * 18); SHK.f *= Math.exp(-dt * 14);
     const p = S.pitch + FL_.pitch + fp.kick.p + SHK.a * Math.sin(SHK.t * 1.7) * (S.ads ? 0.5 : 1), y = S.yaw + fp.kick.y + SHK.a * Math.sin(SHK.t * 2.3 + 1) * (S.ads ? 0.5 : 1);
     camLook.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)).add(camPos); camera.lookAt(camLook); camera.rotateZ((cb.roll || 0) + FL_.roll); camera.near = 0.05;
@@ -2319,7 +2329,7 @@ function step(dt) {
     const dist = (S.ads ? 1.25 : 1.9) + S.tpD, sh = S.ads ? -0.5 : -0.62;   // negative = camera over the RIGHT shoulder (gun side)
     const fw = new THREE.Vector3(Math.sin(S.yaw) * Math.cos(S.pitch), Math.sin(S.pitch), Math.cos(S.yaw) * Math.cos(S.pitch));
     const rt = new THREE.Vector3(-Math.cos(S.yaw), 0, Math.sin(S.yaw));
-    camPos.copy(man.position).add(new THREE.Vector3(0, (S.move === 'slide' ? 1.05 : 1.66 - 0.46 * (S.ck || 0)) + S.tpY + FL_.y * 0.8, 0)).addScaledVector(fw, -dist)  .addScaledVector(rt, -sh * (1 - 1.75 * (S.wrS = THREE.MathUtils.damp(S.wrS || 0, S.wr ? Math.max(0, wallSide(S.wr.n)) : 0, 7, dt))));   // wall on the right: the camera swaps shoulders instead of diving into it
+    camPos.copy(man.position).add(new THREE.Vector3(0, THREE.MathUtils.lerp(1.66 - 0.46 * (S.ck || 0), 1.05, S.slLow || 0) + S.tpY + FL_.y * 0.8, 0)).addScaledVector(fw, -dist)  .addScaledVector(rt, -sh * (1 - 1.75 * (S.wrS = THREE.MathUtils.damp(S.wrS || 0, S.wr ? Math.max(0, wallSide(S.wr.n)) : 0, 7, dt))));   // wall on the right: the camera swaps shoulders instead of diving into it
     if (CITY) { const hd = _shR.set(man.position.x, man.position.y + 1.6, man.position.z), dv = camPos.clone().sub(hd), L = dv.length(), h = CITY.cast(hd, dv.divideScalar(L), 0, L + 0.25); if (h) camPos.copy(hd).addScaledVector(dv, Math.max(0.35, h.t - 0.25)); }   // camera never goes through a wall
     camera.position.lerp(camPos, 1 - Math.exp(-dt * 18)); camLook.copy(camera.position).add(fw); camera.lookAt(camLook); camera.rotateZ(FL_.roll * 0.5); camera.near = 0.05;
   }
