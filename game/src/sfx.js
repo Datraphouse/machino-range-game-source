@@ -398,10 +398,10 @@ const MYS = {
     shot: [['crack', 1.0, 1.0, 0, 0], ['ring', 1.0, 0.13, 0.004, 0], ['tail', 0.97, 0.36, 0.01, 0]],
     magout: [['out', 1.0, 0.9, 0, 0]], magin: [['in', 1.0, 1.0, 0, 0]], rack: [['rack', 1.0, 0.85, 0, 0], ['wheel', 1.0, 0.5, 0.2, 0]],
     equip: [['equip', 1.0, 0.75, 0, 0]], click: [['in', 1.0, 0.7, 0, 0]], drop: [['out', 1.0, 0.85, 0, 0]] },
-  pbl: { real: 1, files: { boom: 'wav', whoosh: 'wav', tail: 'wav', zap: 'wav', out: 'wav', load: 'wav', close: 'wav', equip: 'wav', impact: 'wav' },   // Portable Black Launcher: void implosion + deep thump + FM wobble, honeycomb crackle tail
-    shot: [['boom', 1.0, 1.0, 0, 0], ['whoosh', 0.9, 0.6, 0.01, 0], ['tail', 0.9, 0.45, 0.02, 3000], ['zap', 1.0, 0.18, 0, 0]],
-    magout: [['out', 0.9, 0.85, 0, 0]], magin: [['load', 0.9, 0.95, 0, 0]], rack: [['close', 0.9, 0.95, 0, 0]], equip: [['equip', 0.9, 0.7, 0, 0], ['zap', 1.2, 0.15, 0.1, 0]],
-    impact: [['impact', 0.95, 1.0, 0, 0]] },
+  pbl: { real: 1, files: { shot: 'void_shot.wav', roar: 'void_roar.wav', tail: 'void_tail.wav', fly: 'void_fly.wav', pull: 'void_pull.wav', blast: 'void_blast.wav', out: 'void_out.wav', load: 'void_load.wav', close: 'void_close.wav', equip: 'void_equip.wav' },   // Portable Black Launcher (Sonniss GDC): sub implosion, portal wind in flight, drain suction that swells and cuts dead, warped plasma blast (mkvoid.py)
+    shot: [['shot', 1.0, 1.1, 0, 0], ['roar', 1.0, 0.5, 0.04, 0], ['tail', 1.0, 0.35, 0.2, 0]],
+    magout: [['out', 1.0, 0.85, 0, 0]], magin: [['load', 1.0, 0.95, 0, 0]], rack: [['close', 1.0, 0.95, 0, 0]], equip: [['equip', 1.0, 0.7, 0, 0]],
+    impact: [['blast', 1.0, 0.7, 0, 0]] },
   rmp: { real: 1, files: { crack: 'wav', tail: 'wav', flame: 'wav', coil: 'wav', in: 'wav', out: 'wav', rack: 'wav', equip: 'wav' },   // Ramparter: heavy sniper crack + gold ring, fire burst, coil recharge whine, bolt 0.6 s after
     shot: [['crack', 1.0, 1.0, 0, 0], ['tail', 0.97, 0.42, 0.012, 3600], ['flame', 1.0, 0.3, 0.02, 0], ['coil', 1.0, 0.22, 0.25, 0], ['rack', 0.95, 0.75, 0.62, 0]],
     magout: [['out', 0.95, 0.85, 0, 0]], magin: [['in', 0.95, 0.9, 0, 0]], rack: [['rack', 0.95, 0.9, 0, 0]],
@@ -586,6 +586,9 @@ let SPLN = -1;
 export function sfxSplat(d = 10, pan = 0, vol = 1) { if (!AC) return false; let i; do { i = Math.floor(Math.random() * 3); } while (i === SPLN); SPLN = i; const buf = MYB['mgc_splat' + i]; if (!buf) return false;   // lava hitting something: heard from where it lands
   const s = AC.createBufferSource(), a = AC.createGain(), f = AC.createBiquadFilter(), P = AC.createStereoPanner(); s.buffer = buf; s.playbackRate.value = rnd(0.06); a.gain.value = vol / (1 + Math.pow(d / 22, 1.4)); f.type = 'lowpass'; f.frequency.value = 18000 / (1 + Math.pow(d / 30, 1.5)); P.pan.value = Math.max(-0.75, Math.min(0.75, pan * 0.8));
   s.connect(f).connect(a).connect(P).connect(gdest(0.25)); s.start(AC.currentTime + Math.min(0.3, d / 343)); return true; }
+export function sfxVoid(k, d = 10, pan = 0, vol = 1) { if (!AC) return null; const buf = MYB['pbl_' + k]; if (!buf) return null;   // black hole: flight hum, suction, blast; returns a stop
+  const s = AC.createBufferSource(), a = AC.createGain(), f = AC.createBiquadFilter(), P = AC.createStereoPanner(), t = AC.currentTime + Math.min(0.12, d / 343), g = vol / (1 + Math.pow(d / 26, 1.4)); s.buffer = buf; s.playbackRate.value = k === 'pull' ? 1 : rnd(0.04); a.gain.value = g; f.type = 'lowpass'; f.frequency.value = 19000 / (1 + Math.pow(d / 34, 1.5)); P.pan.value = Math.max(-0.75, Math.min(0.75, pan * 0.8));
+  s.connect(f).connect(a).connect(P).connect(gdest(0.3)); s.start(t); return () => { try { const n = AC.currentTime; a.gain.setTargetAtTime(0, n, 0.05); s.stop(n + 0.3); } catch (e) {} }; }
 export function sfxMyth(g, act) { if (AC) mythPlay(g, act); }
 // world sounds: casing drops, bullet impacts, flybys / ricochets; gain falls off with distance
 let LASTSTEP = -1;

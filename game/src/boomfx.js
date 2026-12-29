@@ -38,7 +38,7 @@ void main(){ float r = length(vU); vec4 o;
   vec2 n2 = (s.rg * 2.0 - 1.0) * 0.85 + (w.rg - 0.5) * 0.5; n2 = vec2(n2.x * vR.x - n2.y * vR.y, n2.x * vR.y + n2.y * vR.x); vec3 n = normalize(vec3(n2, 0.75));
   float d = clamp(dot(n, uSun) * 0.62 + 0.38, 0.0, 1.0), up = clamp(n.y * 0.5 + 0.5, 0.0, 1.0), ao = 1.0 - 0.55 * smoothstep(0.35, 0.8, s.b);
   vec3 lit = vC * (uSunC * d * d + mix(uGnd, uSky, up)) * ao;
-  float t = vA.y * (0.30 + 0.95 * s.b + 0.25 * w.b) * (0.55 + 0.75 * smoothstep(vA.z, 0.9, den)); vec3 e = bb(t) * mix(vec3(1.0), vB.y > 0.0 ? vec3(0.35, 0.9, 5.0) : vec3(1.0), abs(vB.y));
+  float t = vA.y * (0.30 + 0.95 * s.b + 0.25 * w.b) * (0.55 + 0.75 * smoothstep(vA.z, 0.9, den)); vec3 e = bb(t) * mix(vec3(1.0), vB.y > 0.0 ? vec3(0.35, 0.9, 5.0) : vec3(1.0), abs(vB.y)); if (vB.y < 0.0) { float l = dot(e, vec3(0.42, 0.42, 0.16)); e = vec3(0.50, 0.085, 1.45) * l + vec3(0.9, 0.62, 1.0) * max(0.0, l - 1.6) * 0.55; }
   lit *= 1.0 - 0.5 * smoothstep(0.1, 0.7, vA.y); o = vec4((lit + e) * a, a); }
  gl_FragColor = o; float al = o.a; 
  #include <tonemapping_fragment>
@@ -58,7 +58,7 @@ export function createBoomFX(scene, camera, api) {           // api: ground(x, z
   function blast(p, K = 1, o = {}) {
     const n = o.n || v.set(0, 1, 0), N = [n.x, n.y, n.z], gy = api.ground(p.x, p.z, p.y + 0.3), hg = p.y - gy, busy = P.length > 260 || api.low(), q1 = busy ? 0.55 : 1, tint = o.tint || 0, C = { x: p.x + N[0] * 0.35 * K, y: Math.max(gy + 0.35 * K, p.y + N[1] * 0.35 * K), z: p.z + N[2] * 0.35 * K, gy };
     const dir = (bias = 0.75) => { let x, y, z, l; do { x = rr(-1, 1); y = rr(-1, 1); z = rr(-1, 1); l = Math.hypot(x, y, z); } while (l > 1 || l < 0.1); x = x / l + N[0] * bias; y = y / l + N[1] * bias; z = z / l + N[2] * bias; l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
-    const hot = tint ? [2.2, 4.5, 9] : [6, 4.1, 2.3];
+    const hot = tint < 0 ? [2.9, 0.9, 9] : tint ? [2.2, 4.5, 9] : [6, 4.1, 2.3];
     add({ ...C, kind: 1, s0: 2.6 * K, s1: 4.2 * K, gk: 60, life: 0.05, a: 1.2, r: hot[0], g: hot[1], b: hot[2] }); add({ ...C, kind: 1, s0: 2.6 * K, s1: 4.4 * K, gk: 8, life: 0.4, a: 0.3, r: hot[0] * 0.6, g: hot[1] * 0.42, b: hot[2] * 0.3 });
     if (hg < 2.2 * K) add({ ...C, y: gy + 0.06, kind: 3, s0: 0.5 * K, s1: 7.5 * K, gk: 9, life: 0.24, a: 0.34, r: 0.9, g: 0.85, b: 0.78 });
     for (let i = 0, e = 26 * q1; i < e; i++) { const d = dir(), k = Math.sqrt(i / e), s = rr(5.5, 9.5) * (0.25 + 0.75 * k) * K, c = rr(0.05, 0.1);          // fireball: thrown hard, stopped by the air in ~0.2 s, then boils and turns to soot
@@ -69,11 +69,11 @@ export function createBoomFX(scene, camera, api) {           // api: ground(x, z
       add({ ...C, x: C.x + rr(-0.5, 0.5) * K, z: C.z + rr(-0.5, 0.5) * K, t: -rr(0.05, 0.3), vx: rr(-1.7, 1.7) + 0.5, vy: rr(1.4, 5.6) * K, vz: rr(-1.7, 1.7), drag: 1.7, buoy: 0.9, s0: 0.7 * K, s1: rr(1.0, 2.5) * K, gk: 1.5, life: rr(1.9, 4.6), heat: rr(0.6, 0.95), cool: 2.1, spin: rr(-0.35, 0.35), tint, r: c, g: c * 0.95, b: c * 0.9, a: 0.74, e0: 0.12, e1: 0.9 }); }
     if (hg < 1.6 * K) for (let i = 0, e = 20 * q1; i < e; i++) { const a = (i + Math.random()) / e * 6.283, s = rr(6, 11) * K, c = rr(0.13, 0.2);                    // dust skirt races out along the ground
       add({ ...C, x: C.x + Math.cos(a) * 0.5 * K, z: C.z + Math.sin(a) * 0.5 * K, y: gy + 0.25 * K, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: rr(0.3, 1.1), drag: 3.6, s0: 0.4 * K, s1: rr(1.0, 1.8) * K, gk: 2.6, life: rr(1.2, 2.5), r: c, g: c * 0.9, b: c * 0.77, a: 0.34, e0: 0.04, spin: rr(-0.4, 0.4) }); }
-    for (let i = 0, e = 64 * q1; i < e; i++) { const d = dir(0.8), s = rr(5, 24) * Math.sqrt(K); add({ ...C, kind: 2, vx: d[0] * s, vy: d[1] * s + 1.5, vz: d[2] * s, drag: rr(1.2, 2.6), grav: 8.5, s0: rr(0.012, 0.03), s1: 0.01, gk: 1, life: rr(0.35, 1.5), heat: rr(0.8, 1.2), cool: 0.8, r: tint ? 0.4 : 1, g: tint ? 1.6 : 1, b: tint ? 7 : 1, e0: 0, turb: 9 }); }
+    for (let i = 0, e = 64 * q1; i < e; i++) { const d = dir(0.8), s = rr(5, 24) * Math.sqrt(K); add({ ...C, kind: 2, vx: d[0] * s, vy: d[1] * s + 1.5, vz: d[2] * s, drag: rr(1.2, 2.6), grav: 8.5, s0: rr(0.012, 0.03), s1: 0.01, gk: 1, life: rr(0.35, 1.5), heat: rr(0.8, 1.2), cool: 0.8, r: tint < 0 ? 0.55 : tint ? 0.4 : 1, g: tint < 0 ? 0.25 : tint ? 1.6 : 1, b: tint ? 7 : 1, e0: 0, turb: 9 }); }
     for (let i = 0, e = busy ? 7 : 16; i < e; i++) { if (CH.length >= NC) CH.shift(); const d = dir(1), s = rr(4, 12) * Math.sqrt(K); CH.push({ p: new THREE.Vector3(C.x, C.y, C.z), v: new THREE.Vector3(d[0] * s, d[1] * s + 2, d[2] * s), q: new THREE.Quaternion().random(), w: new THREE.Vector3(...dir(0)), sp: rr(6, 22), s: new THREE.Vector3(rr(0.5, 1), rr(0.35, 0.9), rr(0.5, 1.2)).multiplyScalar(rr(0.018, 0.055) * Math.sqrt(K)), t: 0, life: rr(1.8, 3.2), gy, smk: i < 5 ? 0.02 : 1e9 }); }
     if (o.n || hg < 0.9 * K) { const m = new THREE.Mesh(scG, new THREE.MeshBasicMaterial({ map: scT, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, opacity: 0.9 })); const nn = o.n ? new THREE.Vector3(...N) : new THREE.Vector3(0, 1, 0);
       m.position.set(p.x, o.n ? p.y : gy, p.z).addScaledVector(nn, 0.012); m.quaternion.setFromUnitVectors(v.set(0, 0, 1), nn); m.rotateZ(rr(0, 6.28)); m.scale.setScalar(rr(2.2, 2.9) * K); scene.add(m); SC.push({ m, t: 0 }); if (SC.length > 14) { const s = SC.shift(); scene.remove(s.m); s.m.material.dispose(); } }
-    const L = api.light(); L.color.setHex(tint ? 0x80c8ff : 0xff9a48); L.position.set(C.x, C.y + 0.7 * K, C.z); LG.push({ L, t: 0, I: 1100 * K });
+    const L = api.light(); L.color.setHex(tint < 0 ? 0xa040ff : tint ? 0x80c8ff : 0xff9a48); L.position.set(C.x, C.y + 0.7 * K, C.z); LG.push({ L, t: 0, I: 1100 * K });
   }
   function tick(dt) {
     if (!P.length && !CH.length && !LG.length && !SC.length) { g.instanceCount = 0; return; }
@@ -93,5 +93,5 @@ export function createBoomFX(scene, camera, api) {           // api: ground(x, z
       A.iP.setXYZW(n, p.x, p.y, p.z, s); A.iA.setXYZW(n, a, p.heat, er, p.seed); A.iB.setXYZW(n, p.rot, p.tint, p.t, p.kind); A.iC.setXYZ(n, p.r, p.g, p.b); A.iV.setXYZW(n, p.vx, p.vy, p.vz, p.gy); n++; }
     g.instanceCount = n; for (const k in A) { A[k].clearUpdateRanges(); A[k].addUpdateRange(0, n * A[k].itemSize); A[k].needsUpdate = true; }
   }
-  return { blast, tick, add, get n() { return P.length; }, clear() { P.length = CH.length = 0; } };
+  return { blast, tick, add, parts: P, chunks: CH, get n() { return P.length; }, clear() { P.length = CH.length = 0; } };
 }
