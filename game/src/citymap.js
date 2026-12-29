@@ -1,7 +1,7 @@
 // The 240 x 240 m city (built by blender/city). One vertex format, one material for all solid geometry (texture array + baked light),
 // 40 m chunks with three detail levels, a grid of collision boxes for walking AND for bullets (no triangle raycasts).
 import * as THREE from 'three';
-const SKY = `
+export const SKY = `
 uniform vec3 uSun; uniform float uT;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1,0)), f.x), mix(h21(i + vec2(0,1)), h21(i + vec2(1,1)), f.x), f.y); }
@@ -11,7 +11,7 @@ const VS = `
 in vec4 aPos; in vec2 aUv; in vec2 aLm; in vec4 aCol; uniform float uSc; out vec2 vU; out vec2 vL; out vec4 vC; out vec3 vW; flat out int vI;
 void main(){ vec4 w = modelMatrix * vec4(aPos.xyz * uSc, 1.); vW = w.xyz; vU = aUv / 512.; vL = aLm; vC = aCol; vI = int(aPos.w + .5); gl_Position = projectionMatrix * viewMatrix * w; }`;
 const FS = `
-precision highp sampler2DArray; uniform sampler2DArray uTex; uniform sampler2D uLm; uniform float uE, uK; uniform vec3 uFog; uniform vec2 uFd;
+precision highp sampler2DArray; uniform sampler2DArray uTex; uniform sampler2D uLm; uniform float uE, uK, uB; uniform vec3 uFog; uniform vec2 uFd;
 in vec2 vU; in vec2 vL; in vec4 vC; in vec3 vW; flat in int vI; out vec4 o;
 ${SKY}
 vec3 room(vec2 q, vec3 d, vec3 n, vec3 id){                     // a furnished box behind every pane: no geometry needed
@@ -24,7 +24,11 @@ vec3 room(vec2 q, vec3 d, vec3 n, vec3 id){                     // a furnished b
   return c; }
 void main(){
   int md = vI / 32, ly = vI - md * 32; vec3 tint = vC.rgb * vC.rgb, c; vec3 V = vW - cameraPosition; float dist = length(V); V /= dist;
-  if (ly < 16) { c = texture(uTex, vec3(vU, float(ly))).rgb * tint; if (md == 0) { vec3 l = texture(uLm, vL).rgb; c *= l * l; } c *= uE * uK; }
+  if (ly < 16) { vec3 tx = texture(uTex, vec3(vU, float(ly))).rgb; c = tx * tint; float sl = 1.;
+    if (md == 0) { vec3 l = texture(uLm, vL).rgb; l *= l; sl = smoothstep(.10, .42, dot(l, vec3(.3, .6, .1))); l *= mix(vec3(.80, .93, 1.16), vec3(1.13, 1.02, .86), sl) * mix(.90, 1.10, sl); c *= l; }      // open shade is lit by blue sky, sunlit walls by a warm sun
+    if (uB > 0. && dist < 26.) { vec3 a = dFdx(vW), b = dFdy(vW), n = cross(a, b); float nl = length(n); n /= max(nl, 1e-9); if (dot(n, V) > 0.) n = -n; vec3 s = uSun - n * dot(n, uSun), bp = cross(b, n), ap = cross(n, a); float dt = dot(a, bp); vec2 g = (dFdx(vU) * dot(s, bp) + dFdy(vU) * dot(s, ap)) / (abs(dt) < 1e-9 ? 1e-9 : dt);
+      float h0 = dot(tx, vec3(.33)), h1 = dot(texture(uTex, vec3(vU + clamp(g * .012, -.02, .02), float(ly))).rgb, vec3(.33)); c *= clamp(1. + (h0 - h1) * uB * (.35 + .65 * sl) * smoothstep(26., 8., dist), .55, 1.6); }      // joints and stones get a lit and a shaded side
+    c *= uE * uK; }
   else if (ly == 18) c = tint * 2.4;
   else { vec3 n = normalize(cross(dFdx(vW), dFdy(vW))); if (dot(n, V) > 0.) n = -n;
     if (ly == 19) { vec2 p = vW.xz * 1.6; n = normalize(vec3((vn(p + uT * .5) - .5) * .18, 1., (vn(p.yx - uT * .4) - .5) * .18)); }
@@ -34,7 +38,7 @@ void main(){
     else if (ly == 17) { vec2 g = fract(vU), i = floor(vU); float w = step(.2, g.x) * step(g.x, .8) * step(.28, g.y) * step(g.y, .82), k = h21(i + floor(vW.xz * .04)); float aa = clamp(1.4 - fwidth(vU.x) * 2., 0., 1.); c = tint * uE * uK; c = mix(c, mix(c * .42 + sk * .18, vec3(1.1,.8,.45), step(.86, k)), w * aa); }
     else if (ly == 19) c = tint * uE * uK * .6 + sk * (f + .12);
     else c = tint * uE * uK + sk * (f * .6 + .03); }
-  float g = clamp((dist - uFd.x) / (uFd.y - uFd.x), 0., 1.); c = mix(c, uFog, g * g * .92);
+  float g = clamp((dist - uFd.x) / (uFd.y - uFd.x), 0., 1.), sg = pow(max(dot(V, uSun), 0.), 5.); g = max(g * g * .92, (1. - exp(-max(dist - 18., 0.) * .0021)) * .62); c = mix(c, mix(uFog * vec3(.90, .97, 1.08), uFog * vec3(1.28, 1.10, .84), sg), g);      // air: cool away from the sun, golden towards it
   o = vec4(c, 1.);
   
 #ifdef TONE_MAPPING
@@ -52,7 +56,7 @@ void main(){ vec4 t = vI == 1 ? texture(uF, vU) : texture(uS, vU); if (t.a < .45
  o = linearToOutputTexel(o); }`;
 export const SUN_DIR = new THREE.Vector3(4, 8, -3).normalize();
 export function loadCity({ scene, targets, COL, build, qual, onReady }) {
-  const A = 'assets_map/', v = '?v=' + build, low = qual === 'low', U = { uTex: { value: null }, uLm: { value: null }, uS: { value: null }, uF: { value: null }, uE: { value: 2.5 }, uK: { value: 1.4 }, uFog: { value: new THREE.Color(.70, .73, .76) }, uFd: { value: new THREE.Vector2(60, 420) }, uSun: { value: SUN_DIR }, uT: { value: 0 } };
+  const A = 'assets_map/', v = '?v=' + build, low = qual === 'low', U = { uTex: { value: null }, uLm: { value: null }, uS: { value: null }, uF: { value: null }, uE: { value: 2.5 }, uK: { value: 1.4 }, uFog: { value: new THREE.Color(.70, .73, .76) }, uFd: { value: new THREE.Vector2(60, 420) }, uSun: { value: SUN_DIR }, uT: { value: 0 }, uB: { value: low ? 0 : 1.9 } };
   const base = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...U, uSc: { value: 1 / 512 } }, vertexShader: VS, fragmentShader: FS }), farM = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...U, uSc: { value: 1 / 64 } }, vertexShader: VS, fragmentShader: FS });
   const alpha = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...U, uSc: { value: 1 / 512 } }, vertexShader: VS, fragmentShader: FA, side: THREE.DoubleSide });
   // ---- sky dome: drawn last, behind everything

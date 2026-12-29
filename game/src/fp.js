@@ -739,7 +739,7 @@ export function createFP(C) {
   out.sunK = (k) => { key.intensity = 2.2 - 1.55 * k; };
   out.render = () => { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); renderer.autoClear = true; };
   out.hide = () => { TUN.uTunR.value = 0; scopeEl.style.display = 'none'; SIGHTS.update(null); const x = document.getElementById('x'); if (x) x.style.opacity = 1; };
-  out.tpsSight = tpsSight; out.OPT = OPT; out.SIGHT = SIGHT; out.THREE = THREE; out.sock = sock; out.MUZ = MUZ; out.ARMQ = ARMQ; out.HP = HP; out.state = F; out.vb = vb; out.vmCam = vmCam; out.vmScene = vmScene;
+  out.tpsSight = tpsSight; out.OPT = OPT; out.SIGHT = SIGHT; out.THREE = THREE; out.sock = sock; out.MUZ = MUZ; out.ARMQ = ARMQ; out.HP = HP; out.state = F; out.vb = vb; out.vm = vm; out.vmCam = vmCam; out.vmScene = vmScene;
 
   // ---- reloads (timed to the gameplay reload: S.reloadT .. +S.reloadDur)
   // Rebuilt 2026-12-01 from the user's D2 reference video, frame by frame (refs/reloadvid/RELOAD_SPRINT_BREAKDOWN.md): the gun

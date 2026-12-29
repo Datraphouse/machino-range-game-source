@@ -11,7 +11,7 @@ guns={k[:-4] for k in I['files'] if k.endswith('.glb') and '/' not in k}
 def group(k):
     if k.startswith('assets_map/'): return 'map'
     if k.startswith('sfx/'): return 'sfx-'+(k.split('/')[1] if k.count('/')>1 else 'base')
-    g=k.split('.')[0].split('_')[0]; return g if g in guns else 'core'
+    g=k.split('.')[0].split('_')[0]; return g if g in guns or g=='s1' else 'core'
 G=collections.defaultdict(list)
 for k in sorted(list(I['files'])+loose): G[group(k)].append(k)
 os.makedirs(OUT+'/p',exist_ok=True); X={'gz':sorted(gz),'packs':[],'urls':[],'files':{}}; keep=set(); CAP=24<<20

@@ -22,7 +22,7 @@ import { upgradeOptic } from './optics3d.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { unpackGLB } from './mq.js';
 import { beltInit, beltTick } from './belt.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { skyEnv, createPost } from './post.js'; import { createHeroes, savedHero, HEROES } from './heroes.js';
 
 // a lit screen seen only from its front: keep the triangles facing the way the screen faces (drops the side walls of its cells, so a sight stays clear from behind)
 function frontOnly(g) {
@@ -325,16 +325,17 @@ let QUAL = (() => { const u = (/[?&]q=(low|med|high)/.exec(location.search) || [
   const mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 4;
   if (/SwiftShader|llvmpipe|Basic Render|Mali|Adreno|PowerVR/i.test(GPUN) || mem <= 4 || cores <= 4 || /Intel.*(HD|UHD) Graphics/i.test(GPUN)) return 'low';
   return /NVIDIA|GeForce|RTX|GTX|Radeon (RX|Pro)|Arc\(TM\) [AB]\d|Apple M\d/i.test(GPUN) ? 'high' : 'med'; })();
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: HQ || (QUAL !== 'low' && devicePixelRatio < 1.5), powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: /[?&]nopost/.test(location.search) && QUAL !== 'low', powerPreference: 'high-performance' });
 { const rr0 = renderer.render.bind(renderer); renderer.render = (a, b) => { if (window.__noR) { a.updateMatrixWorld(); if (!b.parent) b.updateMatrixWorld(); } else rr0(a, b); }; }   // QA: simulate without drawing
 renderer.setPixelRatio(HQ ? Math.min(devicePixelRatio, 2) : 1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = HQ ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1b1e22); scene.fog = new THREE.Fog(0x1b1e22, 18, 45);
-scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.45;
-const STUDIO = studioEnv(renderer);
+const SKYENV = skyEnv(renderer); scene.environment = SKYENV; scene.environmentIntensity = 1.0;      // ambient light and reflections come from the real sky, sun and street
+let POST = null; const postFor = (q) => (q === 'low' || /[?&]nopost/.test(location.search) ? null : createPost(renderer, { samples: q === 'high' ? 4 : 2, ao: q === 'high' }));
+const STUDIO = studioEnv(renderer); const SUNI = 3.6;
 const camera = new THREE.PerspectiveCamera(55, 1, 0.05, 200);
-const sun = new THREE.DirectionalLight(0xfff1dd, 2.4); sun.position.set(4, 8, -3); sun.castShadow = true; sun.shadow.mapSize.setScalar(HQ ? 2048 : QUAL === 'low' ? 512 : 1024);
-Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, far: 30 }); scene.add(sun, sun.target, new THREE.HemisphereLight(0x9fb4c8, 0x2a241c, 0.6));
+const sun = new THREE.DirectionalLight(0xffe9c8, SUNI); sun.position.set(4, 8, -3); sun.castShadow = true; const SHR = QUAL === 'low' ? 6 : 13; sun.shadow.mapSize.setScalar(QUAL === 'high' ? 4096 : QUAL === 'low' ? 512 : 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = QUAL === 'low' ? 0.03 : 0.012; sun.shadow.radius = 2.2;
+Object.assign(sun.shadow.camera, { left: -SHR, right: SHR, top: SHR, bottom: -SHR, near: -14, far: 34 }); scene.add(sun, sun.target, new THREE.HemisphereLight(0x9fb8d8, 0x4a4034, 0.25));
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.92 }));
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 const grid = new THREE.GridHelper(80, 80, 0x555a60, 0x2c3034); grid.position.y = 0.002; scene.add(grid);
@@ -358,7 +359,7 @@ const COL = solids.map((m) => { m.updateMatrixWorld(true); return new THREE.Box3
 const MAPON = !location.search.includes('oldmap'); let CITY = null, shadowCatch = null; const _shR = new THREE.Vector3();
 if (MAPON) {
   floor.visible = false; grid.visible = false; scene.background = new THREE.Color(0xb3babf); scene.fog = new THREE.Fog(0xb3babf, 60, 420); camera.far = 700;
-  shadowCatch = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShadowMaterial({ opacity: 0.42, depthWrite: false })); shadowCatch.rotation.x = -Math.PI / 2; shadowCatch.receiveShadow = true; scene.add(shadowCatch);
+  shadowCatch = new THREE.Mesh(new THREE.PlaneGeometry(2.2 * SHR, 2.2 * SHR), new THREE.ShadowMaterial({ color: 0x060a12, opacity: 0.42, depthWrite: false })); shadowCatch.rotation.x = -Math.PI / 2; shadowCatch.receiveShadow = true; scene.add(shadowCatch);
   for (const [x, y, z, r] of [[-43, 0.15, -27, 1.57], [44, 0.15, -23, 1.57], [-34, 0.15, 60, 0], [30, 3.4, 65, 1.57], [36, 9.9, 72, 1.57], [-12, 0.15, -94, 1.57], [-24.5, 2.0, -94, 1.57], [38, 3.75, -78, 1.57], [22, 7.35, -74, 0], [90, 0.15, -68, 0], [107, 0.15, -86, 0], [-96, 0.15, 64, 1.57], [84, 0.15, -18, 1.57], [0, 6.85, 85, 1.57], [-94, 0.15, 5, 0], [0, 1.35, 108, 0]]) {   // steel plates to find around town
     const t = targets[0].clone(); t.position.set(x, y + 1.3, z); t.rotation.y = r; t.userData = { surface: 'wood', hit: 0 }; scene.add(t); targets.push(t); const q = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.85, 0.06), new THREE.MeshStandardMaterial({ color: 0x222222 })); q.position.set(x, y + 0.42, z); scene.add(q); }
   CITY = loadCity({ scene, targets, COL, build: BUILD, qual: QUAL, onReady: (c) => { window.__mapCols = c.ncol;
@@ -420,7 +421,7 @@ function dropGun(g) { const L = LAZY[g]; if (!L.on) return; L.on = false; L.p = 
 function trimGuns() { const on = Object.keys(LAZY).filter((g) => LAZY[g].on), idle = on.filter((g) => !gunHeld(g)).sort((a, b) => LAZY[a].use - LAZY[b].use); for (let n = on.length; n > QSET[QUAL].keep && idle.length; n--) dropGun(idle.shift()); }
 let preN = 0;
 async function preloadNear() { const me = ++preN, g0 = S.gun, i = ORDER.indexOf(g0); for (let k = 0; k < QSET[QUAL].pre; k++) { await new Promise((r) => setTimeout(r, 500)); if (me !== preN || S.gun !== g0 || S.loadWant) return; await ensureGun(ORDER[(i + (k ? ORDER.length - 1 : 1)) % ORDER.length]).catch(() => {}); } }
-function setQuality(q) { QUAL = q; try { localStorage.setItem('mr_q', q); } catch (e) {} for (const g in LAZY) if (LAZY[g].on && !gunHeld(g)) dropGun(g);
+function setQuality(q) { QUAL = q; POST = postFor(q); try { localStorage.setItem('mr_q', q); } catch (e) {} for (const g in LAZY) if (LAZY[g].on && !gunHeld(g)) dropGun(g);
   for (const g in LAZY) if (LAZY[g].on) for (const t of LAZY[g].tex) texFill(t, QSET[q][t.userData.k]).then((im) => texUp(t, im)).catch(() => {}); hud(); }
 const loadGun = async (g) => { const r = await fetch(g + '.glb?v=' + BUILD); if (!r.ok) throw new Error(g + '.glb ' + r.status); return loader.parseAsync(unpackGLB(await r.arrayBuffer()), ''); };   // plain GLB on disk, compact form in the cloud
 window.__lazy = { L: LAZY, ensureGun, setQuality, ready: gunReady };
@@ -817,24 +818,23 @@ function aimAtCrosshair(dt) {
   barrel(g); S.aimErr = THREE.MathUtils.radToDeg(_D.angleTo(_W.copy(_T).sub(_M).normalize()));
 }
 const gunRoots = {};
+function heroUI() {   // character picker: B, or the button (top left)
+  const b = document.createElement('button'); b.id = 'hero'; b.style.cssText = 'position:fixed;left:16px;top:52px;background:#0009;color:#ffd27a;border:1px solid #ffd27a55;border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer;z-index:4'; const t = () => { b.textContent = 'CHARACTER: ' + HEROES[HERO.id].name.toUpperCase() + '  [B]'; }; t(); HERO.onSet = t; b.onclick = (e) => { e.stopPropagation(); b.blur(); b.textContent = 'LOADING...'; HERO.next().then(t); }; document.body.appendChild(b); document.addEventListener('pointerlockchange', () => { b.style.display = document.pointerLockElement ? 'none' : ''; }); }
 async function init() {
   const g = await load('machino_lite.glb');
   man = g.scene; scene.add(man);
   // body textures: 4 atlases shared by 7 meshes (was 204 flat-coloured meshes)
-  const BM = {}, btex = (f, srgb) => { const t = new THREE.Texture(); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-t.userData = { u: 'm2_' + f + '.webp?v=' + BUILD };
-    BT.push(texFill(t, /_orm/.test(f) || QUAL === 'low' ? 1024 : 2048).then((im) => texUp(t, im))); return t; }, BT = [];
-  const bodyMat = (a) => { if (BM[a]) return BM[a]; const orm = btex(a + '_orm'), m = BM[a] = new THREE.MeshStandardMaterial({ name: 'M2_' + a, map: btex(a + '_color', true), normalMap: btex(a + '_normal'), aoMap: orm, roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 1, envMapIntensity: 1.1, side: THREE.DoubleSide, color: new THREE.Color().setScalar({ head: 1.12, upper: 1.75, arms: 1.55, legs: 1.45 }[a]) });   // the bake is neutral-lit: lifted to the sheets' mid-brown under the game's tone mapping
-    return m; };
+  HERO = createHeroes({ man, scene, renderer, load, texFill, texUp, S, BUILD, small: () => QUAL === 'low', groundAt: () => groundAt(man.position.x, man.position.z, man.position.y) }); window.__hero = HERO; const body0 = [];
+  const bodyMat = (a) => HERO.mat('machino', a);
   const eyeMat = new THREE.MeshBasicMaterial({ name: 'M2_EYE', color: new THREE.Color(0x7ff4ff).multiplyScalar(2.2), toneMapped: false });
   man.traverse((o) => {
     if (o.isBone) bones[o.name] = o;
     if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true;           // skinned meshes: bounds are the bind pose
-      const at = /^M2_(HEAD|UPPER|ARMS|LEGS)/.exec(o.material.name); if (at) { o.material = bodyMat(at[1].toLowerCase()); return; } if (o.material.name === 'M2_EYE') { o.material = eyeMat; o.castShadow = false; return; }
+      const at = /^M2_(HEAD|UPPER|ARMS|LEGS)/.exec(o.material.name); if (at) { o.material = bodyMat(at[1].toLowerCase()); body0.push(o); return; } if (o.material.name === 'M2_EYE') { body0.push(o); o.material = eyeMat; o.castShadow = false; return; }
       const m = o.material, k = (m && m.name || '').replace(/^HP_|\.\d+$/g, ''), p = PAL[k];
       if (p) { m.color.setHex(p[0]); m.roughness = p[1]; m.metalness = p[2]; m.map = null; if (p[3]) { m.emissive = new THREE.Color(p[3]); m.emissiveIntensity = 4; m.toneMapped = false; } m.needsUpdate = true; } }
   });
-  await Promise.all(BT).catch((e) => console.warn('body textures', e));
+  HERO.own('machino', body0); await HERO.set(savedHero()); if (!HERO.id) await HERO.set('machino');
   for (const c of g.animations) { c.tracks = c.tracks.filter((k) => !/^revolver_(crane|cylinder|hammer|trigger|muzzle)\./.test(k.name)); clips[c.name] = c; }
   try { const g4 = await load('mx_clips4.glb'); for (const c of g4.animations) clips[c.name] = c; } catch (e) { console.warn('mx_clips4', e); }   // Mixamo crouch aim idle + crouch-walk diagonals (retargeted onto this skeleton)   // Big Dady's parts are posed by part(): baked tracks put them back at the old, unscaled pivots
   // aimed walk right = the left walk played backwards: same stride, cadence and stance, so both sides move at the same speed (the original right clip only covers 0.65 m/s)
@@ -2067,6 +2067,7 @@ addEventListener('keydown', (e) => { if (!mixer) return;   // still loading
   if (e.code === 'Space' && !INS.on) { e.preventDefault(); if (!S.dead && !e.repeat) jump(); }
   if (e.code === 'KeyH' && !S.dead) { sfx('drop'); playFull('mx_hit_react', { fade: 0.06 }); }
   if (e.code === 'KeyK') die();
+  if (e.code === 'KeyB' && HERO && !e.repeat) HERO.next();
   if (e.code === 'KeyG') setQuality(QN[(QN.indexOf(QUAL) + 1) % 3]);
   if (e.code === 'KeyM' && !e.repeat) toast(music.toggle()); if (e.code === 'Comma' || e.code === 'Period') toast(music.nudge(e.code === 'Comma' ? -0.1 : 0.1));
   if (e.code === 'KeyV') { S.fp = !S.fp; if (!S.fp && fp) fp.hide(); }
@@ -2104,7 +2105,10 @@ function hud() {
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Clock(); let hudT = 0;
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
-const draw = () => (DBG.on ? DBG.draw() : renderer.render(scene, camera));
+let HERO = null, lastDt = 0; const EXPO = 1.0;
+const heroTick = (dt) => { if (HERO) HERO.update(dt, man.visible, S.time); };
+const draw = () => { heroTick(lastDt); if (DBG.on) return DBG.draw(); if (!POST || window.__noR) return renderer.render(scene, camera); POST.begin(); renderer.render(scene, camera); POST.ao(camera, S.fp && fp && !window.__cam); };
+const drawEnd = () => { if (POST && !DBG.on && !window.__noR) POST.end(); };
 function frame() {
   requestAnimationFrame(frame);
   if (window.__hold || window.__pause) { clock.getDelta(); return; }        // test harness drives step() instead (__pause keeps the per-gun hold, __hold overrides it)
@@ -2131,13 +2135,13 @@ function xhExtra() {   // crosshair state: ADS amount, over-target tint (ray eve
 }
 let shN = 0;
 function step(dt) {
-  if (!mixer) return;
+  if (!mixer) return; lastDt = dt;
   // the shadow map is the most expensive pass on weak GPUs: first person has no moving caster in view, so every 4th frame is plenty
   shN++; renderer.shadowMap.autoUpdate = INS.on || !(S.fp || QUAL === 'low') || shN % (S.fp ? 4 : 2) === 0;
-  if (INS.on) { inspectorFrame(dt); renderer.render(scene, camera); return; }
+  if (INS.on) { inspectorFrame(dt); man.visible = true; draw(); drawEnd(); return; }
   S.time += dt; for (let i = S.timers.length - 1; i >= 0; i--) if (S.time >= S.timers[i][0]) { const res = S.timers[i][1]; S.timers.splice(i, 1); res(); }
   const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
-  if (S.dead || S.fullAct) { shoulderUndo(); slideUndo(); S.vel.multiplyScalar(Math.exp(-dt * 8)); locomotion(dt, 0, 0); blend(dt); mixer.update(dt); placeHolstered(); enforceGun(); draw(); return; }
+  if (S.dead || S.fullAct) { shoulderUndo(); slideUndo(); S.vel.multiplyScalar(Math.exp(-dt * 8)); locomotion(dt, 0, 0); blend(dt); mixer.update(dt); placeHolstered(); enforceGun(); draw(); drawEnd(); return; }
   const moving = f || r;
   const sprint = S.move === 'normal' && !S.fly && keys.ShiftLeft && f > 0 && !S.ads && !S.crouch && !(S.trigger && S.gun) && !(performance.now() / 1000 < (S.noSprint || 0));
   S.sprintFwd = f > 0 && !r;
@@ -2218,7 +2222,7 @@ function step(dt) {
   sun.position.set(man.position.x + 4, 8, man.position.z - 3); sun.target.position.copy(man.position);
   if (CITY) { sun.position.y = man.position.y + 8; const g = groundAt(man.position.x, man.position.z, man.position.y); shadowCatch.position.set(man.position.x, g + 0.03, man.position.z); CITY.lod = HQ ? 1 : THREE.MathUtils.damp(CITY.lod, THREE.MathUtils.clamp(0.55 + 0.45 * (renderer.getPixelRatio() - 0.6) / 0.4, 0.55, 1), 1, dt); CITY.tick(DBG.on && DBG.cam || camera, S.time);   // slow machine: the resolution scaler also pulls the small-detail distance in
     if ((S.shN = (S.shN || 0) + 1) % 6 === 0 && CITY.ready) S.shade = CITY.cast(_shR.set(man.position.x, man.position.y + 1.5, man.position.z), SUN_DIR, 0.3, 120) ? 1 : 0;                       // in a building's shadow or indoors: the character and gun lose the sun too
-    S.shK = THREE.MathUtils.damp(S.shK || 0, S.shade || 0, 5, dt); sun.intensity = 2.4 - 1.9 * S.shK; shadowCatch.material.opacity = 0.42 * (1 - 0.6 * S.shK); if (fp && fp.sunK) fp.sunK(S.shK); }
+    S.shK = THREE.MathUtils.damp(S.shK || 0, S.shade || 0, 5, dt); sun.intensity = SUNI * (1 - 0.92 * S.shK); renderer.toneMappingExposure = EXPO * (1 + 0.16 * S.shK); shadowCatch.material.opacity = (POST ? 0.66 : 0.5) * (1 - 0.75 * S.shK); if (fp && fp.sunK) fp.sunK(S.shK); }
   if (window.__cam) { const [x, y, z, tx, ty, tz] = window.__cam; camera.position.set(x, y, z).add(man.position); camera.lookAt(man.position.x + tx, ty, man.position.z + tz); camera.fov = 35; if (window.__cam[6]) { camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); camera.fov = window.__cam[6]; man.visible = false; } camera.updateProjectionMatrix(); }   // 7th value = world-space camera with that field of view
   hudT += dt; if (hudT > 0.2) { hudT = 0; hud(); }
   man.visible = !(S.fp && fp && !window.__cam) && !(window.__cam && window.__cam[6]);
@@ -2228,6 +2232,7 @@ function step(dt) {
   draw();
   fireVis();   // fp.update re-hides non-mesh gun children: set the vent-fire copies right before drawing
   if (S.fp && fp && !window.__cam) DBG.on ? DBG.drawFP() : fp.render();
+  drawEnd();
   if (XH) XH.update(dt, S, GUNS, S.sprint || S.dead || !!window.__cam || INS.on, xhExtra());
 }
 // ---------------------------------------------------------------- Animation Inspector (press I, or open with ?inspect)
@@ -2321,7 +2326,7 @@ function fixMuzzles() { man.updateMatrixWorld(true);
   for (const [g, mm] of Object.entries(MUZF)) { const mz = bones[g + '_muzzle'], rt = bones[g + '_root']; if (!mz || !rt) continue; rt.updateMatrixWorld(true);
     const p = rt.worldToLocal(mz.getWorldPosition(new THREE.Vector3())); p.y -= mm / 1000;
     const tip = new THREE.Bone(); tip.name = g + '_muzzle'; tip.position.copy(mz.worldToLocal(rt.localToWorld(p))); mz.add(tip); tip.updateMatrixWorld(true); bones[g + '_muzzle'] = tip; } }
-init().then(async () => { fixMuzzles(); fp = createFP({ studio: STUDIO, lux: LUX, man, mainBones: bones, GRIP, S, renderer, scene, sun, clips, ORDER, K, sfx, GUNS, flashTex }); setTimeout(() => { PARKON = true; for (const n of ORDER) if (gunRoots[n] && !gunRoots[n].root.visible) parkGun(n, true); }, 0);   /* after start-up has read every gun's pose */ fp.resize(innerWidth, innerHeight); if (!HQ) for (const sc of [scene, fp.vmScene]) sc.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.transmission > 0) {   // transmission glass re-renders the whole scene into a second pass: swap for plain see-through glass
+init().then(async () => { fixMuzzles(); fp = createFP({ studio: STUDIO, lux: LUX, man, mainBones: bones, GRIP, S, renderer, scene, sun, clips, ORDER, K, sfx, GUNS, flashTex }); setTimeout(() => { PARKON = true; for (const n of ORDER) if (gunRoots[n] && !gunRoots[n].root.visible) parkGun(n, true); }, 0);   /* after start-up has read every gun's pose */ fp.resize(innerWidth, innerHeight); HERO.attachFP(fp); POST = postFor(QUAL); window.__post = POST; window.__sunL = sun; heroUI(); if (!HQ) for (const sc of [scene, fp.vmScene]) sc.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.transmission > 0) {   // transmission glass re-renders the whole scene into a second pass: swap for plain see-through glass
       m.transmission = 0; m.transparent = true; m.opacity = Math.min(m.opacity, 0.35); m.depthWrite = false; m.needsUpdate = true; } });
   { // share one Skeleton between skinned meshes bound to the same bones with the same bind matrices (the outfit is ~200 pieces:
     // separate skeletons recomputed + re-uploaded 134 bone matrices per piece per frame)
@@ -2330,7 +2335,7 @@ init().then(async () => { fixMuzzles(); fp = createFP({ studio: STUDIO, lux: LUX
         const hit = pool.get(key); if (hit) { if (hit !== sk) { o.skeleton = hit; shared++; } } else pool.set(key, sk); }); }
     window.__skShared = shared; }
   window.__fp = fp; window.__renderer = renderer; window.__scene = scene; try { const bad = fp.reloadAudit(); for (const g of Object.keys(fp.sock)) { const a = reloadSpec(g, gunCls(g), true, GUNS[g] || {}, (p) => meshIn(bones[g + "_" + p])).st, b = fp.styleOf(g); if (a !== b) bad.push([g, b, "gameplay reload style " + a + " != hands " + b]); } if (bad.length) console.error("RELOAD GATE FAIL", JSON.stringify(bad)); window.__reloadAudit = bad; } catch (e) { console.error("reload gate", e); } if (location.search.includes('fp')) S.fp = true; await Promise.all(['pistol', 'rifle'].map(ensureGun));
-  loadEl.textContent = 'WARMING UP'; try { setGunVisible('rifle', true); await Promise.race([Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(fp.vmScene, fp.vmCam)]), new Promise((r) => setTimeout(r, 6000))]); } catch (e) {}   // compile shaders now, not on the first frame of first person
+  loadEl.textContent = 'WARMING UP'; try { setGunVisible('rifle', true); if (POST) { POST.begin(); } const cj = [renderer.compileAsync(scene, camera), renderer.compileAsync(fp.vmScene, fp.vmCam)]; renderer.setRenderTarget(null); await Promise.race([Promise.all(cj), new Promise((r) => setTimeout(r, 6000))]); } catch (e) {}   // compile shaders now, not on the first frame of first person
   loadEl.style.display = 'none'; holsterTo('pistol', 'H'); equip('rifle'); frame(); if (location.search.includes('inspect')) setTimeout(() => insToggle(true), 50); DBG.start(); window.__ORDER = ORDER; window.__rend = renderer; window.__S = S; window.__man = man; window.__mixer = mixer; window.__equip = equip; window.__fire = fire; window.__reload = reload; window.__clips = clips; window.__bones = bones; window.__GRIP = GRIP; window.__jump = jump; window.__startSlide = startSlide; window.__W = W; window.__slotOf = slotOf; window.__camera = camera; window.__step = step; window.__keys = keys; })
   .catch((e) => { loadEl.textContent = 'LOAD ERROR: ' + e.message; console.error(e); });
 // weapon archetype for sounds / tracers: Rare `cls`, Uncommon class from fp.js, else the base-gun table
