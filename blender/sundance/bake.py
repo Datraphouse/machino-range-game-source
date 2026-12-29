@@ -24,6 +24,22 @@ def cull_hidden(bm, reach):      # faces no ray can leave from: buried under oth
             if seen: break
         if not seen: kill.append(f)
     NCUL[0] += len(kill); bmesh.ops.delete(bm, geom=kill, context='FACES')
+EPS = float(next((a[4:] for a in A if a.startswith('eps=')), .5)) / 1000; TRIM = []      # trim: mm a surface may move; head and arms are left alone
+def dec(o, r):
+    m = o.modifiers.new('d', 'DECIMATE'); m.ratio = r; m.use_collapse_triangulate = True; me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); return me
+def drift(a, b):      # 98th percentile distance both ways: old points to the new skin, new face centres to the old skin
+    T = [BVHTree.FromPolygons([v.co.copy() for v in m.vertices], [tuple(f.vertices) for f in m.polygons]) for m in (a, b)]
+    d = lambda P, t: sorted((t.find_nearest(q)[3] or 0) for q in P)
+    return max(x[int(len(x) * .98) if len(x) > 50 else -1] for x in (d([v.co for v in a.vertices], T[1]), d([f.center for f in b.polygons], T[0])))
+def trim(o, p, soft):
+    a = o.data; n0 = len(a.polygons)
+    if n0 < 40: return
+    best = a
+    for q in ((.85, .75) if soft else (.88, .78, .68, .58, .48)):
+        b = dec(o, q)
+        if drift(a, b) > EPS: break
+        best = b
+    o.data = best; TRIM.append((n0 - len(best.polygons), n0, p['ob'].name))
 def lowpoly(p):
     o = p['ob'].copy(); o.data = p['ob'].data.copy(); o.animation_data_clear(); S_.collection.objects.link(o); o.name = 'LPT_' + p['ob'].name; t = tri(o); nm = p['ob'].name
     r = 1.
@@ -38,6 +54,7 @@ def lowpoly(p):
     if 'Fgr' in nm: r = .85
     r = r * .80 if r < 1 and t > 250 else .72 if 90 < t <= 250 else r      # BUDGET: 65-85k with the cloth
     if r < 1: bpy.context.view_layer.objects.active = o; m = o.modifiers.new('d', 'DECIMATE'); m.ratio = r; m.use_collapse_triangulate = True; dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); o.modifiers.clear(); o.data = me
+    if EPS and p['region'] in ('torso', 'belt', 'pauldron_L', 'pauldron_R', 'legs'): bpy.context.view_layer.update(); trim(o, p, p['w'].startswith('auto:'))
     bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.triangulate(bm, faces=bm.faces[:]); bmesh.ops.dissolve_degenerate(bm, dist=1e-6, edges=bm.edges[:])
     bm.normal_update(); cull_hidden(bm, .022 if p['w'].startswith(('auto:', 'finger_')) else .070)
     for f in bm.faces: f.smooth = True; f.material_index = 0
@@ -120,9 +137,9 @@ for at, regs in ATL.items():
 # eyes stay a separate glowing mesh
 E_ = []
 for p in PARTS:
-    if p['mat'] == 'eye': o = p['ob'].copy(); o.data = p['ob'].data.copy(); S_.collection.objects.link(o); skin(o, p['w'], ARM); o.modifiers.clear(); o.parent = None; E_.append(o)
+    if p['mat'] == 'eye': o = p['ob'].copy(); o.data = p['ob'].data.copy(); S_.collection.objects.link(o); o.data = dec(o, .72) if tri(o) > 150 else o.data; skin(o, p['w'], ARM); o.modifiers.clear(); o.parent = None; E_.append(o)
 desel(); [o.select_set(True) for o in E_]; bpy.context.view_layer.objects.active = E_[0]; bpy.ops.object.join(); E_[0].name = 'M2_Eyes'; E_[0].data.name = 'M2_Eyes'; E_[0].data.materials.clear(); E_[0].data.materials.append(bpy.data.materials.new('M2_EYE')); FINAL.append(E_[0])
 for o in FINAL: o.parent = ARM; m = o.modifiers.new('Armature', 'ARMATURE'); m.object = ARM; o.hide_render = False
 _bb = lambda L: [round(f(c.co[k] for o in L for c in o.data.vertices), 2) for f in (min, max) for k in range(3)]; log('BOUNDS', _bb(FINAL), _bb([p['ob'] for p in PARTS])); assert max(abs(a - b) for a, b in zip(_bb(FINAL), _bb([p['ob'] for p in PARTS]))) < .03
-log('FINAL tris', sum(tri(o) for o in FINAL)); desel(); [o.select_set(True) for o in FINAL]; ARM.select_set(True); bpy.context.view_layer.objects.active = ARM; pose(ARM, 'rest')
-bpy.ops.export_scene.gltf(filepath=os.path.join(HERE, 'out', 'm2_mesh.glb'), export_format='GLB', use_selection=True, export_animations=False, export_tangents=True, export_materials='EXPORT', export_image_format='NONE', export_yup=True, export_skins=True, export_def_bones=False); log('exported')
+log('TRIM', sorted(TRIM, reverse=True)[:25]); log('FINAL tris', sum(tri(o) for o in FINAL)); desel(); [o.select_set(True) for o in FINAL]; ARM.select_set(True); bpy.context.view_layer.objects.active = ARM; pose(ARM, 'rest')
+bpy.ops.export_scene.gltf(filepath=os.path.join(HERE, 'out', 'm2_geo.glb' if GEO else 'm2_mesh.glb'), export_format='GLB', use_selection=True, export_animations=False, export_tangents=True, export_materials='EXPORT', export_image_format='NONE', export_yup=True, export_skins=True, export_def_bones=False); log('exported')
